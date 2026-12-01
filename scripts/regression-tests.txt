@@ -118,6 +118,7 @@ tests/sync-batching-timings-split.test.ts
 tests/access-gate-interactive.test.ts
 tests/trailing-punctuation.test.ts
 tests/organization-share-email.test.ts
+tests/exception-as-of.test.ts
 tests/compliance-snapshot-selection.test.ts
 tests/color-schemes.test.ts
 tests/compliance-trend.test.ts
