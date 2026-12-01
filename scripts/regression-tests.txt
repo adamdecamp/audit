@@ -18,6 +18,7 @@ tests/exception-none-left-message.test.ts
 tests/storage-unchanged-message.test.ts
 tests/verify-storage-last-saved.test.ts
 tests/system-edit.test.ts
+tests/add-user-duplicate-email.test.ts
 tests/duplicate-system-name.test.ts
 tests/folder-choice-expiry.test.ts
 tests/future-evidence-date.test.ts
@@ -108,6 +109,7 @@ tests/directory-csv.test.ts
 tests/user-compliance.test.ts
 tests/ui-sharing-filters.test.ts
 tests/next-steps-a11y.test.ts
+tests/exception-one-year.test.ts
 tests/pending-evidence-moves.test.ts
 tests/last-results.test.ts
 tests/sync-unchanged-save.test.ts
