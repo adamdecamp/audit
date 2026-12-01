@@ -98,3 +98,10 @@ test('uploads and Sync apply the system setting; evidence already recorded is no
  const launcher=read('../portable-launcher/PortableManifestValidation.cs');
  assert.match(launcher,/"renewalMonths", "signatureRequired" \}/);
 });
+
+test('the signature check reuses the PDF the content check already opened',()=>{
+ const validation=read('../app/evidence-validation.ts');
+ assert.match(validation,/opened=await PDFDocument\.load\(inspected\.pdfBytes\)/);
+ assert.match(validation,/await assertDigitalSignature\(inspected,filename,options\.signatureRequiredFor,opened\);/);
+ assert.match(validation,/pdfHasSignedSignatureField\(opened\?\?await/,'a PDF is opened again only when the caller has none');
+});
