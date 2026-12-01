@@ -11,6 +11,7 @@ tests/calendar-date-label.test.ts
 tests/snapshot-reporting-day.test.ts
 tests/organization-duplicate-name.test.ts
 tests/organization-name.test.ts
+tests/outlook-held-last-status.test.ts
 tests/exception-none-left-message.test.ts
 tests/storage-unchanged-message.test.ts
 tests/verify-storage-last-saved.test.ts
