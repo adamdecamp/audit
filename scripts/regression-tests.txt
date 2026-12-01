@@ -45,6 +45,7 @@ tests/evidence-recognition-service.test.ts
 tests/renamer-queue-service.test.ts
 tests/document-renamer-utils.test.ts
 tests/document-renamer-filename-fuzz.test.ts
+tests/contact-no-changes.test.ts
 tests/document-renamer-preview.test.ts
 tests/error-utils.test.ts
 tests/error-reporting.test.ts
