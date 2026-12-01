@@ -15,7 +15,7 @@ export function RequirementPolicyEditor({draft,onChange,disabled=false}:{draft:R
  const update=(index:number,patch:Partial<RequirementDraftRow>)=>onChange({...draft,rows:draft.rows.map((row,position)=>position===index?{...row,...patch}:row)});
  return <fieldset className="requirement-editor span2" disabled={disabled}>
   <legend>Evidence Requirements</legend>
-  <p className="hint">Choose which evidence this system requires and how often it is renewed. Leave Renew Every blank for evidence that never expires. Changes apply to every user in this system once you save.</p>
+  <p className="hint">Choose which evidence this system requires and how often it is renewed. Leave Renew Every blank for evidence that never expires. Must Be Digitally Signed refuses a new file of that type unless its PDF carries a completed digital signature; evidence already recorded stays accepted. Changes apply to every user in this system once you save.</p>
   {draft.rows.map((row,index)=>{
    const saar=row.kind==='SAAR',privileged=row.choice==='Privileged Users',label=row.kind.trim()||'New Evidence Type';
    // A custom row's name changes as it is typed, so it is keyed by position to keep focus in the field.
@@ -28,6 +28,7 @@ export function RequirementPolicyEditor({draft,onChange,disabled=false}:{draft:R
     </>}
     <label>Required For<select aria-label={`${label} Required For`} value={row.choice} disabled={saar} onChange={event=>update(index,{choice:event.target.value as RequirementChoice})}>{requirementChoices.map(choice=><option key={choice}>{choice}</option>)}</select></label>
     <label>Renew Every (months)<input aria-label={`${label} Renew Every (months)`} inputMode="numeric" maxLength={3} placeholder={saar?'Never expires':'Never'} value={row.renewalMonths} disabled={saar||row.choice==='Not Required'} onChange={event=>update(index,{renewalMonths:event.target.value})}/></label>
+    <label className="checkbox"><input type="checkbox" aria-label={`${label} Must Be Digitally Signed`} checked={!!row.signatureRequired} disabled={row.choice==='Not Required'} onChange={event=>update(index,{signatureRequired:event.target.checked})}/>Must Be Digitally Signed</label>
     {privileged&&<>
      <label>Only for Privileged Types<input aria-label={`${label} Only for Privileged Types`} maxLength={500} placeholder="Any type" value={row.onlyForTypes} onChange={event=>update(index,{onlyForTypes:event.target.value})}/></label>
      <label>Not When Their Only Types Are<input aria-label={`${label} Not When Their Only Types Are`} maxLength={500} placeholder="None" value={row.exceptWhenOnlyTypes} onChange={event=>update(index,{exceptWhenOnlyTypes:event.target.value})}/></label>

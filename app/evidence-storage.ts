@@ -9,7 +9,7 @@ import {collisionArchiveFilename,distinctByPath} from './cleanup-utils';
 import {mapWithConcurrency} from './concurrency-utils';
 import {insideArchiveTree,organizationCleanupDirectory,organizationFromFolderPath,organizationStorageLocation,validOrganizationFolderName} from './document-renamer-utils';
 import {errorDetail,isMissingEvidenceError,oneLineText as oneLine} from './error-utils';
-import {acceptsEvidenceExtension,evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from './evidence-validation';
+import {acceptsEvidenceExtension,assertDigitalSignature,evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from './evidence-validation';
 import {allEvidenceKinds,artifactStorageFolder,canonicalArtifactKind,canonicalManualEvidenceFilename,disabledSaarFilename,filenameMatchesKind,identityFromFilename,operatorMarkedIncomplete,organizationArtifactStorageFolder,parseDate,preserveEvidenceExtension,saarLabelFromFilename} from './filename-utils';
 import {validManifestArtifactPath} from './manifest-validation';
 import {OperationTimeoutError,withOperationTimeout,withReadRetry} from './operation-timeout';
@@ -27,7 +27,9 @@ import {verifyArchivedEvidenceExists} from './infrastructure/evidence-existence'
 import {decodeJsonResponse} from './infrastructure/runtime-decoders';
 import {decodeEvidenceFilenameResponse,decodeEvidenceStatusResponse,decodeOrganizationList,decodeOrganizationResponse,decodePathMutationResponse,decodeStoredEvidenceResponse} from './infrastructure/portable-contracts';
 import {browserSupportDirectory,currentActor,isPortableRoot,leaseFile,portableRequest,renamerQueueFilename,requireActiveLease,trackerWindow} from './storage-session';
-import {evidenceKindsFor,retentionYearsFor} from './user-requirements';
+import {evidenceKindsFor,requirementPolicyFor,retentionYearsFor} from './user-requirements';
+import {signatureRequiredFor} from './evidence-signature';
+import {signatureRequiredKindsUnder} from './domain/requirement-policy';
 /** A browser folder only ever holds the active system, so its retention period is that system's. */
 const activeRetentionYears=()=>retentionYearsFor(trackerWindow().__activeSystemId);
 import {isPortableFile,organizationArtifactDirectory,organizationIncomingDirectory,portableFile,saarReadTimeoutMs,safeFilePart,scanPathKey,withStorageMutationTimeout,writeTextFile} from './system-storage';
@@ -52,10 +54,14 @@ export async function reconcilePortableEvidenceWrite(root:PortableRoot,user:Pick
 export async function reconcilePortablePdfEvidenceWrite(root:PortableRoot,user:Pick<UserRecord,'organization'|'last'|'first'>,kind:string,filename:string,pdfSha256:string,signal?:AbortSignal){const query=`evidence-pdf-status?organization=${encodeURIComponent(user.organization)}&kind=${encodeURIComponent(kind)}&filename=${encodeURIComponent(filename)}&sha256=${encodeURIComponent(pdfSha256)}`;for(let attempt=0;attempt<4;attempt++){throwIfSyncCancelled(signal);if(attempt)await waitForEvidenceReceipt(500*attempt,signal);try{const response=await portableRequest(root,query,{signal}),result=await decodeJsonResponse(response,'PDF evidence status',decodeEvidenceStatusResponse);if(result.stored&&result.filename===filename&&result.pdfSha256?.toLowerCase()===pdfSha256.toLowerCase())return{filename:result.filename,path:result.path,sha256:result.sha256} as StoredEvidenceResult}catch(error){if(error instanceof SessionLeaseLostError)throw error}}return null}
 /** A problem reading the chosen file itself (not a PDF, damaged) is reported as an input problem. */
 const asInputError=<T,>(read:()=>T):T=>{try{return read()}catch(error){throw new InputError(error instanceof Error?error.message:String(error))}};
+/** The evidence type an upload must be signed as, when the user's system requires that type to be digitally signed. */
+export const uploadSignatureRequirement=(systemId:string|undefined,kind:string)=>signatureRequiredFor(kind,signatureRequiredKindsUnder(requirementPolicyFor(systemId)));
 export async function validateManualEvidenceSelection(user:Pick<UserRecord,'organization'|'last'|'first'|'roles'|'privilegedTypes'>&{systemId?:string},kind:string,source:File,disabledSaar=false){
  if(source.size>evidenceFileLimit)throw new InputError(`${source.name} exceeds the 100 MB file limit.`);
  const bytes=await withOperationTimeout(async()=>new Uint8Array(await source.arrayBuffer()),{timeoutMs:120000,message:`${source.name} could not be inspected within two minutes.`}),inspected=asInputError(()=>inspectEvidenceBytes(source.name,bytes)),role=user.roles.includes('Privileged')?'PRIV':'GEN',canonicalName=canonicalManualEvidenceFilename({filename:source.name,embeddedPdfFilename:inspected.pdfName,kind,last:user.last,first:user.first,organization:user.organization,role,privilegedType:user.privilegedTypes[0],disabledSaar:kind==='SAAR'&&disabledSaar,systemId:user.systemId});
  if(!canonicalName)throw new InputError(`Document Renamer could not produce a valid ${kind} filename. Confirm the user name, organization, account type, and a complete evidence date that is not in the future before selecting this file.`);
+ // When the system requires this type to be digitally signed, an unsigned file is refused as soon as it is chosen.
+ try{await assertDigitalSignature(inspected,source.name,uploadSignatureRequirement(user.systemId,kind))}catch(error){throw new InputError(error instanceof Error?error.message:String(error))}
  return canonicalName;
 }
 export async function storeEvidence(root:StorageRoot,user:Pick<UserRecord,'organization'|'last'|'first'|'roles'|'privilegedTypes'>&{systemId?:string},kind:string,source:File,signal?:AbortSignal,disabledSaar=false):Promise<StoredEvidenceResult>{
@@ -65,7 +71,7 @@ export async function storeEvidence(root:StorageRoot,user:Pick<UserRecord,'organ
  const sourceBytes=await withOperationTimeout(async operationSignal=>{throwIfSyncCancelled(operationSignal);return new Uint8Array(await source.arrayBuffer())},{timeoutMs:120000,message:`${source.name} could not be read within two minutes.`,signal});
  throwIfSyncCancelled(signal);
  const inspected=inspectEvidenceBytes(source.name,sourceBytes),sourcePath=`Organizations/${safeFilePart(user.organization)}/${source.name}`;
- await withOperationTimeout(()=>validateReadableOrStrictEncryptedEvidence(inspected,source.name,sourcePath,'',{last:user.last,first:user.first,organization:user.organization,kind,systemId:user.systemId}),{timeoutMs:120000,message:`${source.name} PDF validation did not finish within two minutes. The file was not stored.`,signal});
+ await withOperationTimeout(()=>validateReadableOrStrictEncryptedEvidence(inspected,source.name,sourcePath,'',{last:user.last,first:user.first,organization:user.organization,kind,systemId:user.systemId},{signatureRequiredFor:uploadSignatureRequirement(user.systemId,kind)}),{timeoutMs:120000,message:`${source.name} PDF validation did not finish within two minutes. The file was not stored.`,signal});
  throwIfSyncCancelled(signal);
  const role=user.roles.includes('Privileged')?'PRIV':'GEN',canonicalZipName=canonicalManualEvidenceFilename({filename:source.name,embeddedPdfFilename:inspected.pdfName,kind,last:user.last,first:user.first,organization:user.organization,role,privilegedType:user.privilegedTypes[0],disabledSaar:kind==='SAAR'&&disabledSaar,systemId:user.systemId});
  if(!canonicalZipName)throw new Error(`Document Renamer could not produce a valid ${kind} filename. Check that the evidence date is not in the future. The file was not stored.`);

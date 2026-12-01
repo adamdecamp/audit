@@ -32,7 +32,7 @@ export function systemRulesSummary(systemId?:string):SystemRulesSummary{
  const policy=requirementPolicyFor(systemId);
  return{
   tailored:!sameRequirementPolicy(policy,defaultRequirementPolicy),
-  requirements:policy.requirements.map(requirement=>({kind:requirement.kind,label:kindLabelFor(requirement.kind,systemId),who:whoText(requirement,systemId),renewal:renewalText(requirement.renewalMonths)})),
+  requirements:policy.requirements.map(requirement=>({kind:requirement.kind,label:kindLabelFor(requirement.kind,systemId),who:whoText(requirement,systemId),renewal:`${renewalText(requirement.renewalMonths)}${requirement.signatureRequired?' · Must be digitally signed':''}`})),
   dueSoonDays:dueSoonDaysUnder(policy),
   retentionYears:retentionYearsUnder(policy),
   customTypes:(policy.customTypes??[]).map(type=>({name:type.name,code:type.code})),
