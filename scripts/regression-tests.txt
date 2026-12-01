@@ -43,6 +43,7 @@ tests/artifact-kind-classifier.test.ts
 tests/directory-search-words.test.ts
 tests/filename-utils.test.ts
 tests/filename-recognition-phase1-audit.test.ts
+tests/alias-organization-edit.test.ts
 tests/evidence-recognition-service.test.ts
 tests/renamer-queue-service.test.ts
 tests/document-renamer-utils.test.ts
