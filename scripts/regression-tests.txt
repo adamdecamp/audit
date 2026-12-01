@@ -17,6 +17,7 @@ tests/exception-none-left-message.test.ts
 tests/storage-unchanged-message.test.ts
 tests/verify-storage-last-saved.test.ts
 tests/system-edit.test.ts
+tests/duplicate-system-name.test.ts
 tests/folder-choice-expiry.test.ts
 tests/future-evidence-date.test.ts
 tests/dashboard-stats.test.ts
