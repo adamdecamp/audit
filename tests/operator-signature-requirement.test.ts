@@ -90,9 +90,9 @@ test('uploads and Sync apply the system setting; evidence already recorded is no
  assert.equal(isRecordedEvidence(keys,'Shaw_Vivian_(GOV)_User_Agreement_09FEB2026.pdf','Organizations/GOV/Shaw_Vivian_(GOV)_User_Agreement_09FEB2026.pdf'),false);
  const page=readPageSource(),storage=read('../app/evidence-storage.ts'),recheck=read('../app/application/evidence-recheck.ts');
  assert.match(page,/function syncSignatureRequirement\(systemId:string,filename:string,path:string\)\{return isRecordedEvidence\(recordedEvidence,filename,path\)\?undefined:signatureRequiredFor\(artifactKindFromFilename\(withoutReworkMarker\(filename\),systemId\),signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\)\)\}/);
- assert.match(page,/recheck\(operationSignal=>portableFile\(ref,operationSignal\),cleanName,cleanPath,syncSignatureRequirement\(dir\.systemId,cleanName,cleanPath\)\)/);
+ assert.match(page,/recheck\(operationSignal=>portableFile\(ref,operationSignal\),cleanName,cleanPath,syncSignatureRequirement\(dir\.systemId,cleanName,cleanPath\),filenameMatchesKind\(withoutReworkMarker\(cleanName\),'SAAR'\)\)/);
  assert.match(page,/\{signatureRequiredFor:syncSignatureRequirement\(effectiveSelected,cleanName,path\)\}/);
- assert.match(recheck,/validateEvidenceOffThread\(loaded\.bytes,filename,withoutReworkMarker\(filename\),path,rootName,operationSignal,signatureRequiredFor\)/);
+ assert.match(recheck,/checkEvidenceOffThread\(loaded\.bytes,filename,withoutReworkMarker\(filename\),path,rootName,operationSignal,\{signatureRequiredFor,readSaarFields\}\)/);
  assert.match(storage,/try\{await assertDigitalSignature\(inspected,source\.name,uploadSignatureRequirement\(user\.systemId,kind\)\)\}catch\(error\)\{throw new InputError/);
  assert.match(storage,/\{signatureRequiredFor:uploadSignatureRequirement\(user\.systemId,kind\)\}\),\{timeoutMs:120000/);
  const launcher=read('../portable-launcher/PortableManifestValidation.cs');

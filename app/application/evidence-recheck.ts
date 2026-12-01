@@ -1,13 +1,18 @@
 import {withReadRetry} from '../operation-timeout.ts';
-import {pdfCheckParallelism,validateEvidenceOffThread} from '../pdf-check-client.ts';
+import {checkEvidenceOffThread,pdfCheckParallelism} from '../pdf-check-client.ts';
+import type {EvidenceCheck} from '../pdf-check-handler.ts';
 import {withoutReworkMarker} from '../rework-marker.ts';
 import {throwIfSyncCancelled} from '../sync-utils.ts';
 
 /** Evidence files the browser reads at once for its full content check. */
 export const evidenceRecheckConcurrency=3;
-export type EvidenceRecheck={file:File;encryptedPdf:boolean};
-/** `signatureRequiredFor` names the file's evidence type when the system requires it to be digitally signed (new evidence only). */
-export type EvidenceRechecker=(load:(signal:AbortSignal)=>Promise<File>,filename:string,path:string,signatureRequiredFor?:string)=>Promise<EvidenceRecheck>;
+/** The checked file, and what Sync keeps so its later steps do not read the file again (see sync-file-digests). */
+export type EvidenceRecheck={file:File}&EvidenceCheck;
+/**
+ * `signatureRequiredFor` names the file's evidence type when the system requires it to be digitally signed (new evidence only).
+ * `readSaarFields` also reads a SAAR's form fields while its bytes are in hand.
+ */
+export type EvidenceRechecker=(load:(signal:AbortSignal)=>Promise<File>,filename:string,path:string,signatureRequiredFor?:string,readSaarFields?:boolean)=>Promise<EvidenceRecheck>;
 
 /** A counting semaphore; each step's timeout starts only after its slot is granted. */
 function slots(count:number){
@@ -26,17 +31,17 @@ function slots(count:number){
  */
 export function createEvidenceRechecker(rootName:string,signal?:AbortSignal,concurrency=evidenceRecheckConcurrency):EvidenceRechecker{
  const reads=slots(concurrency),parses=slots(pdfCheckParallelism());
- return async(load,filename,path,signatureRequiredFor)=>{
+ return async(load,filename,path,signatureRequiredFor,readSaarFields=false)=>{
   await reads.acquire();
   try{
    throwIfSyncCancelled(signal);
    const timing=(verb:string)=>({timeoutMs:30000,retryTimeoutMs:60000,signal,message:`${filename} could not be ${verb} within 30 seconds.`,retryMessage:`${filename} could not be ${verb} after one retry within 60 seconds.`});
    const loaded=await withReadRetry(async operationSignal=>{const file=await load(operationSignal);return{file,bytes:new Uint8Array(await file.arrayBuffer())}},timing('read'));throwIfSyncCancelled(signal);
    await parses.acquire();
-   let encryptedPdf:boolean;
-   try{encryptedPdf=await withReadRetry(async operationSignal=>{throwIfSyncCancelled(signal);const result=await validateEvidenceOffThread(loaded.bytes,filename,withoutReworkMarker(filename),path,rootName,operationSignal,signatureRequiredFor);throwIfSyncCancelled(operationSignal);return result},timing('validated'))}
+   let checked:EvidenceCheck;
+   try{checked=await withReadRetry(async operationSignal=>{throwIfSyncCancelled(signal);const result=await checkEvidenceOffThread(loaded.bytes,filename,withoutReworkMarker(filename),path,rootName,operationSignal,{signatureRequiredFor,readSaarFields});throwIfSyncCancelled(operationSignal);return result},timing('validated'))}
    finally{parses.release()}
-   throwIfSyncCancelled(signal);return{file:loaded.file,encryptedPdf};
+   throwIfSyncCancelled(signal);return{file:loaded.file,...checked};
   }finally{reads.release()}
  };
 }
