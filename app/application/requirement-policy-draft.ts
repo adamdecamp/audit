@@ -15,7 +15,9 @@ export type RequirementDraftRow={kind:string;choice:RequirementChoice;renewalMon
  /** What this type's notices say in place of the built-in instruction. Blank keeps the built-in text. */
  instruction:string;
  /** Built-in rows: what the system shows for this type. Blank keeps the type's own name. */
- label:string};
+ label:string;
+ /** New evidence of this type must be a digitally signed PDF. */
+ signatureRequired?:boolean};
 /** The whole editor: the rows, the system's Due Soon window and archive retention, and its notice greeting and closing, as typed. Blank keeps the built-in text. */
 export type RequirementDraft={rows:RequirementDraftRow[];dueSoonDays:string;retentionYears:string;greeting:string;closing:string;
  /** Role names as typed; blank keeps the built-in role names. */
@@ -23,7 +25,7 @@ export type RequirementDraft={rows:RequirementDraftRow[];dueSoonDays:string;rete
 
 const rowFor=(kind:string,policy:RequirementPolicy):RequirementDraftRow=>{
  const requirement=policy.requirements.find(item=>item.kind===kind);
- return{kind,choice:requirement?.audience??'Not Required',renewalMonths:requirement?.renewalMonths===undefined?'':String(requirement.renewalMonths),onlyForTypes:requirement?.onlyForPrivilegedTypes?.join(', ')??'',exceptWhenOnlyTypes:requirement?.exceptWhenOnlyPrivilegedTypes?.join(', ')??'',instruction:policy.noticeWording?.instructions?.find(item=>item.kind===kind)?.text??'',label:policy.typeLabels?.find(item=>item.kind===kind)?.label??''};
+ return{kind,choice:requirement?.audience??'Not Required',renewalMonths:requirement?.renewalMonths===undefined?'':String(requirement.renewalMonths),onlyForTypes:requirement?.onlyForPrivilegedTypes?.join(', ')??'',exceptWhenOnlyTypes:requirement?.exceptWhenOnlyPrivilegedTypes?.join(', ')??'',instruction:policy.noticeWording?.instructions?.find(item=>item.kind===kind)?.text??'',label:policy.typeLabels?.find(item=>item.kind===kind)?.label??'',...(requirement?.signatureRequired?{signatureRequired:true}:{})};
 };
 
 /** The editor filled from `policy` (the built-in rules when it is undefined). */
@@ -65,7 +67,7 @@ export function policyFromDraft(draft:RequirementDraft):{policy:RequirementPolic
   const privileged=row.choice==='Privileged Users',only=privileged?parsePrivilegedTypes(row.onlyForTypes):[],except=privileged?parsePrivilegedTypes(row.exceptWhenOnlyTypes):[];
   if(only.length>20||except.length>20)return{error:`${kind}: list at most 20 privileged types.`};
   if(only.some(type=>type.length>100)||except.some(type=>type.length>100))return{error:`${kind}: each privileged type must be 100 characters or fewer.`};
-  requirements.push({kind,audience:row.choice,...(only.length?{onlyForPrivilegedTypes:only}:{}),...(except.length?{exceptWhenOnlyPrivilegedTypes:except}:{}),...(months?{renewalMonths:+months}:{})});
+  requirements.push({kind,audience:row.choice,...(only.length?{onlyForPrivilegedTypes:only}:{}),...(except.length?{exceptWhenOnlyPrivilegedTypes:except}:{}),...(months?{renewalMonths:+months}:{}),...(row.signatureRequired?{signatureRequired:true as const}:{})});
  }
  const saar=requirements.find(item=>item.kind==='SAAR');
  if(!saar||saar.audience!=='All Users'||saar.renewalMonths!==undefined)return{error:'The SAAR must stay required for all users and never expire, because account status is read from it.'};

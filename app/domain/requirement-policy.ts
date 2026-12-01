@@ -20,7 +20,15 @@ export type EvidenceRequirement={
  exceptWhenOnlyPrivilegedTypes?:string[];
  /** Months from the evidence date until it is due again. Absent means it never expires. */
  renewalMonths?:number;
+ /**
+  * The evidence must be a digitally signed PDF. A new file without a completed digital signature is refused on upload
+  * and rejected by Sync; evidence already recorded stays accepted. Absent means no signature is required.
+  */
+ signatureRequired?:true;
 };
+
+/** The evidence types a system requires to be digitally signed. */
+export function signatureRequiredKindsUnder(policy:RequirementPolicy){return policy.requirements.filter(requirement=>requirement.signatureRequired).map(requirement=>requirement.kind)}
 
 export type RequirementPolicy={
  requirements:EvidenceRequirement[];
@@ -242,7 +250,7 @@ export function renewalMonthsUnder(policy:RequirementPolicy,kind:string){
 }
 
 const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
-const requirementKeys=new Set(['kind','audience','onlyForPrivilegedTypes','exceptWhenOnlyPrivilegedTypes','renewalMonths']);
+const requirementKeys=new Set(['kind','audience','onlyForPrivilegedTypes','exceptWhenOnlyPrivilegedTypes','renewalMonths','signatureRequired']);
 
 function decodeTypeList(value:unknown):string[]|undefined|false{
  if(value===undefined)return undefined;
@@ -275,14 +283,15 @@ export function decodeRequirementPolicy(value:unknown):RequirementPolicy|undefin
  if(value.requirements.length<1||value.requirements.length>known.length)return;
  for(const item of value.requirements){
   if(!record(item)||Object.keys(item).some(key=>!requirementKeys.has(key)))return;
-  const kind=item.kind,audience=item.audience,renewal=item.renewalMonths;
+  const kind=item.kind,audience=item.audience,renewal=item.renewalMonths,signed=item.signatureRequired;
   if(typeof kind!=='string'||!known.includes(kind)||seen.has(kind))return;
+  if(signed!==undefined&&signed!==true)return;
   if(!requirementAudiences.includes(audience as RequirementAudience))return;
   if(renewal!==undefined&&(!Number.isInteger(renewal)||(renewal as number)<1||(renewal as number)>maxRenewalMonths))return;
   const only=decodeTypeList(item.onlyForPrivilegedTypes),except=decodeTypeList(item.exceptWhenOnlyPrivilegedTypes);
   if(only===false||except===false||(audience==='All Users'&&(only||except)))return;
   seen.add(kind);
-  requirements.push({kind,audience:audience as RequirementAudience,...(only?{onlyForPrivilegedTypes:only}:{}),...(except?{exceptWhenOnlyPrivilegedTypes:except}:{}),...(renewal!==undefined?{renewalMonths:renewal as number}:{})});
+  requirements.push({kind,audience:audience as RequirementAudience,...(only?{onlyForPrivilegedTypes:only}:{}),...(except?{exceptWhenOnlyPrivilegedTypes:except}:{}),...(renewal!==undefined?{renewalMonths:renewal as number}:{}),...(signed?{signatureRequired:true as const}:{})});
  }
  const saar=requirements.find(requirement=>requirement.kind==='SAAR');
  if(!saar||saar.audience!=='All Users'||saar.renewalMonths!==undefined)return;
@@ -292,7 +301,7 @@ export function decodeRequirementPolicy(value:unknown):RequirementPolicy|undefin
 
 const sameList=(left?:readonly string[],right?:readonly string[])=>(left??[]).join('\u0000')===(right??[]).join('\u0000');
 function sameRequirement(left:EvidenceRequirement,right:EvidenceRequirement){
- return left.kind===right.kind&&left.audience===right.audience&&left.renewalMonths===right.renewalMonths&&sameList(left.onlyForPrivilegedTypes,right.onlyForPrivilegedTypes)&&sameList(left.exceptWhenOnlyPrivilegedTypes,right.exceptWhenOnlyPrivilegedTypes);
+ return left.kind===right.kind&&left.audience===right.audience&&left.renewalMonths===right.renewalMonths&&!!left.signatureRequired===!!right.signatureRequired&&sameList(left.onlyForPrivilegedTypes,right.onlyForPrivilegedTypes)&&sameList(left.exceptWhenOnlyPrivilegedTypes,right.exceptWhenOnlyPrivilegedTypes);
 }
 
 /** True when two policies require the same thing; a missing policy means the default. */
@@ -311,7 +320,7 @@ export function describeRequirement(requirement:EvidenceRequirement){
   only=requirement.onlyForPrivilegedTypes?.length?` with type ${requirement.onlyForPrivilegedTypes.join(' or ')}`:'',
   except=requirement.exceptWhenOnlyPrivilegedTypes?.length?` (not when their only type is ${requirement.exceptWhenOnlyPrivilegedTypes.join(' or ')})`:'',
   renewal=requirement.renewalMonths===undefined?'never expires':`renewed every ${requirement.renewalMonths} month${requirement.renewalMonths===1?'':'s'}`;
- return `${requirement.kind}: ${who}${only}${except}, ${renewal}`;
+ return `${requirement.kind}: ${who}${only}${except}, ${renewal}${requirement.signatureRequired?', digitally signed':''}`;
 }
 
 /** Audit text for a policy change, naming only what changed. Empty when nothing changed. */

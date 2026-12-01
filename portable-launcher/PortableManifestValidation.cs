@@ -129,7 +129,7 @@ internal sealed partial class PortableStorage
         if (requirements == null || requirements.Length < 1 || requirements.Length > RequirementEvidenceKinds.Length + customNames.Count) throw new InvalidDataException("A system record has an invalid requirementPolicy.");
         if (policy.ContainsKey("dueSoonDays") && !(policy["dueSoonDays"] is int && (int)policy["dueSoonDays"] >= 1 && (int)policy["dueSoonDays"] <= MaxDueSoonDays)) throw new InvalidDataException("A system record has an invalid Due Soon window.");
         if (policy.ContainsKey("retentionYears") && !(policy["retentionYears"] is int && (int)policy["retentionYears"] >= 1 && (int)policy["retentionYears"] <= MaxRetentionYears)) throw new InvalidDataException("A system record has an invalid archive retention period.");
-        var allowedKeys = new HashSet<string>(new[] { "kind", "audience", "onlyForPrivilegedTypes", "exceptWhenOnlyPrivilegedTypes", "renewalMonths" }, StringComparer.Ordinal);
+        var allowedKeys = new HashSet<string>(new[] { "kind", "audience", "onlyForPrivilegedTypes", "exceptWhenOnlyPrivilegedTypes", "renewalMonths", "signatureRequired" }, StringComparer.Ordinal);
         var kinds = new HashSet<string>(StringComparer.Ordinal);bool saar = false;
         foreach (object raw in requirements)
         {
@@ -151,6 +151,8 @@ internal sealed partial class PortableStorage
                 object months = requirement["renewalMonths"];
                 if (!(months is int) || (int)months < 1 || (int)months > MaxRenewalMonths) throw new InvalidDataException("An evidence requirement has an invalid renewal period.");
             }
+            // "Must Be Digitally Signed" is stored only when it is on, so its one valid value is true.
+            if (requirement.ContainsKey("signatureRequired") && !(requirement["signatureRequired"] is bool && (bool)requirement["signatureRequired"])) throw new InvalidDataException("An evidence requirement has an invalid digital-signature setting.");
             if (kind == "SAAR") { saar = true;if (audience != "All Users" || requirement.ContainsKey("renewalMonths")) throw new InvalidDataException("The SAAR must stay required for every user and never expire."); }
         }
         if (!saar) throw new InvalidDataException("The SAAR must stay required for every user and never expire.");

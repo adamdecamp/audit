@@ -1012,7 +1012,11 @@ internal static class PortableStorageTests
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), requirement("SAAR", null) } } },
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), new Dictionary<string, object> { { "kind", "User Agreement" }, { "audience", "All Users" }, { "onlyForPrivilegedTypes", new object[] { "DTA" } } } } } },
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null) } }, { "extra", true } },
+            new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), new Dictionary<string, object> { { "kind", "User Agreement" }, { "audience", "All Users" }, { "signatureRequired", false } } } } },
+            new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), new Dictionary<string, object> { { "kind", "User Agreement" }, { "audience", "All Users" }, { "signatureRequired", "yes" } } } } },
         };
+        // "Must Be Digitally Signed" is stored as signatureRequired: true, on any required type.
+        PortableStorage.ValidateSystemRequirementPolicy(new Dictionary<string, object> { { "requirementPolicy", new Dictionary<string, object> { { "requirements", new object[] { new Dictionary<string, object> { { "kind", "SAAR" }, { "audience", "All Users" }, { "signatureRequired", true } }, new Dictionary<string, object> { { "kind", "User Agreement" }, { "audience", "All Users" }, { "renewalMonths", 12 }, { "signatureRequired", true } } } } } } });
         foreach (Dictionary<string, object> invalid in invalidPolicies)
         {
             bool rejectedPolicy = false;try { storage.SaveManifest("mapping-key", DatabaseWithRequirementPolicy("first@example.mil", invalid)); } catch (InvalidDataException) { rejectedPolicy = true; }
