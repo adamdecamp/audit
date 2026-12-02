@@ -3,7 +3,9 @@
  * the route component. Passing them in keeps these windows out of the
  * size-budgeted page module without giving them direct storage access.
  */
-export type OutlookDraftRequest={to:string;subject:string;body:string;attachmentFilename?:string;attachmentText?:string;reportFilename?:string;reportSha256?:string;auditSystemIds:string[]};
+export type OutlookDraftRequest={to:string;subject:string;body:string;attachmentFilename?:string;attachmentText?:string;reportFilename?:string;reportSha256?:string;
+ /** One stored evidence PDF to attach, by its path in this system's storage and its checksum when the request was made. */
+ evidencePath?:string;evidenceSha256?:string;auditSystemIds:string[]};
 
 export type OrganizationServices={
  /** Appends one tamper-evident audit entry; false when the log could not be extended. */

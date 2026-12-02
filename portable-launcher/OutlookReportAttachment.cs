@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 /// <summary>
@@ -33,6 +34,47 @@ internal sealed partial class PortableStorage
             File.WriteAllBytes(destination, bytes);
             string validationError;
             if (!TryValidateEvidenceFile(destination, out validationError)) throw new InvalidDataException("The Compliance Snapshot did not pass PDF validation. " + validationError);
+            return destination;
+        }
+        catch
+        {
+            try { if (File.Exists(destination)) File.Delete(destination); } catch { }
+            try { if (Directory.Exists(directory)) Directory.Delete(directory, false); } catch { }
+            throw;
+        }
+    }
+    /// <summary>
+    /// Checks the evidence reference a completed-SAAR email names: a relative evidence path outside the managed
+    /// storage folders, ending in .pdf or .zip, and the SHA-256 the browser saw when Sync checked the file.
+    /// </summary>
+    internal static void ValidateOutlookEvidenceReference(string relative, string expectedSha256)
+    {
+        string normalized = (relative ?? "").Replace('\\', '/');
+        string[] parts = normalized.Split(new[] { '/' }, StringSplitOptions.None);
+        if (normalized.Length == 0 || normalized.Length > 2000 || normalized.StartsWith("/", StringComparison.Ordinal) || normalized.IndexOf(':') >= 0 || normalized.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0 || parts.Any(part => part.Length == 0 || part == "." || part == "..")) throw new InvalidDataException("The SAAR attachment path is invalid.");
+        if (!(normalized.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || normalized.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) || ContainsManagedStorageDirectory(normalized)) throw new InvalidDataException("Only an evidence PDF can be attached to a SAAR email.");
+        if (!IsSha256(expectedSha256)) throw new InvalidDataException("The SAAR attachment checksum is invalid.");
+    }
+
+    /// <summary>
+    /// Copies a stored evidence file (a completed SAAR) to a private temporary folder for an Outlook draft, after
+    /// checking that it is still the exact file Sync checked and that it passes evidence validation.
+    /// </summary>
+    public string StageOutlookEvidenceAttachment(string systemId, string relative, string expectedSha256)
+    {
+        ValidateOutlookEvidenceReference(relative, expectedSha256);
+        byte[] bytes;
+        try { bytes = ReadRelativeFile(systemId, relative.Replace('\\', '/')); }
+        catch (FileNotFoundException) { throw new FileNotFoundException("The SAAR is no longer where Sync found it, so it was not attached. Run Sync again to email it."); }
+        if (!String.Equals(Sha256Bytes(bytes), expectedSha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The SAAR changed after Sync checked it, so it was not attached. Run Sync again to email it.");
+        string filename = SafePart(Path.GetFileName(relative.Replace('\\', '/').Split('/').Last()), 180);
+        string directory = Path.Combine(Path.GetTempPath(), "AUDIT", "Outlook Attachments", Guid.NewGuid().ToString("N")), destination = Path.Combine(directory, filename);
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllBytes(destination, bytes);
+            string validationError;
+            if (!TryValidateEvidenceFile(destination, out validationError)) throw new InvalidDataException("The SAAR did not pass evidence validation, so it was not attached. " + validationError);
             return destination;
         }
         catch

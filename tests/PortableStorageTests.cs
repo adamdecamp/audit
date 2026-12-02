@@ -1501,6 +1501,19 @@ internal static class PortableStorageTests
         try { storage.StageOutlookReportAttachment("mapping-key", "..\\Compliance-Snapshot_TEST.pdf", reportHash); } catch (InvalidDataException) { rejectedOutsideReports = true; }
         try { PortableStorage.ValidateOutlookReportReference("Compliance-Snapshot_TEST.pdf", "not-a-hash"); } catch (InvalidDataException) { rejectedBadChecksum = true; }
         Assert(rejectedChangedReport && rejectedMissingReport && rejectedOutsideReports && rejectedBadChecksum, "Outlook report attachments should require the exact stored Reports-folder file named by its checksum.");
+        string completedSaarRelative = "Organizations/GOV/GOV SAAR/Example_Avery_GOV_SAAR_GEN_01JAN2026.pdf", completedSaarPath = Path.Combine(root, completedSaarRelative.Replace('/', Path.DirectorySeparatorChar));Directory.CreateDirectory(Path.GetDirectoryName(completedSaarPath));File.WriteAllBytes(completedSaarPath, PdfBytes());
+        string stagedSaar = storage.StageOutlookEvidenceAttachment("mapping-key", completedSaarRelative, Sha256(PdfBytes()).ToUpperInvariant());
+        Assert(Path.GetFileName(stagedSaar) == "Example_Avery_GOV_SAAR_GEN_01JAN2026.pdf" && !stagedSaar.StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.ReadAllBytes(stagedSaar).SequenceEqual(PdfBytes()), "A completed SAAR should be staged as an exact local copy for an Outlook draft.");
+        File.Delete(stagedSaar);Directory.Delete(Path.GetDirectoryName(stagedSaar));
+        bool rejectedChangedSaar = false, rejectedMissingSaar = false, rejectedEscapingSaar = false, rejectedManagedSaar = false, rejectedSaarType = false, rejectedSaarChecksum = false;
+        try { storage.StageOutlookEvidenceAttachment("mapping-key", completedSaarRelative, new string('a', 64)); } catch (InvalidDataException) { rejectedChangedSaar = true; }
+        try { storage.StageOutlookEvidenceAttachment("mapping-key", "Organizations/GOV/GOV SAAR/Gone_SAAR.pdf", Sha256(PdfBytes())); } catch (FileNotFoundException) { rejectedMissingSaar = true; }
+        try { storage.StageOutlookEvidenceAttachment("mapping-key", "Organizations/../../outside.pdf", Sha256(PdfBytes())); } catch (InvalidDataException) { rejectedEscapingSaar = true; }
+        try { storage.StageOutlookEvidenceAttachment("mapping-key", "System/Reports/Compliance-Snapshot_TEST.pdf", Sha256(PdfBytes())); } catch (InvalidDataException) { rejectedManagedSaar = true; }
+        try { PortableStorage.ValidateOutlookEvidenceReference("Organizations/GOV/notes.txt", Sha256(PdfBytes())); } catch (InvalidDataException) { rejectedSaarType = true; }
+        try { PortableStorage.ValidateOutlookEvidenceReference(completedSaarRelative, "not-a-hash"); } catch (InvalidDataException) { rejectedSaarChecksum = true; }
+        Assert(rejectedChangedSaar && rejectedMissingSaar && rejectedEscapingSaar && rejectedManagedSaar && rejectedSaarType && rejectedSaarChecksum, "A completed-SAAR attachment should be the exact evidence file Sync checked, outside the managed folders.");
+        File.Delete(completedSaarPath);
         string errorReportResult = storage.StoreErrorReport("mapping-key", "ERR-TEST.txt", "A.U.D.I.T. Error Entry\r\nDetails: simulated failure");
         string secondErrorReportResult = storage.StoreErrorReport("mapping-key", "ERR-SECOND.txt", "A.U.D.I.T. Error Entry\r\nDetails: second simulated failure");
         string dailyErrorName = "error-report-" + DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".txt", dailyErrorPath = Path.Combine(root, "System", "Error Reports", dailyErrorName), dailyErrorText = File.ReadAllText(dailyErrorPath, Encoding.UTF8);
