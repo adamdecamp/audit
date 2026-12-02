@@ -1,4 +1,4 @@
-import {defaultNoticeClosing,defaultNoticeGreeting,defaultRequirementPolicy,dueSoonDaysUnder,dueSoonLabel,kindLabelUnder,sameRequirementPolicy,type RequirementPolicy} from './domain/requirement-policy.ts';
+import {defaultNoticeClosing,defaultNoticeGreeting,defaultRequirementPolicy,dueSoonDaysUnder,dueSoonLabel,kindLabelUnder,sameRequirementPolicy,signatureRequiredKindsUnder,type RequirementPolicy} from './domain/requirement-policy.ts';
 import {artifactKinds,evidenceFilenameCode} from './filename-utils.ts';
 
 /** 'Due Within 30 Days' is the stored key of the Due Soon state; its text follows each system's window. */
@@ -25,7 +25,9 @@ export type NotificationWording={dueSoonDays?:number;revalidationNotice:string;
  /** Display names the recipients' systems share for built-in types. Filename formats keep the stored names. */
  labels?:Readonly<Record<string,string>>;
  /** Filename codes the recipients' systems share for custom types, so a notice names each system's own code. */
- codes?:Readonly<Record<string,string>>};
+ codes?:Readonly<Record<string,string>>;
+ /** Evidence types every recipient's system requires to be digitally signed, so the notice can say so plainly. */
+ signed?:readonly string[]};
 const shownName=(wording:NotificationWording,requirement:string)=>wording.labels?.[requirement]??requirement;
 export const mixedRevalidationNotice='Each document must be revalidated on the schedule set for your information system.';
 
@@ -49,7 +51,24 @@ export function notificationWordingFor(policies:readonly RequirementPolicy[]):No
  return{dueSoonDays:days.size===1?[...days][0]:undefined,revalidationNotice:same?revalidationNoticeFor(all[0]):mixedRevalidationNotice,
   ...(notice?.greeting?{greeting:notice.greeting}:{}),...(notice?.closing?{closing:notice.closing}:{}),
   ...(notice?.instructions?.length?{instructions:Object.fromEntries(notice.instructions.map(item=>[item.kind,item.text]))}:{}),
-  ...sharedLabels(all),...sharedCodes(all)};
+  ...sharedLabels(all),...sharedCodes(all),...sharedSigned(all)};
+}
+
+/** Types every policy requires signed. A type only some recipients' systems require is left out, so no notice overstates it. */
+function sharedSigned(policies:readonly RequirementPolicy[]){
+ const signed=signatureRequiredKindsUnder(policies[0]).filter(kind=>policies.every(policy=>signatureRequiredKindsUnder(policy).includes(kind)));
+ return signed.length?{signed}:{};
+}
+
+/**
+ * Says plainly which requested documents must carry a digital signature, in the names the recipients see. Their system
+ * refuses such a document without one, so the notice states it rather than leaving it to the general signing advice.
+ */
+export function signedDocumentsNotice(requirements:Iterable<string>,wording:NotificationWording){
+ const signed=[...new Set(requirements)].filter(kind=>wording.signed?.includes(kind)).map(kind=>shownName(wording,kind));
+ if(!signed.length)return '';
+ const names=signed.length<3?signed.join(' and '):`${signed.slice(0,-1).join(', ')}, and ${signed.at(-1)}`;
+ return signed.length===1?`The ${names} must be digitally signed. A copy without a digital signature cannot be accepted.`:`The ${names} must be digitally signed. Copies without a digital signature cannot be accepted.`;
 }
 
 /** Custom-type codes every policy that defines the type agrees on. */
@@ -120,8 +139,8 @@ export function notificationBody(state:NotificationState,requirement:string,word
  const trainingInstruction=customInstruction?`\n\n${customInstruction}`:requirement==='DoD Cyber Cert'?`\n\nPlease complete the DoD Cyber Awareness Challenge at the official DoD Cyber Exchange website:\n${dodCyberTrainingUrl}`:requirement==='Privileged User Training Cert'?`\n\nPlease complete the CDSE Privileged User Cybersecurity Responsibilities training at the official CDSE website:\n${privilegedUserTrainingUrl}\n\nA free account is required to complete the training.`:requirement==='8140 Cert Memo'?`\n\n${qualificationMemoNotice}`:'';
  const trainingRequirement=['DoD Cyber Cert','Privileged User Training Cert','DTA Training'].includes(requirement),responseRequest=trainingRequirement?'Once complete, please send us a copy of your certificate using the filename format below.':requirement==='User Agreement'?`Please complete and return the ${shownName(wording,requirement)} using the filename format below.`:requirement==='SAAR'?`Please complete and return the ${shownName(wording,requirement)} using the filename format below.`:requirement==='8140 Cert Memo'?'Use the filename format below when returning the completed memo.':`Please send us a current copy of your ${shownName(wording,requirement)} using the filename format below.`;
  const filenameInstruction=`\n\nUsing this format helps us associate the document with the correct account and accurately track its due date.\n\nIMPORTANT — REQUIRED FILE NAME\n\nFormat: ${filenameStandard.format}\nExample: ${filenameStandard.example}\n\nFiles that do not follow this naming standard may be returned for correction.`;
- const renewal=wording.revalidationNotice?`\n\n${wording.revalidationNotice}`:'';
- return `${wording.greeting??defaultNoticeGreeting}\n\n${issue}${renewal}${trainingInstruction}\n\n${digitalSignatureNotice}\n\n${responseRequest}${filenameInstruction}\n\nIf you have already submitted this document, please let us know so we can verify that it was received and properly recorded. Keeping this requirement current helps prevent an interruption to your system access.\n\nFor security, this message will never ask you to provide a password or other login credentials by email.\n\n${wording.closing??defaultNoticeClosing}`;
+ const renewal=wording.revalidationNotice?`\n\n${wording.revalidationNotice}`:'',signed=signedDocumentsNotice([requirement],wording);
+ return `${wording.greeting??defaultNoticeGreeting}\n\n${issue}${renewal}${trainingInstruction}\n\n${digitalSignatureNotice}${signed?`\n\n${signed}`:''}\n\n${responseRequest}${filenameInstruction}\n\nIf you have already submitted this document, please let us know so we can verify that it was received and properly recorded. Keeping this requirement current helps prevent an interruption to your system access.\n\nFor security, this message will never ask you to provide a password or other login credentials by email.\n\n${wording.closing??defaultNoticeClosing}`;
 }
 
 // The built-in instruction for each type in a multi-item draft, in the order they appear.
@@ -142,7 +161,7 @@ export function individualNotificationBody(issues:readonly NotificationIssue[],a
  // A system's own instruction replaces the built-in one for its type; types with no instruction add nothing.
  const instructions=[...individualInstructionOrder.filter(kind=>requirements.has(kind)),...[...requirements].filter(kind=>!individualInstructionOrder.includes(kind))].map(kind=>wording.instructions?.[kind]??builtInIndividualInstruction[kind]).filter((text):text is string=>!!text);
  const standards=unique.map(issue=>{const standard=notificationFilenameStandard(issue.requirement,wording.codes?.[issue.requirement]);return `${shownName(wording,issue.requirement)}\nFormat: ${standard.format}\nExample: ${standard.example}`}).join('\n\n');
- const supplemental=instructions.length?`\n\n${instructions.join('\n\n')}`:'';
+ const supplemental=instructions.length?`\n\n${instructions.join('\n\n')}`:'',signed=signedDocumentsNotice(unique.map(issue=>issue.requirement),wording);
  const priorDrafts=attemptNumber-1,attemptStatement=priorDrafts===0?'Contact Attempt 1: This is our first documented outreach regarding these requirements.':`Contact Attempt ${attemptNumber}: Our records show that ${priorDrafts} previous Outlook draft${priorDrafts===1?' was':'s were'} prepared regarding these outstanding requirements.`;
- return `${wording.greeting??defaultNoticeGreeting}\n\nOur records show that the following account documents need your attention:\n\n${issueLines}\n\n${attemptStatement}${wording.revalidationNotice?`\n\n${wording.revalidationNotice}`:''}${supplemental}\n\n${digitalSignatureNotice}\n\nPlease complete or provide the applicable documents using the filename standards below. Using these formats helps us associate each document with the correct account and accurately track its due date.\n\nIMPORTANT — REQUIRED FILE NAMES\n\n${standards}\n\nFiles that do not follow these naming standards may be returned for correction.\n\nIf you have already submitted any of these documents, please let us know so we can verify that they were received and properly recorded. Keeping these requirements current helps prevent an interruption to your system access.\n\nFor security, this message will never ask you to provide a password or other login credentials by email.\n\n${wording.closing??defaultNoticeClosing}`;
+ return `${wording.greeting??defaultNoticeGreeting}\n\nOur records show that the following account documents need your attention:\n\n${issueLines}\n\n${attemptStatement}${wording.revalidationNotice?`\n\n${wording.revalidationNotice}`:''}${supplemental}\n\n${digitalSignatureNotice}${signed?`\n\n${signed}`:''}\n\nPlease complete or provide the applicable documents using the filename standards below. Using these formats helps us associate each document with the correct account and accurately track its due date.\n\nIMPORTANT — REQUIRED FILE NAMES\n\n${standards}\n\nFiles that do not follow these naming standards may be returned for correction.\n\nIf you have already submitted any of these documents, please let us know so we can verify that they were received and properly recorded. Keeping these requirements current helps prevent an interruption to your system access.\n\nFor security, this message will never ask you to provide a password or other login credentials by email.\n\n${wording.closing??defaultNoticeClosing}`;
 }
