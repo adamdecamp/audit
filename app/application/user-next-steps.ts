@@ -26,6 +26,6 @@ export function userNextSteps(user:UserRecord,asOf=new Date()):UserNextSteps{
   else{const left=daysToDueFor(user,kind,asOf);if(left!==undefined&&(!soonest||left<soonest.days))soonest={kind,days:left}}
  }
  if(attention&&hasEmail)steps.push('Choose Prepare Outlook Draft below to email the user about these items.');
- if(!attention)return{summary:hasEmail?'Nothing is needed now. Every required item is current.':'Every required item is current.',steps:[...steps,...(soonest?[`Next item due: ${soonest.kind} in ${days(soonest.days)}.`]:[])]};
+ if(!attention)return{summary:hasEmail?'Nothing is needed now. Every required item is current.':'Every required item is current.',steps:[...steps,...(soonest?[`Next item due: ${kindLabelFor(soonest.kind,user.systemId)} in ${days(soonest.days)}.`]:[])]};
  return{summary:`${attention} item${attention===1?' needs':'s need'} attention.`,steps};
 }
