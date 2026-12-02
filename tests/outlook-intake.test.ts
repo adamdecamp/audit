@@ -77,6 +77,19 @@ test('Needs Attention responses are decoded strictly',()=>{
  assert.equal(decodeOutlookIntakeResult({...result,skipped:[{...skipped,held:'0123456789abcdef0123456789abcdef'}]}).skipped[0].held,'0123456789abcdef0123456789abcdef');
 });
 
+test('a held SAAR’s role is prefilled from its GEN or PRIV marker, not from the person’s name',()=>{
+ const named=[
+  {id:'p1',systemId:'s1',email:'jordan.privett@example.test',last:'Privett',first:'Jordan',organization:'GOV',privilegedTypes:['DBA']},
+  {id:'p2',systemId:'s1',email:'casey.genco@example.test',last:'Genco',first:'Casey',organization:'GOV',privilegedTypes:['DBA']},
+ ];
+ const draft=(filename:string,sender:string)=>outlookHeldDraft(held('filename',filename,{sender}),named,'s1',organizations);
+ assert.deepEqual([draft('Privett_Jordan_(GOV)_GEN_SAAR_26AUG2026.pdf','jordan.privett@example.test')].map(item=>[item.role,item.privilegedType]),[['GEN','']],'a General SAAR stays General for a surname that starts with Priv');
+ assert.equal(draft('Genco_Casey_(GOV)_SAAR_26AUG2026.pdf','casey.genco@example.test').role,'','a SAAR with no marker leaves the role for the operator, whatever the surname');
+ assert.deepEqual([draft('Genco_Casey_(GOV)_PRIV_NETADMIN_SAAR_26AUG2026.pdf','casey.genco@example.test')].map(item=>[item.role,item.privilegedType]),[['PRIV','NETADMIN']],'the type named in the filename wins over the user’s recorded type');
+ assert.deepEqual([draft('Genco_Casey_(GOV)_PRIV_SAAR_26AUG2026.pdf','casey.genco@example.test')].map(item=>[item.role,item.privilegedType]),[['PRIV','DBA']],'a PRIV marker without a type still sets the role, with the user’s one recorded type');
+ assert.equal(draft('Privett_Jordan_(GOV)_SAAR_26AUG2026.pdf','jordan.privett@example.test').role,'','no marker, no role, even when the surname starts with Priv');
+});
+
 test('each mismatch is prefilled from the filename and sender so only the failing field needs a choice',()=>{
  const organization=held('organization','Shaw_Vivian_(XYZ)_DTA_Training_26AUG2026.pdf',{code:'XYZ'});
  assert.deepEqual(outlookHeldDraft(organization,people,'s1',organizations),{userId:'u1',organization:'GOV',kind:'DTA Training',date:'2026-08-26',role:'',privilegedType:''},'the user organization is offered when the filename code is unknown');
