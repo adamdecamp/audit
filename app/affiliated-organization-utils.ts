@@ -46,10 +46,13 @@ export function withSaarDesignationAffiliation(values:readonly string[],designat
  return normalizeAffiliatedOrganizations(designation?[...retained,designation]:retained);
 }
 
+const searchText=(value:string)=>value.normalize('NFD').replace(/\p{M}+/gu,'').toLocaleLowerCase();
+
 export function userMatchesDirectoryQuery(user:{last:string;first:string;email:string;organization:string;affiliatedOrganizations:readonly string[];privilegedUsernames:readonly string[];privilegedTypes:readonly string[]},query:string){
  // Every word typed must appear somewhere, in any order, so "Vivian Shaw" and "Shaw, Vivian" both find Shaw, Vivian.
- const terms=query.toLocaleLowerCase().split(/[\s,;]+/).filter(Boolean);
+ // Accents are ignored both ways, so "Pena" finds Peña (a name read from a SAAR) and "Peña" finds Pena.
+ const terms=searchText(query).split(/[\s,;]+/).filter(Boolean);
  if(!terms.length)return true;
- const text=[user.last,user.first,user.email,user.organization,...derivedAffiliatedOrganizations(user),...user.privilegedUsernames,...user.privilegedTypes].join(' ').toLocaleLowerCase();
+ const text=searchText([user.last,user.first,user.email,user.organization,...derivedAffiliatedOrganizations(user),...user.privilegedUsernames,...user.privilegedTypes].join(' '));
  return terms.every(term=>text.includes(term));
 }
