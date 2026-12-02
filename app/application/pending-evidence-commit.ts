@@ -1,6 +1,7 @@
 import type {Artifact,ChangeRecord,SystemRecord,UserRecord} from '../domain/tracker-models.ts';
 import type {DeletedUserEvidence,PendingEvidenceMove,PendingEvidenceMoveWork} from '../domain/pending-evidence-moves.ts';
 import {disabledSaarFilename} from '../filename-utils.ts';
+import {changeDescription} from '../domain/change-description.ts';
 
 /** Storage work the runner needs. page.tsx supplies the real launcher and browser operations. */
 export type PendingEvidenceOperations={
@@ -48,7 +49,7 @@ export async function runPendingEvidenceMoves(system:SystemRecord,allUsers:reado
  const queue=[...(system.pendingEvidenceMoves??[])].map((move,index)=>({move,index})).sort((left,right)=>order[left.move.work]-order[right.move.work]||left.index-right.index).map(item=>item.move);
  let users=[...allUsers];const retained:PendingEvidenceMove[]=[],audit:string[]=[],warnings:string[]=[],now=ops.now??(()=>new Date().toISOString());
  const replaceUser=(next:UserRecord)=>{users=users.map(user=>user.id===next.id?next:user)};
- const change=(user:UserRecord,action:string,description:string,files:string[]):UserRecord=>({...user,changes:[...(user.changes??[]),{timestamp:now(),actor:ops.actor,action,description,rolesBefore:[...user.roles],rolesAfter:[...user.roles],files} satisfies ChangeRecord]});
+ const change=(user:UserRecord,action:string,description:string,files:string[]):UserRecord=>({...user,changes:[...(user.changes??[]),{timestamp:now(),actor:ops.actor,action,description:changeDescription(description),rolesBefore:[...user.roles],rolesAfter:[...user.roles],files} satisfies ChangeRecord]});
  for(const[index,move]of queue.entries()){
   ops.onProgress?.(index,queue.length,move.userLabel);
   const user=users.find(item=>item.id===move.userId&&item.systemId===system.id);
