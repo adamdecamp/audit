@@ -1,8 +1,8 @@
 // Small helpers shared by the page and its pop-up windows. Moved unchanged from app/page.tsx.
-import {notify} from './components/NotificationCenter';
-import {baseRequirementKinds} from './user-requirements';
-import type {ScanRejection} from './tracker-workflow-types';
-import {isPortableRoot,portableRequest,reportOperationalError,rootFor} from './storage-session';
+import {notify} from './components/NotificationCenter.tsx';
+import {baseRequirementKinds} from './user-requirements.ts';
+import type {ScanRejection} from './tracker-workflow-types.ts';
+import {isPortableRoot,portableRequest,reportOperationalError,rootFor} from './storage-session.ts';
 
 export const syncRejectionTimedOut=(item:Pick<ScanRejection,'reason'>)=>/(?:time[ -]?out|timed out|stopped responding|network-aware retries|could not be read after)/i.test(item.reason);
 export const baseKinds:string[]=[...baseRequirementKinds];

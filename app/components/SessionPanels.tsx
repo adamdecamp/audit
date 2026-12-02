@@ -1,8 +1,8 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- The static brand asset must work in the portable Vite build. */
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {useFocusTrap} from './useFocusTrap';
-import {editionLabel} from '../app-edition';
+import {useFocusTrap} from './useFocusTrap.ts';
+import {editionLabel} from '../app-edition.ts';
 
 /** False in the server-rendered page and true once React makes it interactive, so an early click is never silently lost. */
 const noSubscription=()=>()=>undefined;

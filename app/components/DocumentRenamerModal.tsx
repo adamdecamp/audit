@@ -1,24 +1,24 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import type {ProcessingStatus} from './ProcessingPanel';
-import {AccessibleModal} from './AccessibleModal';
-import {recognitionAliasSnapshot,RecognitionAliasPanel,RenamerReviewCard} from './RenamerReview';
-import {mapWithConcurrency} from '../concurrency-utils';
-import {analyzeDocumentText,organizationFromFolderPath} from '../document-renamer-utils';
-import {errorAuditAction,errorDetail} from '../error-utils';
-import {inspectEvidenceBytes} from '../evidence-validation';
-import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import type {RenamerItem,RenamerPreview,RenamerStats,ScannedEvidence,StorageRoot} from '../tracker-workflow-types';
-import {openPdfInReservedWindow,reservePdfPreviewWindow,showPdfPreviewWindowError} from '../application/pdf-preview-window';
-import {aliasesFromReviewedItems} from '../application/recognition-alias-service';
-import {renamerProposalState} from '../application/renamer-review-service';
-import {evidenceKindsFor,kindLabelsFor} from '../user-requirements';
-import {appendAudits,currentActor,reportOperationalError,requireActiveLease,writeErrorReport} from '../storage-session';
-import {clearRenamerQueue,readRenamerQueue,renamerBatchSize,renamerReadConcurrency,saveRenamerQueue,scanPathKey,warnAuditFailure,withStorageMutationTimeout} from '../system-storage';
-import {normalizeEvidenceDate,readEvidencePayload} from '../evidence-storage';
-import {uid} from '../page-helpers';
-import {analyzeRenamerPdf,discoverRenamerPdfs} from '../renamer-analysis';
+import type {ProcessingStatus} from './ProcessingPanel.tsx';
+import {AccessibleModal} from './AccessibleModal.tsx';
+import {recognitionAliasSnapshot,RecognitionAliasPanel,RenamerReviewCard} from './RenamerReview.tsx';
+import {mapWithConcurrency} from '../concurrency-utils.ts';
+import {analyzeDocumentText,organizationFromFolderPath} from '../document-renamer-utils.ts';
+import {errorAuditAction,errorDetail} from '../error-utils.ts';
+import {inspectEvidenceBytes} from '../evidence-validation.ts';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import type {RenamerItem,RenamerPreview,RenamerStats,ScannedEvidence,StorageRoot} from '../tracker-workflow-types.ts';
+import {openPdfInReservedWindow,reservePdfPreviewWindow,showPdfPreviewWindowError} from '../application/pdf-preview-window.ts';
+import {aliasesFromReviewedItems} from '../application/recognition-alias-service.ts';
+import {renamerProposalState} from '../application/renamer-review-service.ts';
+import {evidenceKindsFor,kindLabelsFor} from '../user-requirements.ts';
+import {appendAudits,currentActor,reportOperationalError,requireActiveLease,writeErrorReport} from '../storage-session.ts';
+import {clearRenamerQueue,readRenamerQueue,renamerBatchSize,renamerReadConcurrency,saveRenamerQueue,scanPathKey,warnAuditFailure,withStorageMutationTimeout} from '../system-storage.ts';
+import {normalizeEvidenceDate,readEvidencePayload} from '../evidence-storage.ts';
+import {uid} from '../page-helpers.ts';
+import {analyzeRenamerPdf,discoverRenamerPdfs} from '../renamer-analysis.ts';
 
 export function DocumentRenamerModal({system,users,root,onProcessing}:{system:SystemRecord;users:UserRecord[];root:StorageRoot;onProcessing:(status:ProcessingStatus)=>void}){
  const bridge=recognitionAliasSnapshot(),aliases=bridge.aliases.filter(alias=>alias.systemId===system.id),onAliasesChange=bridge.save;

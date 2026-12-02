@@ -1,8 +1,8 @@
 'use client';
 
-import type {OutlookIntakeResult} from '../infrastructure/outlook-intake-contract';
-import {outlookIntakeLead,outlookIntakeRows,sentOnBehalf} from '../application/outlook-intake';
-import type {UserRecord} from '../domain/tracker-models';
+import type {OutlookIntakeResult} from '../infrastructure/outlook-intake-contract.ts';
+import {outlookIntakeLead,outlookIntakeRows,sentOnBehalf} from '../application/outlook-intake.ts';
+import type {UserRecord} from '../domain/tracker-models.ts';
 
 /** Check Outlook's result: one line on what happened, then a count for each outcome with its files. */
 export function OutlookIntakeResults({result,days,users,systemId}:{result:OutlookIntakeResult;days:number;users:readonly UserRecord[];systemId:string}){

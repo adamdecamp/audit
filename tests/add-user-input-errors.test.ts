@@ -7,7 +7,7 @@ import test from 'node:test';
 const addUser=readFileSync(new URL('../app/components/AddUser.tsx',import.meta.url),'utf8');
 
 test('Add User input checks throw InputError and are shown as a warning',()=>{
- assert.match(addUser,/import \{InputError\} from '\.\.\/input-error';/);
+ assert.match(addUser,/import \{InputError\} from '\.\.\/input-error\.ts';/);
  for(const check of ["throw new InputError(decision.missingKinds.includes('SAAR')?","if(!saar)throw new InputError(","if(disabledSaarFilename(saar.name))throw new InputError(","if(!acceptsEvidenceExtension(file.name))throw new InputError(","if(file.size>evidenceFileLimit)throw new InputError(","if(total>250*1024*1024)throw new InputError(","if(saarEmail.error&&!saarEmail.manualEntryAllowed)throw new InputError(","throw new InputError('Official Email must match the value in the uploaded SAAR.')"])assert.ok(addUser.includes(check),check);
  assert.match(addUser,/\}catch\(error\)\{if\(error instanceof InputError\)\{notify\(error\.message,'warning','Check the New User'\);return\}await showOperationalError\(`Add user failed for/);
 });

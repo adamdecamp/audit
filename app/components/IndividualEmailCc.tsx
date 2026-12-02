@@ -1,4 +1,4 @@
-import {ccContactChoices,individualEmailCcLimit,type OrganizationContact} from '../domain/organization-contacts';
+import {ccContactChoices,individualEmailCcLimit,type OrganizationContact} from '../domain/organization-contacts.ts';
 
 type Props={contacts:readonly OrganizationContact[];organization:string;userEmail:string;selected:readonly string[];disabled?:boolean;onChange:(ids:string[])=>void};
 

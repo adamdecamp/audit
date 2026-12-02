@@ -1,4 +1,4 @@
-import type {UserRecord} from './domain/tracker-models';
+import type {UserRecord} from './domain/tracker-models.ts';
 import {oneLineText} from './error-utils.ts';
 import {existingOrganizationName} from './organization-name.ts';
 import {roleLabelFor} from './user-requirements.ts';

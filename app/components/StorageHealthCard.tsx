@@ -1,4 +1,4 @@
-import type {StorageHealth} from '../tracker-workflow-types';
+import type {StorageHealth} from '../tracker-workflow-types.ts';
 
 const title=(status:StorageHealth['status'])=>status==='healthy'?'Storage Healthy':status==='saving'?'Saving…':status==='checking'?'Checking Storage…':status==='error'?'Storage Needs Attention':'Folder Not Mapped';
 const when=(value?:string)=>value?new Date(value).toLocaleString():'—';

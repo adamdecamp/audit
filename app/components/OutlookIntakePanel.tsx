@@ -1,12 +1,12 @@
 'use client';
 
 import {useState} from 'react';
-import {decodeJsonResponse} from '../infrastructure/runtime-decoders';
-import {decodeOutlookFolderResult,decodeOutlookIntakeCheck,type OutlookIntakeResult} from '../infrastructure/outlook-intake-contract';
-import {outlookFolderPrompt,outlookIntakeLookbackChoices,outlookIntakeLookbackDays,outlookIntakeRequest} from '../application/outlook-intake';
-import type {UserRecord} from '../domain/tracker-models';
-import {OutlookNeedsAttention} from './OutlookNeedsAttention';
-import {OutlookIntakeResults} from './OutlookIntakeResults';
+import {decodeJsonResponse} from '../infrastructure/runtime-decoders.ts';
+import {decodeOutlookFolderResult,decodeOutlookIntakeCheck,type OutlookIntakeResult} from '../infrastructure/outlook-intake-contract.ts';
+import {outlookFolderPrompt,outlookIntakeLookbackChoices,outlookIntakeLookbackDays,outlookIntakeRequest} from '../application/outlook-intake.ts';
+import type {UserRecord} from '../domain/tracker-models.ts';
+import {OutlookNeedsAttention} from './OutlookNeedsAttention.tsx';
+import {OutlookIntakeResults} from './OutlookIntakeResults.tsx';
 
 export type OutlookIntakeRequest=(action:'outlook-folder'|'outlook-intake'|'outlook-sender'|'outlook-held',init?:RequestInit)=>Promise<Response>;
 

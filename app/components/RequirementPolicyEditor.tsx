@@ -1,7 +1,7 @@
 'use client';
 
-import {builtInRulesKeepingCustomTypes,canAddCustomRow,newCustomRow,requirementChoices,suggestedCode,type RequirementChoice,type RequirementDraft,type RequirementDraftRow} from '../application/requirement-policy-draft';
-import {defaultNoticeClosing,defaultNoticeGreeting,maxClosingLength,maxDueSoonDays,maxGreetingLength,maxInstructionLength,maxRetentionYears} from '../domain/requirement-policy';
+import {builtInRulesKeepingCustomTypes,canAddCustomRow,newCustomRow,requirementChoices,suggestedCode,type RequirementChoice,type RequirementDraft,type RequirementDraftRow} from '../application/requirement-policy-draft.ts';
+import {defaultNoticeClosing,defaultNoticeGreeting,maxClosingLength,maxDueSoonDays,maxGreetingLength,maxInstructionLength,maxRetentionYears} from '../domain/requirement-policy.ts';
 
 // Evidence types whose notices carry a built-in instruction, such as a training link or the attached form.
 const builtInInstructionKinds=['DoD Cyber Cert','Privileged User Training Cert','8140 Cert Memo','User Agreement'];

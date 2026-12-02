@@ -1,16 +1,16 @@
-import {errorDetail,oneLineText} from '../error-utils';
-import {evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from '../evidence-validation';
-import {organizationFrom} from '../filename-utils';
-import {OperationTimeoutError,withOperationTimeout} from '../operation-timeout';
-import type {SaarIdentity} from '../saar-form-utils';
-import {throwIfSyncCancelled} from '../sync-utils';
+import {errorDetail,oneLineText} from '../error-utils.ts';
+import {evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from '../evidence-validation.ts';
+import {organizationFrom} from '../filename-utils.ts';
+import {OperationTimeoutError,withOperationTimeout} from '../operation-timeout.ts';
+import type {SaarIdentity} from '../saar-form-utils.ts';
+import {throwIfSyncCancelled} from '../sync-utils.ts';
 
 export type SaarEmailSource='SAAR AcroForm'|'DD2875 XFA'|'Selectable PDF Text';
 export type SaarReadResult={email:string;emailSource?:SaarEmailSource;identity?:SaarIdentity;organization?:string;designation?:'MIL'|'CIV'|'CTR';requestDate?:string;createdDate?:string;disabledDate?:string;createdBySigned?:boolean;disabledBySigned?:boolean;signedFieldNames?:string[];format?:'AcroForm'|'XFA';pdfName?:string;error?:string;manualEntryAllowed?:boolean;encryptedFilenameOverride?:boolean;emailRecoveryAttempted:boolean};
 
 const validEmail=(value:string)=>value.length<=254&&/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
-const extractPdfText=async(bytes:Uint8Array,maxPages=15,options:{signal?:AbortSignal;timeoutMs?:number}={})=>(await import('../pdf-text')).extractPdfText(bytes,maxPages,options);
-const readSaarFormFields=async(bytes:Uint8Array,signal?:AbortSignal)=>(await import('../pdf-check-client')).readSaarFieldsOffThread(bytes,signal);
+const extractPdfText=async(bytes:Uint8Array,maxPages=15,options:{signal?:AbortSignal;timeoutMs?:number}={})=>(await import('../pdf-text.ts')).extractPdfText(bytes,maxPages,options);
+const readSaarFormFields=async(bytes:Uint8Array,signal?:AbortSignal)=>(await import('../pdf-check-client.ts')).readSaarFieldsOffThread(bytes,signal);
 
 /** Reads only the bounded SAAR fields needed by ingestion and records where the email came from. */
 export async function readSaarFileCore(source:File,recoverOfficialEmailFromText=true,signal?:AbortSignal):Promise<SaarReadResult>{
@@ -22,7 +22,7 @@ export async function readSaarFileCore(source:File,recoverOfficialEmailFromText=
   const fields=await readSaarFormFields(inspected.pdfBytes,signal);throwIfSyncCancelled(signal);
   if(!fields.fillable)return{email:'',error:'The SAAR is not a supported fillable AcroForm or DD2875 XFA PDF.',emailRecoveryAttempted:recoverOfficialEmailFromText};
   const fieldEmail=oneLineText(fields.email??'');let email=validEmail(fieldEmail)?fieldEmail:'',emailSource:SaarEmailSource|undefined=email?(fields.format==='XFA'?'DD2875 XFA':'SAAR AcroForm'):undefined;
-  if(!email&&recoverOfficialEmailFromText)try{const extracted=await extractPdfText(inspected.pdfBytes,6,{signal,timeoutMs:15000}),{officialEmailFromText,firstEmailFromText}=await import('../saar-form-utils'),textEmail=oneLineText(officialEmailFromText(extracted.text)??firstEmailFromText(extracted.text)??'');if(validEmail(textEmail)){email=textEmail;emailSource='Selectable PDF Text'}}catch{}
+  if(!email&&recoverOfficialEmailFromText)try{const extracted=await extractPdfText(inspected.pdfBytes,6,{signal,timeoutMs:15000}),{officialEmailFromText,firstEmailFromText}=await import('../saar-form-utils.ts'),textEmail=oneLineText(officialEmailFromText(extracted.text)??firstEmailFromText(extracted.text)??'');if(validEmail(textEmail)){email=textEmail;emailSource='Selectable PDF Text'}}catch{}
   const base={email,emailSource,identity:fields.identity,organization:fields.organization,designation:fields.designation,requestDate:fields.requestDate,createdDate:fields.createdDate,disabledDate:fields.disabledDate,createdBySigned:fields.createdBySigned,disabledBySigned:fields.disabledBySigned,signedFieldNames:fields.signedFieldNames,format:fields.format,pdfName:inspected.pdfName,emailRecoveryAttempted:!!email||recoverOfficialEmailFromText};
   if(!email&&!recoverOfficialEmailFromText)return base;
   return email?base:{...base,error:'The SAAR OFFICIAL/ORGANIZATION E-MAIL ADDRESS field is empty or invalid, and no valid first email address was found from the top of the selectable PDF text.',manualEntryAllowed:true};

@@ -42,7 +42,7 @@ test('windows that save in place mark the saved section, not the whole window',(
  ];
  for(const[name,patterns]of cases){
   const source=read(name);
-  assert.match(source,/import \{useMarkSaved\} from '\.\/AccessibleModal';/,`${name} uses the shared helper`);
+  assert.match(source,/import \{useMarkSaved\} from '\.\/AccessibleModal\.tsx';/,`${name} uses the shared helper`);
   assert.doesNotMatch(source,/markSaved\(\)/,`${name} never clears the whole window, which could hide unsaved entries`);
   for(const pattern of patterns)assert.match(source,pattern,`${name}: ${pattern}`);
  }

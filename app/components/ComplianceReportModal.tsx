@@ -1,22 +1,22 @@
 'use client';
 
 import {useState} from 'react';
-import type {ProcessingStatus} from './ProcessingPanel';
-import {notify} from './NotificationCenter';
-import type {ComplianceReportInput,ReportRequirement,ReportUser} from '../compliance-report';
-import {detailedErrorMessage} from '../error-utils';
-import {complianceTimeZoneFor,instantOnCalendarDay,latestReportingDate} from '../compliance-time-zone';
-import {daysOverdueFor,exceptionFor,requiredKinds,statusFor} from '../user-status-utils';
-import {applicationVersion,complianceRuleSetVersion} from '../version';
-import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import {OrganizationEmailOptions} from './OrganizationEmailOptions';
-import {organizationEmailPlan,organizationReportBody,organizationReportSubject,whileOutlookDraftBusy} from '../application/organization-report-email';
-import {launcherPost} from '../infrastructure/launcher-session-client';
-import {acquireLease,appendAudit,currentActor,leaseHolderMessage,reportOperationalError,rootFor,trackerWindow} from '../storage-session';
-import {releaseLease} from '../system-storage';
-import {storeComplianceReport} from '../evidence-storage';
-import {type ReportPreset,organizationServices} from '../report-presets';
-import {sharedLabelsFor} from '../user-requirements';
+import type {ProcessingStatus} from './ProcessingPanel.tsx';
+import {notify} from './NotificationCenter.tsx';
+import type {ComplianceReportInput,ReportRequirement,ReportUser} from '../compliance-report.ts';
+import {detailedErrorMessage} from '../error-utils.ts';
+import {complianceTimeZoneFor,instantOnCalendarDay,latestReportingDate} from '../compliance-time-zone.ts';
+import {daysOverdueFor,exceptionFor,requiredKinds,statusFor} from '../user-status-utils.ts';
+import {applicationVersion,complianceRuleSetVersion} from '../version.ts';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import {OrganizationEmailOptions} from './OrganizationEmailOptions.tsx';
+import {organizationEmailPlan,organizationReportBody,organizationReportSubject,whileOutlookDraftBusy} from '../application/organization-report-email.ts';
+import {launcherPost} from '../infrastructure/launcher-session-client.ts';
+import {acquireLease,appendAudit,currentActor,leaseHolderMessage,reportOperationalError,rootFor,trackerWindow} from '../storage-session.ts';
+import {releaseLease} from '../system-storage.ts';
+import {storeComplianceReport} from '../evidence-storage.ts';
+import {type ReportPreset,organizationServices} from '../report-presets.ts';
+import {sharedLabelsFor} from '../user-requirements.ts';
 
 export function ComplianceReportModal({systems,users,preset,persistSystem,onProcessing}:{systems:SystemRecord[];users:UserRecord[];preset?:ReportPreset;persistSystem:(systemId:string)=>Promise<void>;onProcessing:(status:ProcessingStatus)=>void}){
  const today=latestReportingDate(systems.filter(system=>!system.archived).map(system=>system.id)),defaults=systems.filter(system=>!system.archived).map(system=>system.id),[systemIds,setSystemIds]=useState<string[]>(preset?.systemIds??(defaults.length?defaults:systems.map(system=>system.id))),[organizations,setOrganizations]=useState<string[]>(preset?.organizations??Array.from(new Set(users.filter(user=>!user.disabled).map(user=>user.organization))).sort()),[reportingDate,setReportingDate]=useState(today),[generating,setGenerating]=useState(false),[result,setResult]=useState<{filename:string;sha256:string;drafts?:number}|null>(null),[emailing,setEmailing]=useState(preset?.emailing??false),[positions,setPositions]=useState(['ISSM','ISSO']),availableOrganizations=Array.from(new Set(users.filter(user=>!user.disabled&&systemIds.includes(user.systemId)).map(user=>user.organization))).sort(),selectedOrganizations=organizations.filter(value=>availableOrganizations.includes(value)),usersInScope=users.filter(user=>!user.disabled&&systemIds.includes(user.systemId)&&selectedOrganizations.includes(user.organization)),contacts=systems.filter(system=>systemIds.includes(system.id)).flatMap(system=>system.organizationContacts??[]),plan=organizationEmailPlan(selectedOrganizations,contacts,positions),emailable=plan.filter(item=>item.recipients.length),portable=Boolean(trackerWindow().__portableHost);
@@ -26,7 +26,7 @@ export function ComplianceReportModal({systems,users,preset,persistSystem,onProc
   setGenerating(true);setResult(null);onProcessing({title:'Compliance Snapshot',phase:'Preparing Report Scope',processed:0,total:9,unit:'steps',state:'running'});let opened=0;
   try{
    const missingMappings=systemIds.filter(systemId=>!rootFor(systemId));if(missingMappings.length)throw new Error(`Map the shared folder for: ${missingMappings.map(id=>systems.find(system=>system.id===id)?.name??id).join(', ')}.`);
-   const{createComplianceSnapshotPdf}=await import('../compliance-report'),systemsById=new Map(systems.map(system=>[system.id,system])),asOfFor=(systemId:string)=>instantOnCalendarDay(reportingDate,complianceTimeZoneFor(systemId)),selectedSystems=systemIds.map(id=>systemsById.get(id)?.name??id),sessionId=trackerWindow().__trackerSessionId,active=trackerWindow().__activeSystemId,draftSystem=active&&systemIds.includes(active)?active:systemIds[0],persisted=new Set<string>();if(!sessionId)throw new Error('The current tracker session is unavailable.');
+   const{createComplianceSnapshotPdf}=await import('../compliance-report.ts'),systemsById=new Map(systems.map(system=>[system.id,system])),asOfFor=(systemId:string)=>instantOnCalendarDay(reportingDate,complianceTimeZoneFor(systemId)),selectedSystems=systemIds.map(id=>systemsById.get(id)?.name??id),sessionId=trackerWindow().__trackerSessionId,active=trackerWindow().__activeSystemId,draftSystem=active&&systemIds.includes(active)?active:systemIds[0],persisted=new Set<string>();if(!sessionId)throw new Error('The current tracker session is unavailable.');
    // Emailing gives each organization its own report, stored and audited like any other, attached to a draft for its contacts.
    const scopes=emailing?emailable.map(item=>({organizations:[item.organization],recipients:item.recipients})):[{organizations:selectedOrganizations,recipients:[] as string[]}];let reportHash='',filename='';
    for(const scope of scopes){
