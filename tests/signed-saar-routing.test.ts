@@ -106,5 +106,6 @@ test('Daily Sync offers completed SAARs and the launcher attaches only the exact
  assert.ok(audit>0&&audit<draft);
  assert.match(panel,/evidencePath:saar\.path,evidenceSha256:saar\.sha256/);
  assert.match(program,/storage\.StageOutlookEvidenceAttachment\(systemId, evidencePath, evidenceSha256\)/);
- assert.match(program,/A completed SAAR can be emailed to one To recipient only/);
+ assert.match(program,/bool attachEvidence = PortableStorage\.OutlookEvidenceRequested\(evidencePath, evidenceSha256, to, recipients\.Length\);/);
+ assert.match(read('../portable-launcher/OutlookReportAttachment.cs'),/A completed SAAR can be emailed to one To recipient only/);
 });

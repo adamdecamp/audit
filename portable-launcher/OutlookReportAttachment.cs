@@ -57,6 +57,18 @@ internal sealed partial class PortableStorage
     }
 
     /// <summary>
+    /// True when an Outlook draft request names a completed SAAR to attach, after checking its reference. A completed
+    /// SAAR goes to one organization contact as the only To recipient, never to a BCC list.
+    /// </summary>
+    internal static bool OutlookEvidenceRequested(string evidencePath, string evidenceSha256, string to, int bccCount)
+    {
+        if (String.IsNullOrEmpty(evidencePath) && String.IsNullOrEmpty(evidenceSha256)) return false;
+        ValidateOutlookEvidenceReference(evidencePath, evidenceSha256);
+        if (bccCount > 0 || String.IsNullOrWhiteSpace(to) || to.Split(';').Length != 1) throw new InvalidDataException("A completed SAAR can be emailed to one To recipient only.");
+        return true;
+    }
+
+    /// <summary>
     /// Copies a stored evidence file (a completed SAAR) to a private temporary folder for an Outlook draft, after
     /// checking that it is still the exact file Sync checked and that it passes evidence validation.
     /// </summary>
