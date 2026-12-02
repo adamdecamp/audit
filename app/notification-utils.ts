@@ -34,11 +34,16 @@ export const mixedRevalidationNotice='Each document must be revalidated on the s
 const pluralKind:Record<string,string>={'DoD Cyber Cert':'DoD Cyber Certifications','User Agreement':'User Agreements','8140 Cert Memo':'8140 Certification Memos','Privileged User Training Cert':'Privileged User Training','DTA Training':'DTA Training'};
 const listed=(items:string[])=>items.length<3?items.join(' and '):`${items.slice(0,-1).join(', ')}, and ${items.at(-1)}`;
 
-/** The renewal sentence for one policy. The built-in rules keep the original sentence word for word. */
+/**
+ * The renewal sentence for one policy. The built-in rules keep the original sentence word for word. A type the system
+ * renamed is called by its own name, as everywhere else in the notice: the plural of the built-in name would name a
+ * document the recipient was never asked for.
+ */
 export function revalidationNoticeFor(policy:RequirementPolicy){
- if(policy.requirements.every(item=>defaultRequirementPolicy.requirements.find(base=>base.kind===item.kind)?.renewalMonths===item.renewalMonths)&&policy.requirements.filter(item=>item.renewalMonths!==undefined).length===5)return annualRevalidationNotice;
+ const renamed=(kind:string)=>kindLabelUnder(policy,kind)!==kind;
+ if(policy.requirements.every(item=>defaultRequirementPolicy.requirements.find(base=>base.kind===item.kind)?.renewalMonths===item.renewalMonths&&!(item.renewalMonths!==undefined&&renamed(item.kind)))&&policy.requirements.filter(item=>item.renewalMonths!==undefined).length===5)return annualRevalidationNotice;
  const byMonths=new Map<number,string[]>();
- for(const item of policy.requirements)if(item.renewalMonths!==undefined)byMonths.set(item.renewalMonths,[...(byMonths.get(item.renewalMonths)??[]),pluralKind[item.kind]??item.kind]);
+ for(const item of policy.requirements)if(item.renewalMonths!==undefined)byMonths.set(item.renewalMonths,[...(byMonths.get(item.renewalMonths)??[]),renamed(item.kind)?kindLabelUnder(policy,item.kind):pluralKind[item.kind]??item.kind]);
  if(!byMonths.size)return '';
  return [...byMonths.entries()].sort(([left],[right])=>left-right).map(([months,kinds])=>`${listed(kinds)} must be revalidated ${months===12?'annually':months%12===0?`every ${months/12} years`:`every ${months} month${months===1?'':'s'}`}.`).join(' ');
 }
@@ -145,12 +150,13 @@ export function notificationBody(state:NotificationState,requirement:string,word
 
 // The built-in instruction for each type in a multi-item draft, in the order they appear.
 const individualInstructionOrder=['DoD Cyber Cert','Privileged User Training Cert','8140 Cert Memo','User Agreement'];
-const builtInIndividualInstruction:Record<string,string>={
+const builtInIndividualInstruction=(kind:string,wording:NotificationWording):string|undefined=>({
  'DoD Cyber Cert':`DoD Cyber Awareness Challenge:\n${dodCyberTrainingUrl}`,
  'Privileged User Training Cert':`CDSE Privileged User Cybersecurity Responsibilities training (a free account is required):\n${privilegedUserTrainingUrl}`,
  '8140 Cert Memo':qualificationMemoNotice,
- 'User Agreement':'Please complete and return the attached User Agreement.',
-};
+ // The attachment is the system's own agreement, so the request names it the way the rest of the draft does.
+ 'User Agreement':`Please complete and return the attached ${shownName(wording,'User Agreement')}.`,
+} as Record<string,string>)[kind];
 
 export function individualNotificationBody(issues:readonly NotificationIssue[],attemptNumber=1,wording:NotificationWording=builtInWording){
  const unique=Array.from(new Map(issues.map(issue=>[`${issue.state}:${issue.requirement}`,issue])).values());
@@ -159,7 +165,7 @@ export function individualNotificationBody(issues:readonly NotificationIssue[],a
  const issueLines=unique.map(issue=>`• ${shownName(wording,issue.requirement)} — ${notificationStateLabel(issue.state,wording.dueSoonDays)}`).join('\n');
  const requirements=new Set(unique.map(issue=>issue.requirement));
  // A system's own instruction replaces the built-in one for its type; types with no instruction add nothing.
- const instructions=[...individualInstructionOrder.filter(kind=>requirements.has(kind)),...[...requirements].filter(kind=>!individualInstructionOrder.includes(kind))].map(kind=>wording.instructions?.[kind]??builtInIndividualInstruction[kind]).filter((text):text is string=>!!text);
+ const instructions=[...individualInstructionOrder.filter(kind=>requirements.has(kind)),...[...requirements].filter(kind=>!individualInstructionOrder.includes(kind))].map(kind=>wording.instructions?.[kind]??builtInIndividualInstruction(kind,wording)).filter((text):text is string=>!!text);
  const standards=unique.map(issue=>{const standard=notificationFilenameStandard(issue.requirement,wording.codes?.[issue.requirement]);return `${shownName(wording,issue.requirement)}\nFormat: ${standard.format}\nExample: ${standard.example}`}).join('\n\n');
  const supplemental=instructions.length?`\n\n${instructions.join('\n\n')}`:'',signed=signedDocumentsNotice(unique.map(issue=>issue.requirement),wording);
  const priorDrafts=attemptNumber-1,attemptStatement=priorDrafts===0?'Contact Attempt 1: This is our first documented outreach regarding these requirements.':`Contact Attempt ${attemptNumber}: Our records show that ${priorDrafts} previous Outlook draft${priorDrafts===1?' was':'s were'} prepared regarding these outstanding requirements.`;
