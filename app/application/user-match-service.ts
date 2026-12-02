@@ -49,6 +49,8 @@ function editDistanceAtMostOne(left:string,right:string){
  return edits+(leftIndex<left.length||rightIndex<right.length?1:0)<=1;
 }
 
+const exactEmailReason='Exact Official Email match',exactIdentityReason='Exact name and organization match';
+
 function organizationMatches(left:string,right:string){return left.trim().toLocaleUpperCase('en-US')===right.trim().toLocaleUpperCase('en-US')}
 
 export function userInformationEditConflicts(previous:Pick<UserRecord,'id'|'systemId'>,next:Pick<UserRecord,'last'|'first'|'organization'|'email'>,users:UserRecord[]){
@@ -66,8 +68,8 @@ export function possibleExistingUserMatches(incoming:Pick<UserRecord,'last'|'fir
  for(const user of existing){
   const last=comparablePersonName(user.last),first=comparablePersonName(user.first),email=user.email.trim().toLocaleUpperCase('en-US'),sameOrganization=organizationMatches(incoming.organization,user.organization);
   let score=0,reason='';
-  if(incomingEmail&&email&&incomingEmail===email){score=100;reason='Exact Official Email match'}
-  else if(incomingLast===last&&incomingFirst===first){score=sameOrganization?99:94;reason=sameOrganization?'Exact name and organization match':'Exact name match in a different organization'}
+  if(incomingEmail&&email&&incomingEmail===email){score=100;reason=exactEmailReason}
+  else if(incomingLast===last&&incomingFirst===first){score=sameOrganization?99:94;reason=sameOrganization?exactIdentityReason:'Exact name match in a different organization'}
   else if(incomingLast===first&&incomingFirst===last){score=sameOrganization?96:91;reason='First and Last Names appear reversed'}
   else if(incomingLast===last&&sameGivenName(incomingFirst,first)){score=sameOrganization?91:86;reason='Same Last Name and a common First Name or nickname'}
   else if(incomingLast===last&&(incomingFirst[0]===first[0])&&(incomingFirst.length===1||first.length===1)){score=sameOrganization?84:78;reason='Same Last Name and matching First Initial'}
@@ -86,7 +88,9 @@ export function possibleDuplicateUsers(users:UserRecord[]):PossibleDuplicateUser
  for(let index=0;index<users.length;index++){
   const left=users[index]!;
   for(const match of possibleExistingUserMatches(left,users.slice(index+1),users.length)){
-   if(match.reason.startsWith('Exact '))continue;
+   // Exact email and exact name-and-organization pairs are their own Duplicate Email and Duplicate Identity issues.
+   // The same name in another organization is in neither group, so it stays a possible duplicate.
+   if(match.reason===exactEmailReason||match.reason===exactIdentityReason)continue;
    const right=usersById.get(match.userId);if(!right)continue;
    findings.push({left,right,reason:match.reason,score:match.score});
   }
