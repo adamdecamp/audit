@@ -6,9 +6,13 @@
  */
 import {withoutReworkMarker} from './rework-marker.ts';
 
-/** The evidence type to hold to the signature rule, or undefined when this file's type needs no signature. */
-export function signatureRequiredFor(kind:string|undefined,signatureKinds:readonly string[]):string|undefined{
- return kind&&signatureKinds.includes(kind)?kind:undefined;
+/**
+ * The evidence type to hold to the signature rule, by the name the operator sees (`label`, the system's display name),
+ * or undefined when this file's type needs no signature. The name is resolved here because the check itself runs in
+ * the PDF worker, which has no system policies.
+ */
+export function signatureRequiredFor(kind:string|undefined,signatureKinds:readonly string[],label:(kind:string)=>string=kind=>kind):string|undefined{
+ return kind&&signatureKinds.includes(kind)?label(kind):undefined;
 }
 
 export function unsignedEvidenceMessage(filename:string,kind:string){

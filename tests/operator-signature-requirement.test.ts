@@ -120,7 +120,7 @@ test('uploads and Sync apply the system setting; evidence already recorded is no
  assert.equal(isRecordedEvidence(keys,'system-b',filename,path),false,'evidence recorded in one system does not excuse the same path in another');
  assert.equal(isRecordedEvidence(keys,'system-b',filename,''),false,'or the same filename');
  const page=readPageSource(),storage=read('../app/evidence-storage.ts'),recheck=read('../app/application/evidence-recheck.ts');
- assert.match(page,/function syncSignatureRequirement\(systemId:string,filename:string,path:string\)\{return isRecordedEvidence\(recordedEvidence,systemId,filename,path\)\?undefined:signatureRequiredFor\(artifactKindFromFilename\(withoutReworkMarker\(filename\),systemId\),signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\)\)\}/);
+ assert.match(page,/function syncSignatureRequirement\(systemId:string,filename:string,path:string\)\{return isRecordedEvidence\(recordedEvidence,systemId,filename,path\)\?undefined:signatureRequiredFor\(artifactKindFromFilename\(withoutReworkMarker\(filename\),systemId\),signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\),required=>kindLabelFor\(required,systemId\)\)\}/);
  assert.match(page,/recheck\(operationSignal=>portableFile\(ref,operationSignal\),cleanName,cleanPath,syncSignatureRequirement\(dir\.systemId,cleanName,cleanPath\),filenameMatchesKind\(withoutReworkMarker\(cleanName\),'SAAR'\)\)/);
  assert.match(page,/\{signatureRequiredFor:syncSignatureRequirement\(effectiveSelected,cleanName,path\)\}/);
  assert.match(recheck,/checkEvidenceOffThread\(loaded\.bytes,filename,withoutReworkMarker\(filename\),path,rootName,operationSignal,\{signatureRequiredFor,readSaarFields\}\)/);
@@ -135,4 +135,15 @@ test('the signature check reuses the PDF the content check already opened',()=>{
  assert.match(validation,/opened=await PDFDocument\.load\(inspected\.pdfBytes\)/);
  assert.match(validation,/await assertDigitalSignature\(inspected,filename,options\.signatureRequiredFor,opened\);/);
  assert.match(validation,/pdfHasSignedSignatureField\(opened\?\?await/,'a PDF is opened again only when the caller has none');
+});
+
+test('the unsigned-evidence message names the type the way the system shows it',async()=>{
+ const kinds=signatureRequiredKindsUnder(signedAgreements),shown=(kind:string)=>kind==='User Agreement'?'Rules of Behavior':kind;
+ assert.equal(signatureRequiredFor('User Agreement',kinds,shown),'Rules of Behavior');
+ assert.equal(signatureRequiredFor('DoD Cyber Cert',kinds,shown),undefined);
+ await assert.rejects(validate(await makePdf(),agreement,signatureRequiredFor('User Agreement',kinds,shown)),/This information system requires Rules of Behavior evidence to carry a digital signature/);
+ // The name is looked up before the check goes to the PDF worker, which has no system policies.
+ const page=readPageSource(),storage=read('../app/evidence-storage.ts');
+ assert.match(storage,/signatureRequiredFor\(kind,signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\),required=>kindLabelFor\(required,systemId\)\)/);
+ assert.match(page,/signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\),required=>kindLabelFor\(required,systemId\)\)\}/);
 });
