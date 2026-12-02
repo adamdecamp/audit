@@ -1,11 +1,12 @@
 import type {SystemRecord,UserRecord} from './domain/tracker-models.ts';
-import {oneLineText as oneLine} from './error-utils.ts';
 import {allEvidenceKinds} from './filename-utils.ts';
 import {daysOverdueFor,daysUntilDueFor,directoryStatusFor,exceptionFor,newestArtifactFor,requiredKinds,statusFor} from './user-status-utils.ts';
 import {evidenceKindsFor,kindLabelFor,requirementStatusLabel,roleLabelFor} from './user-requirements.ts';
 import {complianceLabels,userComplianceLabel} from './application/user-compliance.ts';
 
-function safeCsv(value:string){const clean=oneLine(String(value));return /^[=+\-@\t]/.test(clean)?`'${clean}`:clean}
+// One line per cell, like oneLineText, but whole: that helper caps text at 500 characters for messages, and an export
+// must not silently cut a long affiliated-organization list or Action needed summary.
+function safeCsv(value:string){const clean=String(value).replace(/[\r\n\u0000-\u001f\u007f]/g,' ').trim();return /^[=+\-@\t]/.test(clean)?`'${clean}`:clean}
 const render=(rows:string[][])=>rows.map(row=>row.map(value=>`"${safeCsv(value).replaceAll('"','""')}"`).join(',')).join('\n');
 const source=(user:UserRecord,key:'identity'|'organization'|'officialEmail'|'accountType')=>user.extractionProvenance?.[key]?.source??'';
 
