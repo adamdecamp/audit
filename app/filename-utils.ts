@@ -61,7 +61,7 @@ const monthSpellings=[
 const monthAliases=new Map<string,number>(monthSpellings.flatMap((spellings,index)=>spellings.map(spelling=>[spelling,index+1] as const))),monthNamePattern=[...monthAliases.keys()].sort((left,right)=>right.length-left.length).join('|');
 const clean=(value:string,max=500)=>value.replace(/[\r\n\u0000-\u001f\u007f]/g,' ').trim().slice(0,max);
 const documentTitleIdentityWords=new Set(['ACCESS','AGREEMENT','AWARENESS','CERTIFICATE','CHALLENGE','COMPLETION','COURSE','CYBER','DOD','GENERAL','INFORMATION','NAME','PRIVILEGED','REQUEST','SECURITY','SYSTEM','TRAINING','USER']);
-type DateMatch={date:Date;start:number;end:number;normalized:string;defaultFormat:boolean};
+type DateMatch={date:Date;start:number;end:number;normalized:string;defaultFormat:boolean;ambiguous?:boolean};
 const filenameCacheLimit=20000,dateCache=new Map<string,DateMatch|null>(),tokenListCache=new Map<string,string[]>(),tokenSetCache=new Map<string,Set<string>>(),compactCache=new Map<string,string>(),organizationCache=new Map<string,string|null>(),identityCache=new Map<string,{last:string;first:string}|null>(),artifactKindCache=new Map<string,string|null>();
 function remember<K,V>(cache:Map<K,V>,key:K,value:V){if(cache.size>=filenameCacheLimit)cache.clear();cache.set(key,value);return value}
 
@@ -82,13 +82,15 @@ function computeDateMatch(filename:string):DateMatch|undefined{
  const blockedIdentifierRanges=[...value.matchAll(/(?:^|[^A-Z0-9])(?:EMPLOYEE[-_. ]*)?(?:ID|EDIPI|DOD[-_. ]*ID)[\s:#_-]*(\d{5,10})(?=$|[^A-Z0-9])/g)].map(match=>{const token=match[1],start=(match.index??0)+match[0].lastIndexOf(token);return{start,end:start+token.length}});
  const blocked=(start:number,end:number)=>blockedIdentifierRanges.some(range=>start<range.end&&end>range.start);
  const bounded=(start:number,end:number)=>!/[A-Z0-9]/.test(value[start-1]??'')&&!/[A-Z0-9]/.test(value[end]??'');
- const push=(date:Date,start:number,end:number,defaultFormat=false)=>candidates.push({date,start,end,normalized:`${String(date.getUTCDate()).padStart(2,'0')}${months[date.getUTCMonth()]}${date.getUTCFullYear()}`,defaultFormat});
- const add=(pattern:RegExp,parts:(match:RegExpExecArray)=>[string,string,string],defaultFormat=false)=>{
+ const push=(date:Date,start:number,end:number,defaultFormat=false,ambiguous=false)=>candidates.push({date,start,end,normalized:`${String(date.getUTCDate()).padStart(2,'0')}${months[date.getUTCMonth()]}${date.getUTCFullYear()}`,defaultFormat,...(ambiguous?{ambiguous}:{})});
+ // `monthFirst` marks the numeric US-order rules: when the day could also be a month, the match is kept as an ambiguous
+ // candidate, so it still wins over the shorter readings inside it but yields no date.
+ const add=(pattern:RegExp,parts:(match:RegExpExecArray)=>[string,string,string],defaultFormat=false,monthFirst=false)=>{
   for(const match of value.matchAll(pattern)){
    const start=match.index??0,end=start+match[0].length,before=value[start-1]??'',after=value[end]??'';
    if(/[A-Z0-9]/.test(before)||/[A-Z0-9]/.test(after)||blocked(start,end))continue;
    const[yearValue,monthValue,dayValue]=parts(match),year=fourDigitYear(yearValue),month=monthNumber(monthValue),day=+dayValue,date=calendarDate(year,month,day);
-   if(date)push(date,start,end,defaultFormat)
+   if(date)push(date,start,end,defaultFormat,monthFirst&&day<=12&&day!==month)
   }
  };
  const addOrdinal=(pattern:RegExp,parts:(match:RegExpExecArray)=>[string,string])=>{
@@ -111,12 +113,12 @@ function computeDateMatch(filename:string):DateMatch|undefined{
  add(/((?:19|20)\d{2})[-_., ]*(0[1-9]|1[0-2])[-_., ]*(0[1-9]|[12]\d|3[01])Z/g,m=>[m[1],m[2],m[3]]);
  add(/((?:19|20)\d{2})[-_., ]*(0[1-9]|1[0-2])[-_., ]*(0[1-9]|[12]\d|3[01])/g,m=>[m[1],m[2],m[3]]);
  add(/((?:19|20)\d{2})[-_., ]+(1[0-2]|0?[1-9])[-_., ]+(3[01]|[12]\d|0?[1-9])/g,m=>[m[1],m[2],m[3]]);
- add(/(0[1-9]|1[0-2])[-_., ]*(0[1-9]|[12]\d|3[01])[-_., ]*((?:19|20)\d{2})/g,m=>[m[3],m[1],m[2]]);
- add(/(1[0-2]|0?[1-9])[-_., ]+(3[01]|[12]\d|0?[1-9])[-_., ]+((?:19|20)\d{2})/g,m=>[m[3],m[1],m[2]]);
+ add(/(0[1-9]|1[0-2])[-_., ]*(0[1-9]|[12]\d|3[01])[-_., ]*((?:19|20)\d{2})/g,m=>[m[3],m[1],m[2]],false,true);
+ add(/(1[0-2]|0?[1-9])[-_., ]+(3[01]|[12]\d|0?[1-9])[-_., ]+((?:19|20)\d{2})/g,m=>[m[3],m[1],m[2]],false,true);
  add(/(1[3-9]|2\d|3[01])[-_., ]*(0[1-9]|1[0-2])[-_., ]*((?:19|20)\d{2})/g,m=>[m[3],m[2],m[1]]);
  add(/(1[3-9]|2\d|3[01])[-_., ]+(1[0-2]|0?[1-9])[-_., ]+((?:19|20)\d{2})/g,m=>[m[3],m[2],m[1]]);
- add(/(0[1-9]|1[0-2])[-_., ]*(0[1-9]|[12]\d|3[01])[-_., ]*(\d{2})/g,m=>[m[3],m[1],m[2]]);
- add(/(1[0-2]|0?[1-9])[-_., ]+(3[01]|[12]\d|0?[1-9])[-_., ]+(\d{2})/g,m=>[m[3],m[1],m[2]]);
+ add(/(0[1-9]|1[0-2])[-_., ]*(0[1-9]|[12]\d|3[01])[-_., ]*(\d{2})/g,m=>[m[3],m[1],m[2]],false,true);
+ add(/(1[0-2]|0?[1-9])[-_., ]+(3[01]|[12]\d|0?[1-9])[-_., ]+(\d{2})/g,m=>[m[3],m[1],m[2]],false,true);
  add(/(1[3-9]|2\d|3[01])[-_., ]*(0[1-9]|1[0-2])[-_., ]*(\d{2})/g,m=>[m[3],m[2],m[1]]);
  add(/(3[2-9]|[4-9]\d)[-_., ]*(0[1-9]|1[0-2])[-_., ]*(0[1-9]|[12]\d|3[01])/g,m=>[m[1],m[2],m[3]]);
  add(/((?:19|20)\d{2})[-_., ]+(1[3-9]|2\d|3[01])[-_., ]+(1[0-2]|0?[1-9])/g,m=>[m[1],m[3],m[2]]);
@@ -133,7 +135,8 @@ function computeDateMatch(filename:string):DateMatch|undefined{
   if(unique.length===1)push(unique[0],start,end)
  }
  const maximal=candidates.filter(candidate=>!candidates.some(other=>other!==candidate&&other.start<=candidate.start&&other.end>=candidate.end&&other.end-other.start>candidate.end-candidate.start));
- return maximal.sort((left,right)=>right.start-left.start||Number(right.defaultFormat)-Number(left.defaultFormat))[0]
+ const chosen=maximal.sort((left,right)=>right.start-left.start||Number(right.defaultFormat)-Number(left.defaultFormat))[0];
+ return chosen?.ambiguous?undefined:chosen;
 }
 function dateMatch(filename:string):DateMatch|undefined{const cached=dateCache.get(filename);if(cached!==undefined)return cached??undefined;return remember(dateCache,filename,computeDateMatch(filename)??null)??undefined}
 export function parseDate(filename:string){return dateMatch(filename)?.date}
