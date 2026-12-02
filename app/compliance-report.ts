@@ -23,7 +23,7 @@ export type ComplianceReportInput={
 export type BreakdownRow={label:string;users:number;current:number;missing:number;overdue:number};
 export type ComplianceReportProgress=(phase:string,processed:number,total:number)=>void;
 
-const ascii=(value:string)=>String(value).replace(/[^\x20-\x7e]/g,'?');
+import {drawableText as ascii} from './pdf-drawable-text.ts';
 
 function breakdown(requirements:ReportRequirement[],labels:(row:ReportRequirement)=>string[]){
  const groups=new Map<string,{users:Set<string>;current:number;missing:number;overdue:number}>();
