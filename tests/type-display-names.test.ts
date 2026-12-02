@@ -77,3 +77,14 @@ test('screens show the names while stored values, files, and the audit log keep 
  assert.match(picker,/<strong>\{label\}<\/strong>/);
  assert.match(validation,/private static void ValidateTypeLabels\(object raw, List<string> customNames\)/);
 });
+
+test('the next item due in User Next Steps uses the display name too',()=>{
+ registerSystemTimeZones([{id:'named',timeZone:'UTC'}]);
+ registerSystemRequirementPolicies([{id:'named',requirementPolicy:named}]);
+ const artifacts=[{kind:'SAAR',filename:'Ames_Test_(GOV)_GEN_SAAR_01JUN2026.pdf'},{kind:'DoD Cyber Cert',filename:'Ames_Test_(GOV)_DoD_Cyber_Cert_01MAR2026.pdf'},{kind:'User Agreement',filename:'Ames_Test_(GOV)_User_Agreement_01JUN2026.pdf'}];
+ const user:UserRecord={id:'u1',systemId:'named',organization:'GOV',affiliatedOrganizations:[],last:'Ames',first:'Test',middle:'',email:'ames@example.test',disabled:false,roles:['General'],privilegedUsernames:[],privilegedTypes:[],artifacts};
+ const next=userNextSteps(user,new Date('2026-11-27T12:00:00Z'));
+ assert.equal(next.summary,'Nothing is needed now. Every required item is current.');
+ assert.ok(next.steps.some(step=>/^Next item due: Cyber Awareness in \d+ days\.$/.test(step)),next.steps.join(' | '));
+ registerSystemRequirementPolicies([]);
+});
