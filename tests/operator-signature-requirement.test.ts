@@ -113,11 +113,14 @@ test('a signature counts only when its ranges frame the hex /Contents string in 
 });
 
 test('uploads and Sync apply the system setting; evidence already recorded is not held to it',()=>{
- const keys=recordedEvidenceKeys([{artifacts:[{filename:'Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip',path:'Organizations/GOV/GOV User Agreement/Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip'}]}]);
- assert.equal(isRecordedEvidence(keys,'REWORK_Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip',''),true);
- assert.equal(isRecordedEvidence(keys,'Shaw_Vivian_(GOV)_User_Agreement_09FEB2026.pdf','Organizations/GOV/Shaw_Vivian_(GOV)_User_Agreement_09FEB2026.pdf'),false);
+ const filename='Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip',path=`Organizations/GOV/GOV User Agreement/${filename}`,keys=recordedEvidenceKeys([{systemId:'system-a',artifacts:[{filename,path}]}]);
+ assert.equal(isRecordedEvidence(keys,'system-a','REWORK_Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip',''),true);
+ for(const marked of ['REWORK-Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip','rework Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip','REWORK_REWORK_Shaw_Vivian_(GOV)_User_Agreement_08JAN2026.pdf.zip'])assert.equal(isRecordedEvidence(keys,'system-a',marked,''),true,`${marked} is recorded evidence under any REWORK marker Sync drops`);
+ assert.equal(isRecordedEvidence(keys,'system-a','Shaw_Vivian_(GOV)_User_Agreement_09FEB2026.pdf','Organizations/GOV/Shaw_Vivian_(GOV)_User_Agreement_09FEB2026.pdf'),false);
+ assert.equal(isRecordedEvidence(keys,'system-b',filename,path),false,'evidence recorded in one system does not excuse the same path in another');
+ assert.equal(isRecordedEvidence(keys,'system-b',filename,''),false,'or the same filename');
  const page=readPageSource(),storage=read('../app/evidence-storage.ts'),recheck=read('../app/application/evidence-recheck.ts');
- assert.match(page,/function syncSignatureRequirement\(systemId:string,filename:string,path:string\)\{return isRecordedEvidence\(recordedEvidence,filename,path\)\?undefined:signatureRequiredFor\(artifactKindFromFilename\(withoutReworkMarker\(filename\),systemId\),signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\)\)\}/);
+ assert.match(page,/function syncSignatureRequirement\(systemId:string,filename:string,path:string\)\{return isRecordedEvidence\(recordedEvidence,systemId,filename,path\)\?undefined:signatureRequiredFor\(artifactKindFromFilename\(withoutReworkMarker\(filename\),systemId\),signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\)\)\}/);
  assert.match(page,/recheck\(operationSignal=>portableFile\(ref,operationSignal\),cleanName,cleanPath,syncSignatureRequirement\(dir\.systemId,cleanName,cleanPath\),filenameMatchesKind\(withoutReworkMarker\(cleanName\),'SAAR'\)\)/);
  assert.match(page,/\{signatureRequiredFor:syncSignatureRequirement\(effectiveSelected,cleanName,path\)\}/);
  assert.match(recheck,/checkEvidenceOffThread\(loaded\.bytes,filename,withoutReworkMarker\(filename\),path,rootName,operationSignal,\{signatureRequiredFor,readSaarFields\}\)/);
