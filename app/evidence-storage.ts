@@ -27,7 +27,7 @@ import {verifyArchivedEvidenceExists} from './infrastructure/evidence-existence'
 import {decodeJsonResponse} from './infrastructure/runtime-decoders';
 import {decodeEvidenceFilenameResponse,decodeEvidenceStatusResponse,decodeOrganizationList,decodeOrganizationResponse,decodePathMutationResponse,decodeStoredEvidenceResponse} from './infrastructure/portable-contracts';
 import {browserSupportDirectory,currentActor,isPortableRoot,leaseFile,portableRequest,renamerQueueFilename,requireActiveLease,trackerWindow} from './storage-session';
-import {evidenceKindsFor,requirementPolicyFor,retentionYearsFor} from './user-requirements';
+import {evidenceKindsFor,kindLabelFor,requirementPolicyFor,retentionYearsFor} from './user-requirements';
 import {signatureRequiredFor} from './evidence-signature';
 import {signatureRequiredKindsUnder} from './domain/requirement-policy';
 /** A browser folder only ever holds the active system, so its retention period is that system's. */
@@ -55,7 +55,7 @@ export async function reconcilePortablePdfEvidenceWrite(root:PortableRoot,user:P
 /** A problem reading the chosen file itself (not a PDF, damaged) is reported as an input problem. */
 const asInputError=<T,>(read:()=>T):T=>{try{return read()}catch(error){throw new InputError(error instanceof Error?error.message:String(error))}};
 /** The evidence type an upload must be signed as, when the user's system requires that type to be digitally signed. */
-export const uploadSignatureRequirement=(systemId:string|undefined,kind:string)=>signatureRequiredFor(kind,signatureRequiredKindsUnder(requirementPolicyFor(systemId)));
+export const uploadSignatureRequirement=(systemId:string|undefined,kind:string)=>signatureRequiredFor(kind,signatureRequiredKindsUnder(requirementPolicyFor(systemId)),required=>kindLabelFor(required,systemId));
 export async function validateManualEvidenceSelection(user:Pick<UserRecord,'organization'|'last'|'first'|'roles'|'privilegedTypes'>&{systemId?:string},kind:string,source:File,disabledSaar=false){
  if(source.size>evidenceFileLimit)throw new InputError(`${source.name} exceeds the 100 MB file limit.`);
  const bytes=await withOperationTimeout(async()=>new Uint8Array(await source.arrayBuffer()),{timeoutMs:120000,message:`${source.name} could not be inspected within two minutes.`}),inspected=asInputError(()=>inspectEvidenceBytes(source.name,bytes)),role=user.roles.includes('Privileged')?'PRIV':'GEN',canonicalName=canonicalManualEvidenceFilename({filename:source.name,embeddedPdfFilename:inspected.pdfName,kind,last:user.last,first:user.first,organization:user.organization,role,privilegedType:user.privilegedTypes[0],disabledSaar:kind==='SAAR'&&disabledSaar,systemId:user.systemId});
