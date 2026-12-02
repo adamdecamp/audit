@@ -1,42 +1,42 @@
 // Evidence files: storing, organizing, renaming, archiving, Rework, and collision handling, for both
 // launcher and browser folders. Moved unchanged from app/page.tsx.
 import {zip} from 'fflate';
-import {InputError} from './input-error';
-import {evidenceMoveBatchTimeoutMs,evidenceMoveOutcomes,runEvidenceMoveBatches,settleEach,type EvidenceMoveOutcome} from './application/evidence-move-batch';
-import {waitForEvidenceReceipt} from './application/publication-progress';
-import {sha256Bytes} from './backup-utils';
-import {collisionArchiveFilename,distinctByPath} from './cleanup-utils';
-import {mapWithConcurrency} from './concurrency-utils';
-import {insideArchiveTree,organizationCleanupDirectory,organizationFromFolderPath,organizationStorageLocation,validOrganizationFolderName} from './document-renamer-utils';
-import {errorDetail,isMissingEvidenceError,oneLineText as oneLine} from './error-utils';
-import {acceptsEvidenceExtension,assertDigitalSignature,evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from './evidence-validation';
-import {allEvidenceKinds,artifactStorageFolder,canonicalArtifactKind,canonicalManualEvidenceFilename,disabledSaarFilename,filenameMatchesKind,identityFromFilename,operatorMarkedIncomplete,organizationArtifactStorageFolder,parseDate,preserveEvidenceExtension,saarLabelFromFilename} from './filename-utils';
-import {validManifestArtifactPath} from './manifest-validation';
-import {OperationTimeoutError,withOperationTimeout,withReadRetry} from './operation-timeout';
-import {PortableRequestTimeoutError,SessionLeaseLostError,portableArchiveAction} from './portable-request-utils';
-import {readSaarFileCore,type SaarReadResult} from './application/saar-reader';
-import {syncIndexChecksumFilename,syncIndexFilename,throwIfSyncCancelled} from './sync-utils';
-import {evidenceValidationCacheVersion} from './version';
-import {activeUserProtectsEvidenceFromDeletion,archiveRetentionDisposition,evidenceBelongsToUserArchiveScope,hasActiveDuplicateEvidenceScope,requiresSaarFormClassification,type DeletionEvidenceUser} from './workflow-utils';
-import type {Artifact,UserRecord} from './domain/tracker-models';
-import type {ActiveEvidenceRecovery,ArchiveCandidate,BrowserFileRef,CollisionCandidate,DeleteEvidenceScanResult,DirectoryWithEntries,EvidenceHandle,PortableFileRef,PortableRoot,ReworkCandidate,ScanRejection,ScannedEvidence,StorageRoot,ZipCandidate} from './tracker-workflow-types';
-import {relabelArtifactsForUserIdentity} from './application/user-information-edit';
-import {hasReworkMarker} from './rework-marker';
-import {browserCleanupDirectory,browserFileExists,moveEvidenceToReworkInBrowser,moveUnacceptedFileToRework} from './browser-rework';
-import {verifyArchivedEvidenceExists} from './infrastructure/evidence-existence';
-import {decodeJsonResponse} from './infrastructure/runtime-decoders';
-import {decodeEvidenceFilenameResponse,decodeEvidenceStatusResponse,decodeOrganizationList,decodeOrganizationResponse,decodePathMutationResponse,decodeStoredEvidenceResponse} from './infrastructure/portable-contracts';
-import {browserSupportDirectory,currentActor,isPortableRoot,leaseFile,portableRequest,renamerQueueFilename,requireActiveLease,trackerWindow} from './storage-session';
-import {evidenceKindsFor,requirementPolicyFor,retentionYearsFor} from './user-requirements';
-import {signatureRequiredFor} from './evidence-signature';
-import {signatureRequiredKindsUnder} from './domain/requirement-policy';
+import {InputError} from './input-error.ts';
+import {evidenceMoveBatchTimeoutMs,evidenceMoveOutcomes,runEvidenceMoveBatches,settleEach,type EvidenceMoveOutcome} from './application/evidence-move-batch.ts';
+import {waitForEvidenceReceipt} from './application/publication-progress.ts';
+import {sha256Bytes} from './backup-utils.ts';
+import {collisionArchiveFilename,distinctByPath} from './cleanup-utils.ts';
+import {mapWithConcurrency} from './concurrency-utils.ts';
+import {insideArchiveTree,organizationCleanupDirectory,organizationFromFolderPath,organizationStorageLocation,validOrganizationFolderName} from './document-renamer-utils.ts';
+import {errorDetail,isMissingEvidenceError,oneLineText as oneLine} from './error-utils.ts';
+import {acceptsEvidenceExtension,assertDigitalSignature,evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from './evidence-validation.ts';
+import {allEvidenceKinds,artifactStorageFolder,canonicalArtifactKind,canonicalManualEvidenceFilename,disabledSaarFilename,filenameMatchesKind,identityFromFilename,operatorMarkedIncomplete,organizationArtifactStorageFolder,parseDate,preserveEvidenceExtension,saarLabelFromFilename} from './filename-utils.ts';
+import {validManifestArtifactPath} from './manifest-validation.ts';
+import {OperationTimeoutError,withOperationTimeout,withReadRetry} from './operation-timeout.ts';
+import {PortableRequestTimeoutError,SessionLeaseLostError,portableArchiveAction} from './portable-request-utils.ts';
+import {readSaarFileCore,type SaarReadResult} from './application/saar-reader.ts';
+import {syncIndexChecksumFilename,syncIndexFilename,throwIfSyncCancelled} from './sync-utils.ts';
+import {evidenceValidationCacheVersion} from './version.ts';
+import {activeUserProtectsEvidenceFromDeletion,archiveRetentionDisposition,evidenceBelongsToUserArchiveScope,hasActiveDuplicateEvidenceScope,requiresSaarFormClassification,type DeletionEvidenceUser} from './workflow-utils.ts';
+import type {Artifact,UserRecord} from './domain/tracker-models.ts';
+import type {ActiveEvidenceRecovery,ArchiveCandidate,BrowserFileRef,CollisionCandidate,DeleteEvidenceScanResult,DirectoryWithEntries,EvidenceHandle,PortableFileRef,PortableRoot,ReworkCandidate,ScanRejection,ScannedEvidence,StorageRoot,ZipCandidate} from './tracker-workflow-types.ts';
+import {relabelArtifactsForUserIdentity} from './application/user-information-edit.ts';
+import {hasReworkMarker} from './rework-marker.ts';
+import {browserCleanupDirectory,browserFileExists,moveEvidenceToReworkInBrowser,moveUnacceptedFileToRework} from './browser-rework.ts';
+import {verifyArchivedEvidenceExists} from './infrastructure/evidence-existence.ts';
+import {decodeJsonResponse} from './infrastructure/runtime-decoders.ts';
+import {decodeEvidenceFilenameResponse,decodeEvidenceStatusResponse,decodeOrganizationList,decodeOrganizationResponse,decodePathMutationResponse,decodeStoredEvidenceResponse} from './infrastructure/portable-contracts.ts';
+import {browserSupportDirectory,currentActor,isPortableRoot,leaseFile,portableRequest,renamerQueueFilename,requireActiveLease,trackerWindow} from './storage-session.ts';
+import {evidenceKindsFor,requirementPolicyFor,retentionYearsFor} from './user-requirements.ts';
+import {signatureRequiredFor} from './evidence-signature.ts';
+import {signatureRequiredKindsUnder} from './domain/requirement-policy.ts';
 /** A browser folder only ever holds the active system, so its retention period is that system's. */
 const activeRetentionYears=()=>retentionYearsFor(trackerWindow().__activeSystemId);
-import {isPortableFile,organizationArtifactDirectory,organizationIncomingDirectory,portableFile,saarReadTimeoutMs,safeFilePart,scanPathKey,withStorageMutationTimeout,writeTextFile} from './system-storage';
+import {isPortableFile,organizationArtifactDirectory,organizationIncomingDirectory,portableFile,saarReadTimeoutMs,safeFilePart,scanPathKey,withStorageMutationTimeout,writeTextFile} from './system-storage.ts';
 
 export const zipFiles=(files:Record<string,Uint8Array>)=>withOperationTimeout(()=>new Promise<Uint8Array>((resolve,reject)=>zip(files,{level:1},(error,data)=>error?reject(error):resolve(data))),{timeoutMs:120000,message:'ZIP creation did not finish within two minutes. No source file was removed.'});
-export const extractPdfText=async(bytes:Uint8Array,maxPages=15,options:{signal?:AbortSignal;timeoutMs?:number}={})=>(await import('./pdf-text')).extractPdfText(bytes,maxPages,options);
-export const readSaarFormFields=async(bytes:Uint8Array)=>(await import('./pdf-check-client')).readSaarFieldsOffThread(bytes);
+export const extractPdfText=async(bytes:Uint8Array,maxPages=15,options:{signal?:AbortSignal;timeoutMs?:number}={})=>(await import('./pdf-text.ts')).extractPdfText(bytes,maxPages,options);
+export const readSaarFormFields=async(bytes:Uint8Array)=>(await import('./pdf-check-client.ts')).readSaarFieldsOffThread(bytes);
 export async function readSaar(handle?:EvidenceHandle,signal?:AbortSignal,recoverOfficialEmailFromText=true):Promise<SaarReadResult>{
  if(!handle)return{email:'',error:'The SAAR file could not be opened.',emailRecoveryAttempted:recoverOfficialEmailFromText};
  try{return await withReadRetry(async operationSignal=>{throwIfSyncCancelled(operationSignal);const file=await evidenceFile(handle,operationSignal);throwIfSyncCancelled(operationSignal);return await readSaarFileCore(file,recoverOfficialEmailFromText,operationSignal)},{timeoutMs:saarReadTimeoutMs,retryTimeoutMs:60000,signal,message:'The SAAR could not be read within 30 seconds.',retryMessage:'The SAAR could not be read after one isolated retry within 60 seconds.'})}catch(error){throwIfSyncCancelled(signal);return{email:'',error:error instanceof OperationTimeoutError?error.message:'The SAAR file could not be opened.',emailRecoveryAttempted:recoverOfficialEmailFromText}}

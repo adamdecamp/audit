@@ -1,6 +1,6 @@
-import type {ExtractionSource,FieldProvenance,UserExtractionProvenance} from '../domain/tracker-models';
+import type {ExtractionSource,FieldProvenance,UserExtractionProvenance} from '../domain/tracker-models.ts';
 import {fileTokens,identityFromFilename} from '../filename-utils.ts';
-import type {SaarReadResult} from './saar-reader';
+import type {SaarReadResult} from './saar-reader.ts';
 
 export function extractionField(source:ExtractionSource,detail:string,filename?:string,verifiedAtUtc=new Date().toISOString()):FieldProvenance{
  return{source,detail:detail.slice(0,500),verifiedAtUtc,filename:filename?.slice(0,500)};

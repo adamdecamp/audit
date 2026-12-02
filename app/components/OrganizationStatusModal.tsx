@@ -1,11 +1,11 @@
 'use client';
 
 import {useState} from 'react';
-import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import {createEncryptedOrganizationStatusPackage,createOrganizationStatusPackage} from '../organization-status-package';
-import {organizationContactEmails} from '../application/organization-report-email';
-import {organizationStatusEmail,organizationStatusFilename,organizationStatusPayload} from '../application/organization-share-email';
-import type {OrganizationServices} from './organization-services';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import {createEncryptedOrganizationStatusPackage,createOrganizationStatusPackage} from '../organization-status-package.ts';
+import {organizationContactEmails} from '../application/organization-report-email.ts';
+import {organizationStatusEmail,organizationStatusFilename,organizationStatusPayload} from '../application/organization-share-email.ts';
+import type {OrganizationServices} from './organization-services.ts';
 
 const validEmail=(value:string)=>value.length<=254&&/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
 /** The organization's first recorded ISSO email, so the operator does not have to retype it. */

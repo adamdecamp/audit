@@ -1,10 +1,10 @@
-import {acceptsEvidenceExtension,evidenceFileLimit,inspectEvidenceBytes} from './evidence-validation';
-import {sha256Bytes} from './backup-utils';
-import {throwIfSyncCancelled} from './sync-utils';
-import {organizationCleanupDirectory} from './document-renamer-utils';
-import {oneLineText as oneLine} from './error-utils';
-import {withReworkMarker} from './rework-marker';
-import type {BrowserFileRef,ReworkCandidate} from './tracker-workflow-types';
+import {acceptsEvidenceExtension,evidenceFileLimit,inspectEvidenceBytes} from './evidence-validation.ts';
+import {sha256Bytes} from './backup-utils.ts';
+import {throwIfSyncCancelled} from './sync-utils.ts';
+import {organizationCleanupDirectory} from './document-renamer-utils.ts';
+import {oneLineText as oneLine} from './error-utils.ts';
+import {withReworkMarker} from './rework-marker.ts';
+import type {BrowserFileRef,ReworkCandidate} from './tracker-workflow-types.ts';
 
 /** Browser-mode (mapped folder through the File System Access API) Rework and cleanup file operations. */
 const safeFilePart=(value:string,maxLength=80)=>oneLine(value).replace(/[<>:"/\\|?*]/g,'_').replace(/[. ]+$/g,'').slice(0,maxLength)||'Unknown';

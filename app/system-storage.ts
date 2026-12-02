@@ -1,24 +1,24 @@
 // The information system's database, backups, Sync index and job checkpoints, Document Renamer queue,
 // and startup storage verification, for both launcher and browser folders. Moved unchanged from app/page.tsx.
-import {notify} from './components/NotificationCenter';
-import type {RestoreCandidate} from './components/RecoveryPanel';
-import {backupSnapshotLimit,buildCompressedBackupSnapshot,checksumFilename,checksumFromText,sha256Bytes,sha256Hex,verifyStoredBackupSnapshot,type BackupDatabase} from './backup-utils';
-import {oneLineText as oneLine} from './error-utils';
-import {lastLogonFromAudit} from './last-logon-utils';
-import {allEvidenceKinds,artifactKinds,artifactStorageFolder,organizationArtifactStorageFolder} from './filename-utils';
-import {withOperationTimeout} from './operation-timeout';
-import {PortableStorageBusyError} from './portable-request-utils';
-import {createSyncIndex,readSyncIndex,syncIndexChecksumFilename,syncIndexFilename,syncIndexKey,throwIfSyncCancelled,type SyncIndexEntry} from './sync-utils';
-import {applicationVersion,complianceRuleSetVersion,evidenceValidationCacheVersion} from './version';
-import {decodeTrackerManifest,stripDemoData} from './application/manifest-service';
-import {currentManifestVersion} from './data-migrations';
-import type {DirectoryWithEntries,EvidenceHandle,PortableFileRef,RenamerItem,RenamerQueuePayload,StorageRoot} from './tracker-workflow-types';
-import {decodeRenamerQueuePayload} from './application/renamer-queue-service';
-import {decodeSyncJobCheckpoint,type SyncJobCheckpoint} from './application/sync-job-state';
-import {decodeJsonResponse} from './infrastructure/runtime-decoders';
-import {launcherPost} from './infrastructure/launcher-session-client';
-import {decodeLastLogonRecord,decodeStorageVerificationResponse,type LastLogonRecord,type StorageVerificationResponse as StorageVerificationResult} from './infrastructure/portable-contracts';
-import {appendAudits,browserOperationalDirectory,browserSupportDirectory,isPortableRoot,lastAuditError,manifestChecksumFilename,manifestFilename,pendingAudits,pendingErrorReports,portableRequest,readLease,renamerQueueFilename,reportOperationalError,requireActiveLease,rootFor,trackerWindow,verifyBrowserAudit,writeErrorReport,writeLease} from './storage-session';
+import {notify} from './components/NotificationCenter.tsx';
+import type {RestoreCandidate} from './components/RecoveryPanel.tsx';
+import {backupSnapshotLimit,buildCompressedBackupSnapshot,checksumFilename,checksumFromText,sha256Bytes,sha256Hex,verifyStoredBackupSnapshot,type BackupDatabase} from './backup-utils.ts';
+import {oneLineText as oneLine} from './error-utils.ts';
+import {lastLogonFromAudit} from './last-logon-utils.ts';
+import {allEvidenceKinds,artifactKinds,artifactStorageFolder,organizationArtifactStorageFolder} from './filename-utils.ts';
+import {withOperationTimeout} from './operation-timeout.ts';
+import {PortableStorageBusyError} from './portable-request-utils.ts';
+import {createSyncIndex,readSyncIndex,syncIndexChecksumFilename,syncIndexFilename,syncIndexKey,throwIfSyncCancelled,type SyncIndexEntry} from './sync-utils.ts';
+import {applicationVersion,complianceRuleSetVersion,evidenceValidationCacheVersion} from './version.ts';
+import {decodeTrackerManifest,stripDemoData} from './application/manifest-service.ts';
+import {currentManifestVersion} from './data-migrations.ts';
+import type {DirectoryWithEntries,EvidenceHandle,PortableFileRef,RenamerItem,RenamerQueuePayload,StorageRoot} from './tracker-workflow-types.ts';
+import {decodeRenamerQueuePayload} from './application/renamer-queue-service.ts';
+import {decodeSyncJobCheckpoint,type SyncJobCheckpoint} from './application/sync-job-state.ts';
+import {decodeJsonResponse} from './infrastructure/runtime-decoders.ts';
+import {launcherPost} from './infrastructure/launcher-session-client.ts';
+import {decodeLastLogonRecord,decodeStorageVerificationResponse,type LastLogonRecord,type StorageVerificationResponse as StorageVerificationResult} from './infrastructure/portable-contracts.ts';
+import {appendAudits,browserOperationalDirectory,browserSupportDirectory,isPortableRoot,lastAuditError,manifestChecksumFilename,manifestFilename,pendingAudits,pendingErrorReports,portableRequest,readLease,renamerQueueFilename,reportOperationalError,requireActiveLease,rootFor,trackerWindow,verifyBrowserAudit,writeErrorReport,writeLease} from './storage-session.ts';
 
 export const renamerCandidateLimit=10000,renamerBatchSize=12,renamerReadConcurrency=3;
 export const saarReadTimeoutMs=30000,saarReadConcurrency=4;

@@ -1,5 +1,5 @@
 import {PDFDocument,PageSizes,StandardFonts,rgb,type PDFFont,type PDFPage} from 'pdf-lib';
-import type {ReconciliationIssue} from './workflow-utils';
+import type {ReconciliationIssue} from './workflow-utils.ts';
 
 export type ReconciliationReportInput={
  reportId:string;

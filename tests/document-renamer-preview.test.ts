@@ -23,7 +23,7 @@ test('Document Renamer preview reserves a full browser window before asynchronou
 
 test('Document Renamer keeps a full-window in-app fallback when popups are blocked',()=>{
  assert.match(page,/if\(!target\)setPreview\(\{loading:true,filename:item\.filename,path:item\.path\}\)/);
- assert.match(page,/import \{AccessibleModal\} from '\.\/components\/AccessibleModal'/);
+ assert.match(page,/import \{AccessibleModal\} from '\.\/components\/AccessibleModal\.tsx'/);
  assert.match(page,/<AccessibleModal label=\{`\$\{preview\.filename\} Preview`\}/);
  assert.match(page,/backdropClassName="renamer-preview-overlay" contentClassName="renamer-preview-dialog"/);
  assert.match(page,/src=\{`\$\{preview\.url\}#zoom=page-width`\}/);

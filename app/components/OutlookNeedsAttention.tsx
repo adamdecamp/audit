@@ -1,12 +1,12 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {decodeJsonResponse} from '../infrastructure/runtime-decoders';
-import {decodeOutlookHeldList,type OutlookHeldItem,type OutlookHeldList} from '../infrastructure/outlook-intake-contract';
-import {outlookHeldCorrection,outlookHeldDraft,outlookHeldFilename,outlookHeldOrganizationChange,outlookHeldReasonLabel,outlookHeldUserChoices,type OutlookHeldDraft} from '../application/outlook-intake';
-import {evidenceKindsFor,kindLabelFor} from '../user-requirements';
-import type {UserRecord} from '../domain/tracker-models';
-import type {OutlookIntakeRequest} from './OutlookIntakePanel';
+import {decodeJsonResponse} from '../infrastructure/runtime-decoders.ts';
+import {decodeOutlookHeldList,type OutlookHeldItem,type OutlookHeldList} from '../infrastructure/outlook-intake-contract.ts';
+import {outlookHeldCorrection,outlookHeldDraft,outlookHeldFilename,outlookHeldOrganizationChange,outlookHeldReasonLabel,outlookHeldUserChoices,type OutlookHeldDraft} from '../application/outlook-intake.ts';
+import {evidenceKindsFor,kindLabelFor} from '../user-requirements.ts';
+import type {UserRecord} from '../domain/tracker-models.ts';
+import type {OutlookIntakeRequest} from './OutlookIntakePanel.tsx';
 
 const json={'Content-Type':'application/json'};
 const emptyDraft:OutlookHeldDraft={userId:'',organization:'',kind:'',date:'',role:'',privilegedType:''};

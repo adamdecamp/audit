@@ -1,8 +1,8 @@
-import type {Artifact,ChangeRecord,UserRecord} from '../domain/tracker-models';
-import type {SyncCandidate,SyncNewUser} from '../tracker-workflow-types';
-import {canonicalArtifactKind} from '../filename-utils';
-import {normalizeAffiliatedOrganizations} from '../affiliated-organization-utils';
-import {statusFor} from '../user-status-utils';
+import type {Artifact,ChangeRecord,UserRecord} from '../domain/tracker-models.ts';
+import type {SyncCandidate,SyncNewUser} from '../tracker-workflow-types.ts';
+import {canonicalArtifactKind} from '../filename-utils.ts';
+import {normalizeAffiliatedOrganizations} from '../affiliated-organization-utils.ts';
+import {statusFor} from '../user-status-utils.ts';
 
 export type RelabeledArtifactMove={before:Artifact;after:Artifact};
 export type RelabeledArtifactIssue={artifact:Artifact;reason:string};

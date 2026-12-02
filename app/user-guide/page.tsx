@@ -1,6 +1,6 @@
 import './user-guide.css';
-import {GuideReturnLink} from '../components/GuideReturnLink';
-import {editionLabel} from '../app-edition';
+import {GuideReturnLink} from '../components/GuideReturnLink.tsx';
+import {editionLabel} from '../app-edition.ts';
 /* eslint-disable @next/next/no-img-element -- The small static logo must remain compatible with the portable Vite build. */
 
 const formats=[

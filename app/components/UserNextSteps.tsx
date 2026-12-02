@@ -1,5 +1,5 @@
-import type {UserRecord} from '../domain/tracker-models';
-import {userNextSteps} from '../application/user-next-steps';
+import type {UserRecord} from '../domain/tracker-models.ts';
+import {userNextSteps} from '../application/user-next-steps.ts';
 
 /** The first thing on a User Record: what this user still needs and what to do about it. */
 export function UserNextStepsPanel({user}:{user:UserRecord}){

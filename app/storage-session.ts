@@ -1,22 +1,22 @@
 // Full Access session plumbing shared by the page: the editor lease, launcher storage requests,
 // browser-folder support directories, and audit and error-report writing. Moved unchanged from app/page.tsx.
-import {checksumFilename,sha256Bytes} from './backup-utils';
-import {auditGenesisHash,buildAuditEntry,verifyAuditText,type AuditChainState,type AuditEntry} from './audit-utils';
-import {detailedErrorMessage,errorAuditAction,errorDetail,errorReportDetail,errorReportText,oneLineText as oneLine} from './error-utils';
-import {OperationTimeoutError,withOperationTimeout,withReadRetry} from './operation-timeout';
-import {PortableStorageBusyError,SessionLeaseLostError} from './portable-request-utils';
-import {storageWorkInProgress,type AccessMode} from './session-utils';
-import {syncIndexChecksumFilename,syncIndexFilename,throwIfSyncCancelled} from './sync-utils';
-import {applicationVersion,complianceRuleSetVersion} from './version';
-import {operatorIdentityLabel} from './operator-identity';
-import type {DirectoryWithEntries,PortableRoot,StorageRoot} from './tracker-workflow-types';
-import {createKeyedSerialQueue,writeBatchesWithBusyRetry} from './application/keyed-serial-queue';
-import {browserFileExists} from './browser-rework';
-import {decodeJsonResponse} from './infrastructure/runtime-decoders';
-import {portableStorageRequest} from './infrastructure/portable-storage-request';
-import {launcherHeaders,readLauncherControl} from './infrastructure/launcher-session-client';
-import {decodeLeaseAcquireResponse,decodeLeaseRenewResponse,type LauncherControlResponse,type LeaseAcquireResponse} from './infrastructure/portable-contracts';
-import {auditEntryParts} from './application/audit-entry';
+import {checksumFilename,sha256Bytes} from './backup-utils.ts';
+import {auditGenesisHash,buildAuditEntry,verifyAuditText,type AuditChainState,type AuditEntry} from './audit-utils.ts';
+import {detailedErrorMessage,errorAuditAction,errorDetail,errorReportDetail,errorReportText,oneLineText as oneLine} from './error-utils.ts';
+import {OperationTimeoutError,withOperationTimeout,withReadRetry} from './operation-timeout.ts';
+import {PortableStorageBusyError,SessionLeaseLostError} from './portable-request-utils.ts';
+import {storageWorkInProgress,type AccessMode} from './session-utils.ts';
+import {syncIndexChecksumFilename,syncIndexFilename,throwIfSyncCancelled} from './sync-utils.ts';
+import {applicationVersion,complianceRuleSetVersion} from './version.ts';
+import {operatorIdentityLabel} from './operator-identity.ts';
+import type {DirectoryWithEntries,PortableRoot,StorageRoot} from './tracker-workflow-types.ts';
+import {createKeyedSerialQueue,writeBatchesWithBusyRetry} from './application/keyed-serial-queue.ts';
+import {browserFileExists} from './browser-rework.ts';
+import {decodeJsonResponse} from './infrastructure/runtime-decoders.ts';
+import {portableStorageRequest} from './infrastructure/portable-storage-request.ts';
+import {launcherHeaders,readLauncherControl} from './infrastructure/launcher-session-client.ts';
+import {decodeLeaseAcquireResponse,decodeLeaseRenewResponse,type LauncherControlResponse,type LeaseAcquireResponse} from './infrastructure/portable-contracts.ts';
+import {auditEntryParts} from './application/audit-entry.ts';
 
 export const leaseRenewMs=60*1000,leaseStaleMs=3*leaseRenewMs,leaseFile='tracker-active-session.json',backgroundSaveDebounceMs=5000;
 export const renamerQueueFilename='tracker-document-renamer-queue.json';

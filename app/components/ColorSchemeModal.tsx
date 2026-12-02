@@ -1,7 +1,7 @@
 'use client';
 
 import {useState} from 'react';
-import {colorSchemes,customColorScheme,defaultColorSchemeId,resolveColorScheme,schemeColor,type ColorScheme,type ColorSchemeChoice} from '../color-schemes';
+import {colorSchemes,customColorScheme,defaultColorSchemeId,resolveColorScheme,schemeColor,type ColorScheme,type ColorSchemeChoice} from '../color-schemes.ts';
 
 /** The header, accent, and background tint each scheme produces, shown as swatches. */
 const sampleBrands=['1e5848','3d966e','eaf1ed'] as const;

@@ -1,126 +1,126 @@
 'use client';
 import {lazy,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,Suspense} from 'react';
-import {SystemRulesSummary} from './components/SystemRulesSummary';
-import {ComplianceTrendChart} from './components/ComplianceTrendChart';
-import {recordComplianceHistory} from './application/compliance-trend';
-import {InputError} from './input-error';
-import {applyColorScheme,colorSchemeStorageKey,defaultColorSchemeId,parseColorSchemeChoice,resolveColorScheme,type ColorSchemeChoice} from './color-schemes';
+import {SystemRulesSummary} from './components/SystemRulesSummary.tsx';
+import {ComplianceTrendChart} from './components/ComplianceTrendChart.tsx';
+import {recordComplianceHistory} from './application/compliance-trend.ts';
+import {InputError} from './input-error.ts';
+import {applyColorScheme,colorSchemeStorageKey,defaultColorSchemeId,parseColorSchemeChoice,resolveColorScheme,type ColorSchemeChoice} from './color-schemes.ts';
 
 
-import {LiveProcessingStatus} from './components/LiveProcessingStatus';
-import {useProcessingStatus} from './components/useProcessingStatus';
-import {runEvidenceMoveBatches} from './application/evidence-move-batch';
-import {useRecoveryCenter} from './components/useRecoveryCenter';
-import {AccessModeGate,OperatorIdentityGate,SessionLock} from './components/SessionPanels';
-import {LastLogonNotice} from './components/LastLogonNotice';
-import {useLastLogonNotice} from './components/useLastLogonNotice';
-import {LegacyWorkspaceRecoveryPanel} from './components/LegacyWorkspaceRecoveryPanel';
-import {ReadOnlyRecoveryPanel} from './components/ReadOnlyRecoveryPanel';
-import {DirectoryHeader} from './components/DirectoryHeader';
+import {LiveProcessingStatus} from './components/LiveProcessingStatus.tsx';
+import {useProcessingStatus} from './components/useProcessingStatus.ts';
+import {runEvidenceMoveBatches} from './application/evidence-move-batch.ts';
+import {useRecoveryCenter} from './components/useRecoveryCenter.ts';
+import {AccessModeGate,OperatorIdentityGate,SessionLock} from './components/SessionPanels.tsx';
+import {LastLogonNotice} from './components/LastLogonNotice.tsx';
+import {useLastLogonNotice} from './components/useLastLogonNotice.ts';
+import {LegacyWorkspaceRecoveryPanel} from './components/LegacyWorkspaceRecoveryPanel.tsx';
+import {ReadOnlyRecoveryPanel} from './components/ReadOnlyRecoveryPanel.tsx';
+import {DirectoryHeader} from './components/DirectoryHeader.tsx';
 
-import {AccessibleModal} from './components/AccessibleModal';
-import {ConfirmationCenter} from './components/ConfirmationCenter'
-import {NotificationCenter,notify} from './components/NotificationCenter';
-import type {SessionChangeSummary} from './components/SessionChangeIndicator';
-import {OperatorDashboardHeader} from './components/OperatorDashboardHeader';
-import {configureRecognitionAliasBridge} from './components/RenamerReview';
-import type {RestoreCandidate,RestoreDrillResult} from './components/RecoveryPanel';
-import {Archived,DirectoryPagination,Status,SyncScopeModal} from './components/TrackerViewParts';
-import {OutlookIntakePanel} from './components/OutlookIntakePanel';
+import {AccessibleModal} from './components/AccessibleModal.tsx';
+import {ConfirmationCenter} from './components/ConfirmationCenter.tsx'
+import {NotificationCenter,notify} from './components/NotificationCenter.tsx';
+import type {SessionChangeSummary} from './components/SessionChangeIndicator.tsx';
+import {OperatorDashboardHeader} from './components/OperatorDashboardHeader.tsx';
+import {configureRecognitionAliasBridge} from './components/RenamerReview.tsx';
+import type {RestoreCandidate,RestoreDrillResult} from './components/RecoveryPanel.tsx';
+import {Archived,DirectoryPagination,Status,SyncScopeModal} from './components/TrackerViewParts.tsx';
+import {OutlookIntakePanel} from './components/OutlookIntakePanel.tsx';
 
-import {createAuditAnchorReceipt} from './audit-anchor';
-import {publicationPhaseLabel,publicationPollDelay} from './application/publication-progress';
-import {derivedAffiliatedOrganizations,formatAffiliatedOrganizations,normalizeAffiliatedOrganizations,userMatchesDirectoryQuery,withSaarDesignationAffiliation} from './affiliated-organization-utils';
-import {sha256Hex} from './backup-utils';
+import {createAuditAnchorReceipt} from './audit-anchor.ts';
+import {publicationPhaseLabel,publicationPollDelay} from './application/publication-progress.ts';
+import {derivedAffiliatedOrganizations,formatAffiliatedOrganizations,normalizeAffiliatedOrganizations,userMatchesDirectoryQuery,withSaarDesignationAffiliation} from './affiliated-organization-utils.ts';
+import {sha256Hex} from './backup-utils.ts';
 
-import {classifyEvidenceCollision,distinctByPath,findLoosePdfZipCollisions,retainUnfinishedCleanup,selectLoosePdfCleanupCandidates,selectSupersededEvidence,shouldReopenCleanupReview,supersedingEvidenceApproval} from './cleanup-utils';
-import {mapWithConcurrency} from './concurrency-utils';
-import {csvRows,filteredDirectoryCsvRows} from './csv-utils';
-import {documentNeedsFilenameNormalization,insideArchiveTree,normalizeFilenameOrganization,organizationFromFolderPath,validOrganizationFolderName} from './document-renamer-utils';
-import {errorAuditAction,errorDetail,isMissingEvidenceError,oneLineText as oneLine} from './error-utils';
-import {installGlobalErrorReporting} from './error-report-events';
-import {downloadJsonFile} from './file-download';
-import {emptyLastLogonRecord} from './last-logon-utils';
-import {acceptsEvidenceExtension,evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from './evidence-validation';
-import {allEvidenceKinds,artifactKindFromFilename,artifactStorageFolder,canRecoverNewUserSaarFromForm,canonicalArtifactKind,canonicalEvidenceFilename,canonicalValidatedSaarFilename,disabledSaarFilename,evidenceFilenamePassesStorageGate,fileTokens,filenameIdentityMatches,filenameMatchesKind,identityFromFilename,identityKey,legacy8570MemoFilename,looksLikeEvidenceFilename,normalizeFilenameDate,organizationArtifactStorageFolder,organizationFrom,parseDate,pdfFilenameNeedsRework,validateNewUserSaarFilename,zipFilenameNeedsRework} from './filename-utils';
+import {classifyEvidenceCollision,distinctByPath,findLoosePdfZipCollisions,retainUnfinishedCleanup,selectLoosePdfCleanupCandidates,selectSupersededEvidence,shouldReopenCleanupReview,supersedingEvidenceApproval} from './cleanup-utils.ts';
+import {mapWithConcurrency} from './concurrency-utils.ts';
+import {csvRows,filteredDirectoryCsvRows} from './csv-utils.ts';
+import {documentNeedsFilenameNormalization,insideArchiveTree,normalizeFilenameOrganization,organizationFromFolderPath,validOrganizationFolderName} from './document-renamer-utils.ts';
+import {errorAuditAction,errorDetail,isMissingEvidenceError,oneLineText as oneLine} from './error-utils.ts';
+import {installGlobalErrorReporting} from './error-report-events.ts';
+import {downloadJsonFile} from './file-download.ts';
+import {emptyLastLogonRecord} from './last-logon-utils.ts';
+import {acceptsEvidenceExtension,evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from './evidence-validation.ts';
+import {allEvidenceKinds,artifactKindFromFilename,artifactStorageFolder,canRecoverNewUserSaarFromForm,canonicalArtifactKind,canonicalEvidenceFilename,canonicalValidatedSaarFilename,disabledSaarFilename,evidenceFilenamePassesStorageGate,fileTokens,filenameIdentityMatches,filenameMatchesKind,identityFromFilename,identityKey,legacy8570MemoFilename,looksLikeEvidenceFilename,normalizeFilenameDate,organizationArtifactStorageFolder,organizationFrom,parseDate,pdfFilenameNeedsRework,validateNewUserSaarFilename,zipFilenameNeedsRework} from './filename-utils.ts';
 
-import {daysOverdueFor,daysUntilDueFor,directoryStatusFor,exceptionFor,newestArtifactFor,newestMatch,requiredKinds,statusFor} from './user-status-utils';
-import {indexEvidenceByIdentity,matchingEvidenceForUser} from './evidence-match-utils';
+import {daysOverdueFor,daysUntilDueFor,directoryStatusFor,exceptionFor,newestArtifactFor,newestMatch,requiredKinds,statusFor} from './user-status-utils.ts';
+import {indexEvidenceByIdentity,matchingEvidenceForUser} from './evidence-match-utils.ts';
 
-import {individualNotificationBody,notificationWordingFor,outlookDraftSubject,notificationTemplateFor,type NotificationIssue,type NotificationState,type NotificationTemplate} from './notification-utils';
-import {organizationStatusPackageRequiresPassphrase,organizationStatusTrustNote,parseOrganizationStatusPackage} from './organization-status-package';
-import {withOperationTimeout,withReadRetry} from './operation-timeout';
-import {defaultDirectoryPageSize,directoryPageSize,paginateItems} from './pagination-utils';
-import {PortableStorageBusyError,SessionLeaseLostError,portableFetch,startPortablePresenceHeartbeat} from './portable-request-utils';
-import {normalizePrivilegedTypes,privilegedTypeMatches} from './privileged-type-utils';
-import {isLegacyImport,shouldReadPdfForFilenameNormalization,syncModeLabel,type SyncMode} from './sync-mode-utils';
-import {verifySyncProvenance} from './provenance-utils';
-import {saarEmailAdmission} from './saar-ingest-utils';
-import {type SaarReadResult} from './application/saar-reader';
-import {saarReadFromFields} from './application/saar-read-result';
-import {createSyncDigests} from './application/sync-file-digests';
-import {accessModeCanWrite,automaticSaveAllowed,idleActivityTime,idleClockBusy,idleTimeoutMs,laterTimestamp,sessionIdleExpired,type AccessMode} from './session-utils';
-import {isSyncCancellation,syncIndexEntryMatches,syncIndexKey,throwIfSyncCancelled,unpackPortableScan,type SyncIndexEntry} from './sync-utils';
-import {officialEmailUpdate} from './user-update-utils';
-import {dueSoonLabelFor,evidenceKindsFor,kindLabelsFor,registerSystemRequirementPolicies,roleLabelFor,requirementAppliesToUser,requirementPolicyFor} from './user-requirements';
-import {applicationVersion,complianceRuleSetVersion,evidenceValidationCacheVersion} from './version';
-import {applySyncArtifactProvenance,automaticDatabaseCompressionCandidateIds,clearComplianceNotificationHistory,duplicateContentGroups,evidenceAssociationMatchesTransfer,isComplianceNotificationChange,newestSaarAccountState,proposedNewUserArtifacts,reactivationSaarEligibility,reconcileEvidence,reconciliationIncludesEvidence,recordComplianceNotificationHistory,recordIndividualComplianceNotificationHistory,removePreflightArchivedArtifacts,requiresSaarFormClassification,saarAccountMetadata,saarAccountMetadataChanged,sameYearSupportingEvidenceEligible,shouldDisableUserFromSaarState,type ReconciliationIssue} from './workflow-utils';
-import type {Artifact,ChangeRecord,RecognitionAlias,SystemRecord,UserRecord} from './domain/tracker-models';
-import {decodeTrackerManifest,stripDemoData} from './application/manifest-service';
+import {individualNotificationBody,notificationWordingFor,outlookDraftSubject,notificationTemplateFor,type NotificationIssue,type NotificationState,type NotificationTemplate} from './notification-utils.ts';
+import {organizationStatusPackageRequiresPassphrase,organizationStatusTrustNote,parseOrganizationStatusPackage} from './organization-status-package.ts';
+import {withOperationTimeout,withReadRetry} from './operation-timeout.ts';
+import {defaultDirectoryPageSize,directoryPageSize,paginateItems} from './pagination-utils.ts';
+import {PortableStorageBusyError,SessionLeaseLostError,portableFetch,startPortablePresenceHeartbeat} from './portable-request-utils.ts';
+import {normalizePrivilegedTypes,privilegedTypeMatches} from './privileged-type-utils.ts';
+import {isLegacyImport,shouldReadPdfForFilenameNormalization,syncModeLabel,type SyncMode} from './sync-mode-utils.ts';
+import {verifySyncProvenance} from './provenance-utils.ts';
+import {saarEmailAdmission} from './saar-ingest-utils.ts';
+import {type SaarReadResult} from './application/saar-reader.ts';
+import {saarReadFromFields} from './application/saar-read-result.ts';
+import {createSyncDigests} from './application/sync-file-digests.ts';
+import {accessModeCanWrite,automaticSaveAllowed,idleActivityTime,idleClockBusy,idleTimeoutMs,laterTimestamp,sessionIdleExpired,type AccessMode} from './session-utils.ts';
+import {isSyncCancellation,syncIndexEntryMatches,syncIndexKey,throwIfSyncCancelled,unpackPortableScan,type SyncIndexEntry} from './sync-utils.ts';
+import {officialEmailUpdate} from './user-update-utils.ts';
+import {dueSoonLabelFor,evidenceKindsFor,kindLabelsFor,registerSystemRequirementPolicies,roleLabelFor,requirementAppliesToUser,requirementPolicyFor} from './user-requirements.ts';
+import {applicationVersion,complianceRuleSetVersion,evidenceValidationCacheVersion} from './version.ts';
+import {applySyncArtifactProvenance,automaticDatabaseCompressionCandidateIds,clearComplianceNotificationHistory,duplicateContentGroups,evidenceAssociationMatchesTransfer,isComplianceNotificationChange,newestSaarAccountState,proposedNewUserArtifacts,reactivationSaarEligibility,reconcileEvidence,reconciliationIncludesEvidence,recordComplianceNotificationHistory,recordIndividualComplianceNotificationHistory,removePreflightArchivedArtifacts,requiresSaarFormClassification,saarAccountMetadata,saarAccountMetadataChanged,sameYearSupportingEvidenceEligible,shouldDisableUserFromSaarState,type ReconciliationIssue} from './workflow-utils.ts';
+import type {Artifact,ChangeRecord,RecognitionAlias,SystemRecord,UserRecord} from './domain/tracker-models.ts';
+import {decodeTrackerManifest,stripDemoData} from './application/manifest-service.ts';
 
-import {calendarDateIn,calendarDateLabel,complianceTimeZoneFor,isValidTimeZone,registerSystemTimeZones} from './compliance-time-zone';
-import {approvedNewUserRecord} from './sync-review-utils';
-import {SystemTimeZoneGate} from './components/TimeZonePrompt';
-import {OrganizationContactsModal} from './components/OrganizationsModal';import {OrganizationStatusModal} from './components/OrganizationStatusModal';
-import {systemEditAuditEntries,systemEditIsUnchanged} from './application/system-edit'; import {addedCustomTypes,signatureRequiredKindsUnder,customCodeInsideBuiltInName,customTypeConflict,decodeRequirementPolicy,defaultRequirementPolicy,evidenceKindsUnder,kindLabelUnder,otherSystemCustomTypes,sameRequirementPolicy} from './domain/requirement-policy';
-import {dashboardStats,issueItemsLabel} from './application/dashboard-stats';
-import {StorageHealthCard} from './components/StorageHealthCard';import {ComplianceBadge} from './components/ComplianceBadge';import {ShareWithOrganizationsModal} from './components/ShareWithOrganizationsModal';import {complianceFilterAll,complianceLabels,matchesComplianceFilter} from './application/user-compliance';
-import {SaveGenerations,staleSyncReviewMessage,staleSyncReviewTitle,syncReviewIsCurrent} from './application/sync-review-guard';
-import {SystemCommitPayloadCache} from './application/system-commit-service';
-import {verificationSessionNotice} from './application/storage-verification';
-import {validateOperatorFullName} from './operator-identity';
-import type {ArchiveCandidate,AuditView,BrowserFileRef,BrowserScanCacheState,CachedMapping,CollisionCandidate,CollisionResolution,CollisionStage,DirectoryWithEntries,DisabledStatusUpdate,EvidenceHandle,IdentityConflict,PendingSync,PortableFileRef,PortableRoot,ReactivationCandidate,ReworkCandidate,ScanRejection,ScannedEvidence,StorageHealth,StorageRoot,SyncCandidate,SyncNewUser} from './tracker-workflow-types';
+import {calendarDateIn,calendarDateLabel,complianceTimeZoneFor,isValidTimeZone,registerSystemTimeZones} from './compliance-time-zone.ts';
+import {approvedNewUserRecord} from './sync-review-utils.ts';
+import {SystemTimeZoneGate} from './components/TimeZonePrompt.tsx';
+import {OrganizationContactsModal} from './components/OrganizationsModal.tsx';import {OrganizationStatusModal} from './components/OrganizationStatusModal.tsx';
+import {systemEditAuditEntries,systemEditIsUnchanged} from './application/system-edit.ts'; import {addedCustomTypes,signatureRequiredKindsUnder,customCodeInsideBuiltInName,customTypeConflict,decodeRequirementPolicy,defaultRequirementPolicy,evidenceKindsUnder,kindLabelUnder,otherSystemCustomTypes,sameRequirementPolicy} from './domain/requirement-policy.ts';
+import {dashboardStats,issueItemsLabel} from './application/dashboard-stats.ts';
+import {StorageHealthCard} from './components/StorageHealthCard.tsx';import {ComplianceBadge} from './components/ComplianceBadge.tsx';import {ShareWithOrganizationsModal} from './components/ShareWithOrganizationsModal.tsx';import {complianceFilterAll,complianceLabels,matchesComplianceFilter} from './application/user-compliance.ts';
+import {SaveGenerations,staleSyncReviewMessage,staleSyncReviewTitle,syncReviewIsCurrent} from './application/sync-review-guard.ts';
+import {SystemCommitPayloadCache} from './application/system-commit-service.ts';
+import {verificationSessionNotice} from './application/storage-verification.ts';
+import {validateOperatorFullName} from './operator-identity.ts';
+import type {ArchiveCandidate,AuditView,BrowserFileRef,BrowserScanCacheState,CachedMapping,CollisionCandidate,CollisionResolution,CollisionStage,DirectoryWithEntries,DisabledStatusUpdate,EvidenceHandle,IdentityConflict,PendingSync,PortableFileRef,PortableRoot,ReactivationCandidate,ReworkCandidate,ScanRejection,ScannedEvidence,StorageHealth,StorageRoot,SyncCandidate,SyncNewUser} from './tracker-workflow-types.ts';
 
-import {formatDeleteUserCompletionAudit} from './application/user-deletion-service';
-import {readOnlyRecoveryFor,type ReadOnlyRecovery} from './application/read-only-recovery';
-import {isOfflineSnapshotSystem,offlineSnapshotRecords} from './application/offline-snapshot';
-import {userInformationEditNotice} from './application/user-information-edit';
-import {possibleDuplicateUserIssues,possibleExistingUserMatches,userInformationEditConflicts} from './application/user-match-service';
+import {formatDeleteUserCompletionAudit} from './application/user-deletion-service.ts';
+import {readOnlyRecoveryFor,type ReadOnlyRecovery} from './application/read-only-recovery.ts';
+import {isOfflineSnapshotSystem,offlineSnapshotRecords} from './application/offline-snapshot.ts';
+import {userInformationEditNotice} from './application/user-information-edit.ts';
+import {possibleDuplicateUserIssues,possibleExistingUserMatches,userInformationEditConflicts} from './application/user-match-service.ts';
 
-import {renamerProposalState} from './application/renamer-review-service';
+import {renamerProposalState} from './application/renamer-review-service.ts';
 
-import {applyConfirmedUserMatches,editedUserEvidenceReconciliation,retryableSyncCandidates,successfulMatchedProfileCount} from './application/sync-user-match-application';
+import {applyConfirmedUserMatches,editedUserEvidenceReconciliation,retryableSyncCandidates,successfulMatchedProfileCount} from './application/sync-user-match-application.ts';
 
-import {filenameExtractionProvenance,mergeExtractionProvenance,operatorProvenance,saarExtractionProvenance} from './application/extraction-provenance';
-import {advanceSyncJob,createSyncJob,syncStageForProgress,type SyncJobCheckpoint} from './application/sync-job-state';
-import {clearLastResult,lastResultsNotice,readLastResults,recordsFingerprint,restoredSyncReview,saveLastResult,savedReconciliation,savedSyncReview,type LastResultKind} from './application/last-results';
-import {LastResultsPanel,type LastResultsState} from './components/LastResultsPanel';
+import {filenameExtractionProvenance,mergeExtractionProvenance,operatorProvenance,saarExtractionProvenance} from './application/extraction-provenance.ts';
+import {advanceSyncJob,createSyncJob,syncStageForProgress,type SyncJobCheckpoint} from './application/sync-job-state.ts';
+import {clearLastResult,lastResultsNotice,readLastResults,recordsFingerprint,restoredSyncReview,saveLastResult,savedReconciliation,savedSyncReview,type LastResultKind} from './application/last-results.ts';
+import {LastResultsPanel,type LastResultsState} from './components/LastResultsPanel.tsx';
 
-import {individualEmailCc} from './domain/organization-contacts';
-import {withoutReworkMarker} from './rework-marker';
-import {createEvidenceRechecker} from './application/evidence-recheck';
-import {isRecordedEvidence,recordedEvidenceKeys,signatureRequiredFor} from './evidence-signature';
-import {keepScanAfterRenames,renamedEvidenceNeedsRescan} from './application/renamed-evidence';
+import {individualEmailCc} from './domain/organization-contacts.ts';
+import {withoutReworkMarker} from './rework-marker.ts';
+import {createEvidenceRechecker} from './application/evidence-recheck.ts';
+import {isRecordedEvidence,recordedEvidenceKeys,signatureRequiredFor} from './evidence-signature.ts';
+import {keepScanAfterRenames,renamedEvidenceNeedsRescan} from './application/renamed-evidence.ts';
 
-import {newPendingEvidenceMove,updatePendingEvidenceQueue,withPendingMoves,type PendingEvidenceMove} from './domain/pending-evidence-moves';
-import {runPendingEvidenceMoves} from './application/pending-evidence-commit';
+import {newPendingEvidenceMove,updatePendingEvidenceQueue,withPendingMoves,type PendingEvidenceMove} from './domain/pending-evidence-moves.ts';
+import {runPendingEvidenceMoves} from './application/pending-evidence-commit.ts';
 
-import {decodeJsonResponse} from './infrastructure/runtime-decoders';
+import {decodeJsonResponse} from './infrastructure/runtime-decoders.ts';
 
-import {downgradeLauncherSession,launcherHeaders,launcherPost,openLauncherSession,startLauncherProtectedOperation,upgradeLauncherSession} from './infrastructure/launcher-session-client';
-import {isLegacyWorkspaceRecoveryRequired,readLegacyWorkspaceRecovery} from './infrastructure/legacy-workspace-recovery';
-import {decodeCachedMappingResponse,decodeOperationReceipt,decodeOperatorDirectoryResponse,decodePublishResponse,decodeSelectedFolderResponse,decodeWorkspacePublicationProgress,decodeWorkspaceStatusResponse,type LastLogonRecord,type LegacyWorkspaceRecoveryResult,type LegacyWorkspaceRecoveryStatus,type OperatorDirectoryEntry,type PublishResponse,type StorageVerificationResponse as StorageVerificationResult} from './infrastructure/portable-contracts';
-import {acquireLease,activePortableStorageRequests,appendAudit,appendAudits,backgroundSaveDebounceMs,browserOperationalDirectory,browserSupportDirectory,currentActor,isPortableRoot,leaseHolderMessage,leaseRenewMs,manifestChecksumFilename,manifestFilename,portableNetworkWriteTimeoutMs,portableRequest,renewOrReacquireLease,reportOperationalError,requireActiveLease,rootFor,shutdownPublicationTimeoutMs,systemRoots,trackerWindow,verifyBrowserAudit,waitForPortableStorageIdle} from './storage-session';
-import {commitSyncRuns,flushPendingErrorReports,listRestoreCandidates,organizationArtifactDirectory,organizationIncomingDirectory,persistSyncJob,portableFile,readBrowserSyncIndex,readLastLogon,readManifest,readManifestAfterStorageSettles,readManifestReadOnly,readSyncJob,readVerifiedBackup,releaseLease,renamerCandidateLimit,renamerReadConcurrency,saarReadConcurrency,safeFilePart,scanPathKey,shutdownLeaseReleaseTimeoutMs,trackedBackupWrite,verifyMappedStorageHealth,warnAuditFailure,withStorageMutationTimeout,writeBrowserSyncIndex,writeTextFile,writeVersionedBackup} from './system-storage';
-import {type ReworkRetentionResult,applyEvidenceRename,archiveArtifactsBatch,archiveEvidenceBatch,compressEvidenceBatch,reworkEvidenceBatch,archiveAllUserEvidence,archiveEvidence,archiveFlattenedSaars,artifactEvidenceReference,browserOrganizationScope,browserRootControlFilename,hashEvidenceContainer,hashEvidencePdf,insideActiveOrganizationFolder,insideOrganizationIncoming,insideOrganizationRework,insidePermanentSaarArchive,managedEvidenceDirectory,normalizeEvidenceDate,normalizeEvidenceDateBatch,organizationFolderNames,organizeEvidenceBatch,permanentSaarArchiveDirectory,processReworkRetention,readSaar,refreshEvidenceLocations,relabelUserArtifacts,resolveEvidenceCollision,restoreActiveArchivedEvidence,restoreDisabledSaarForReactivation,saarAccountDate,storeComplianceReport,withStorageBatchTimeout} from './evidence-storage';
-import {outlookRequest,showOperationalError,uid,validEmail} from './page-helpers';
-import {analyzeRenamerPdf} from './renamer-analysis';
-import {type ReportPreset,organizationServices} from './report-presets';
-const SyncReview=lazy(()=>import('./components/SyncReview').then(module=>({default:module.SyncReview}))),DocumentRenamerModal=lazy(()=>import('./components/DocumentRenamerModal').then(module=>({default:module.DocumentRenamerModal}))),SystemsModal=lazy(()=>import('./components/SystemsModal').then(module=>({default:module.SystemsModal}))),EvidenceUnarchiveModal=lazy(()=>import('./components/EvidenceUnarchiveModal').then(module=>({default:module.EvidenceUnarchiveModal}))),AddUser=lazy(()=>import('./components/AddUser').then(module=>({default:module.AddUser}))),UserModal=lazy(()=>import('./components/UserModal').then(module=>({default:module.UserModal}))),MessageAutomation=lazy(()=>import('./components/MessageAutomation').then(module=>({default:module.MessageAutomation}))),ComplianceReportModal=lazy(()=>import('./components/ComplianceReportModal').then(module=>({default:module.ComplianceReportModal})));
+import {downgradeLauncherSession,launcherHeaders,launcherPost,openLauncherSession,startLauncherProtectedOperation,upgradeLauncherSession} from './infrastructure/launcher-session-client.ts';
+import {isLegacyWorkspaceRecoveryRequired,readLegacyWorkspaceRecovery} from './infrastructure/legacy-workspace-recovery.ts';
+import {decodeCachedMappingResponse,decodeOperationReceipt,decodeOperatorDirectoryResponse,decodePublishResponse,decodeSelectedFolderResponse,decodeWorkspacePublicationProgress,decodeWorkspaceStatusResponse,type LastLogonRecord,type LegacyWorkspaceRecoveryResult,type LegacyWorkspaceRecoveryStatus,type OperatorDirectoryEntry,type PublishResponse,type StorageVerificationResponse as StorageVerificationResult} from './infrastructure/portable-contracts.ts';
+import {acquireLease,activePortableStorageRequests,appendAudit,appendAudits,backgroundSaveDebounceMs,browserOperationalDirectory,browserSupportDirectory,currentActor,isPortableRoot,leaseHolderMessage,leaseRenewMs,manifestChecksumFilename,manifestFilename,portableNetworkWriteTimeoutMs,portableRequest,renewOrReacquireLease,reportOperationalError,requireActiveLease,rootFor,shutdownPublicationTimeoutMs,systemRoots,trackerWindow,verifyBrowserAudit,waitForPortableStorageIdle} from './storage-session.ts';
+import {commitSyncRuns,flushPendingErrorReports,listRestoreCandidates,organizationArtifactDirectory,organizationIncomingDirectory,persistSyncJob,portableFile,readBrowserSyncIndex,readLastLogon,readManifest,readManifestAfterStorageSettles,readManifestReadOnly,readSyncJob,readVerifiedBackup,releaseLease,renamerCandidateLimit,renamerReadConcurrency,saarReadConcurrency,safeFilePart,scanPathKey,shutdownLeaseReleaseTimeoutMs,trackedBackupWrite,verifyMappedStorageHealth,warnAuditFailure,withStorageMutationTimeout,writeBrowserSyncIndex,writeTextFile,writeVersionedBackup} from './system-storage.ts';
+import {type ReworkRetentionResult,applyEvidenceRename,archiveArtifactsBatch,archiveEvidenceBatch,compressEvidenceBatch,reworkEvidenceBatch,archiveAllUserEvidence,archiveEvidence,archiveFlattenedSaars,artifactEvidenceReference,browserOrganizationScope,browserRootControlFilename,hashEvidenceContainer,hashEvidencePdf,insideActiveOrganizationFolder,insideOrganizationIncoming,insideOrganizationRework,insidePermanentSaarArchive,managedEvidenceDirectory,normalizeEvidenceDate,normalizeEvidenceDateBatch,organizationFolderNames,organizeEvidenceBatch,permanentSaarArchiveDirectory,processReworkRetention,readSaar,refreshEvidenceLocations,relabelUserArtifacts,resolveEvidenceCollision,restoreActiveArchivedEvidence,restoreDisabledSaarForReactivation,saarAccountDate,storeComplianceReport,withStorageBatchTimeout} from './evidence-storage.ts';
+import {outlookRequest,showOperationalError,uid,validEmail} from './page-helpers.ts';
+import {analyzeRenamerPdf} from './renamer-analysis.ts';
+import {type ReportPreset,organizationServices} from './report-presets.ts';
+const SyncReview=lazy(()=>import('./components/SyncReview.tsx').then(module=>({default:module.SyncReview}))),DocumentRenamerModal=lazy(()=>import('./components/DocumentRenamerModal.tsx').then(module=>({default:module.DocumentRenamerModal}))),SystemsModal=lazy(()=>import('./components/SystemsModal.tsx').then(module=>({default:module.SystemsModal}))),EvidenceUnarchiveModal=lazy(()=>import('./components/EvidenceUnarchiveModal.tsx').then(module=>({default:module.EvidenceUnarchiveModal}))),AddUser=lazy(()=>import('./components/AddUser.tsx').then(module=>({default:module.AddUser}))),UserModal=lazy(()=>import('./components/UserModal.tsx').then(module=>({default:module.UserModal}))),MessageAutomation=lazy(()=>import('./components/MessageAutomation.tsx').then(module=>({default:module.MessageAutomation}))),ComplianceReportModal=lazy(()=>import('./components/ComplianceReportModal.tsx').then(module=>({default:module.ComplianceReportModal})));
 /** Loads the pop-up windows in the background once the page is idle, so the first open is instant without slowing startup. */
-function preloadPopupWindows(){void import('./components/SyncReview');void import('./components/DocumentRenamerModal');void import('./components/SystemsModal');void import('./components/EvidenceUnarchiveModal');void import('./components/AddUser');void import('./components/UserModal');void import('./components/MessageAutomation');void import('./components/ComplianceReportModal');}
-const ColorSchemeModal=lazy(()=>import('./components/ColorSchemeModal').then(module=>({default:module.ColorSchemeModal})));
-const RestoreModal=lazy(()=>import('./components/RecoveryPanel').then(module=>({default:module.RestoreModal}))),AuditLogModal=lazy(()=>import('./components/OperationalPanels').then(module=>({default:module.AuditLogModal}))),OperatorDirectoryModal=lazy(()=>import('./components/OperationalPanels').then(module=>({default:module.OperatorDirectoryModal}))),ReconciliationModal=lazy(()=>import('./components/OperationalPanels').then(module=>({default:module.ReconciliationModal}))),RecoveryCenterLayer=lazy(()=>import('./components/OperationalPanels').then(module=>({default:module.RecoveryCenterLayer})));
+function preloadPopupWindows(){void import('./components/SyncReview.tsx');void import('./components/DocumentRenamerModal.tsx');void import('./components/SystemsModal.tsx');void import('./components/EvidenceUnarchiveModal.tsx');void import('./components/AddUser.tsx');void import('./components/UserModal.tsx');void import('./components/MessageAutomation.tsx');void import('./components/ComplianceReportModal.tsx');}
+const ColorSchemeModal=lazy(()=>import('./components/ColorSchemeModal.tsx').then(module=>({default:module.ColorSchemeModal})));
+const RestoreModal=lazy(()=>import('./components/RecoveryPanel.tsx').then(module=>({default:module.RestoreModal}))),AuditLogModal=lazy(()=>import('./components/OperationalPanels.tsx').then(module=>({default:module.AuditLogModal}))),OperatorDirectoryModal=lazy(()=>import('./components/OperationalPanels.tsx').then(module=>({default:module.OperatorDirectoryModal}))),ReconciliationModal=lazy(()=>import('./components/OperationalPanels.tsx').then(module=>({default:module.ReconciliationModal}))),RecoveryCenterLayer=lazy(()=>import('./components/OperationalPanels.tsx').then(module=>({default:module.RecoveryCenterLayer})));
 const directoryColumns=[['SAAR','SAAR'],['DoD Cyber','DoD Cyber Cert'],['User Agreement','User Agreement'],['8140 Memo','8140 Cert Memo'],['PRIV Training','Privileged User Training Cert'],['DTA Training','DTA Training']] as const;
 const directoryPreferencesKey='audit-directory-preferences-v1';
 const starterSystems:SystemRecord[]=[];
@@ -681,7 +681,7 @@ function duplicateArchiveCandidates(usersToCheck:UserRecord[],evidence:ScannedEv
  async function deleteUserRecord(user:UserRecord,justification:string){const root=rootFor(user.systemId);if(!root)throw new Error('The information system folder is not mapped.');const move=newPendingEvidenceMove('archive-deleted-user',user,currentActor(),{user:{id:user.id,last:user.last,first:user.first,organization:user.organization,disabled:user.disabled,artifacts:user.artifacts.map(({kind,filename,path,sha256})=>({kind,filename,...(path?{path}:{}),...(sha256?{sha256}:{})}))}}),nextUsers=users.filter(item=>item.id!==user.id),nextSystems=systems.map(item=>item.id===user.systemId?withPendingMoves(item,updatePendingEvidenceQueue(item.pendingEvidenceMoves,[move])):item);await writeSystemManifest(root,user.systemId,nextSystems,nextUsers);setSystems(nextSystems);setUsers(nextUsers);setActiveUser(null);pendingSyncBySystem.current.delete(user.systemId);if(pendingSync?.systemId===user.systemId)setPendingSync(null);setModal(null);warnAuditFailure(await appendAudit(formatDeleteUserCompletionAudit({last:user.last,first:user.first,justification,moved:[],missingErrors:[],queued:user.artifacts.length}),user.systemId))}
  async function openEvidenceLocation(user:UserRecord,artifact:Artifact){const root=rootFor(user.systemId);if(!root){notify('Map this information system folder before opening the evidence location.','warning');return}if(!isPortableRoot(root)){notify('Open the packaged Windows application to locate evidence in File Explorer. Browser-only access cannot open Windows folders.','warning','File Explorer Unavailable');return}const open=async(path:string)=>portableRequest(root,`file-location?path=${encodeURIComponent(path)}`,{method:'POST'});try{let path=artifact.path||`Organizations/${safeFilePart(user.organization)}/${safeFilePart(user.last)}_${safeFilePart(user.first)}/${artifact.filename}`;try{await open(path);return}catch{const locations=await refreshEvidenceLocations(root),match=locations.evidence.find(item=>item.filename.toUpperCase()===artifact.filename.toUpperCase()&&filenameIdentityMatches(item.filename,user));if(!match)throw new Error('The referenced evidence file was not found in the active evidence folders. Run Reconciliation for details.');path=match.path;await open(path)}}catch(error){await showOperationalError(`Evidence location could not be opened for ${artifact.filename}.`,error,user.systemId,{fallback:'The evidence file could not be located in Windows File Explorer.'})}}
  async function openReconciliation(){const root=rootFor(effectiveSelected);if(!root){notify('Map the selected information system folder before running reconciliation. Details: reconciliation requires access to the evidence folder. Audit: no mapped system audit log is available.','warning','Reconciliation Unavailable');return}setReconciliationIssues([]);setReconciliationError('');setReconciliationReportStatus('');setReconciliationSavedAt('');setReconciliationLoading(true);setModal('reconciliation');startProcessing('Reconciliation','Locating Recorded Evidence',undefined,'files');try{const result=await refreshEvidenceLocations(root,(processed,total)=>updateProcessing('Locating Recorded Evidence',processed,total,undefined,'files')),systemRecords=users.filter(user=>user.systemId===effectiveSelected),recordedEvidence=result.evidence.filter(item=>reconciliationIncludesEvidence(systemRecords,item)),recordedRejected=result.rejected.filter(item=>reconciliationIncludesEvidence(systemRecords,item)),hashedNames=new Set(systemRecords.flatMap(user=>user.artifacts.filter(artifact=>!!artifact.sha256).map(artifact=>artifact.filename.toUpperCase()))),hashTargets=recordedEvidence.filter(item=>hashedNames.has(item.filename.toUpperCase())),hashResults=await mapWithConcurrency(hashTargets,4,async item=>{try{return{item,sha256:await hashEvidenceContainer(item.ref,item.filename)}}catch(error){return{item,error:errorDetail(error,'The recorded evidence could not be hashed within the safety limit.')}}},{onCompleted:(completed,total,index)=>updateProcessing('Hashing Recorded Evidence',completed,total,hashTargets[index].filename,'files')}),hashes=new Map(hashResults.filter(result=>'sha256'in result).map(result=>[scanPathKey(result.item.path),result.sha256!])),hashFailures:ScanRejection[]=hashResults.filter(result=>'error'in result).map(result=>({filename:result.item.filename,path:result.item.path,ref:result.item.ref,reason:result.error??'The recorded evidence could not be hashed within the safety limit.'})),evidenceWithHashes=recordedEvidence.map(item=>{const base={filename:item.filename,path:item.path,folderOrganization:organizationFromFolderPath(item.path,root.name)},sha256=hashes.get(scanPathKey(item.path));return sha256?{...base,sha256}:base}),issues=[...reconcileEvidence(systemRecords,evidenceWithHashes,[...recordedRejected,...hashFailures]),...possibleDuplicateUserIssues(systemRecords)],ignoredCount=result.evidence.length-recordedEvidence.length+result.rejected.length-recordedRejected.length;setReconciliationIssues(issues);const request=outlookRequest(effectiveSelected);if(request){const saved=savedReconciliation(effectiveSelected,issues,result.scanned,currentActor());void saveLastResult(request,saved).then(()=>setLastResults(current=>current&&{...current,reconciliation:saved})).catch(()=>undefined)}finishProcessing(hashFailures.length?'Reconciliation Complete With Read Errors':'Reconciliation Complete',result.scanned,result.scanned,`${issues.length} review item${issues.length===1?'':'s'} found; ${ignoredCount} excluded item${ignoredCount===1?' was':'s were'} ignored; ${hashFailures.length} read error${hashFailures.length===1?' was':'s were'} listed.`,'files')}catch(error){const reported=await reportOperationalError('Reconciliation failed.',error,effectiveSelected,{fallback:'Reconciliation could not be completed.'});setReconciliationError(reported.message);failProcessing('Reconciliation Failed',reported.message)}finally{setReconciliationLoading(false)}}
- async function generateReconciliationReport(){const selectedSystem=system,root=rootFor(effectiveSelected);if(!selectedSystem||!root||reconciliationLoading||reconciliationError)return;setReconciliationReportGenerating(true);setReconciliationReportStatus('');startProcessing('Reconciliation Report','Generating PDF',0,3,'steps');try{const generatedAtUtc=new Date().toISOString(),reportId=`REC-${generatedAtUtc.replace(/[-:.TZ]/g,'').slice(0,14)}-${crypto.randomUUID().slice(0,8).toUpperCase()}`,filename=`Reconciliation-Report_${safeFilePart(selectedSystem.name,60)}_${reportId}.pdf`,{createReconciliationReportPdf}=await import('./reconciliation-report'),bytes=await createReconciliationReportPdf({reportId,generatedAtUtc,operator:currentActor(),applicationVersion,ruleSetVersion:complianceRuleSetVersion,informationSystem:selectedSystem.name,mappedFolder:root.name,issues:reconciliationIssues});updateProcessing('Storing Verified Report',1,3,filename,'steps');const stored=await storeComplianceReport(root,filename,bytes);if(!(await appendAudit(`GENERATE RECONCILIATION REPORT: report ${reportId}; file ${stored.filename}; SHA-256 ${stored.sha256}; ${reconciliationIssues.length} findings`,selectedSystem.id)))throw new Error('The report was stored, but its audit entry could not be written.');updateProcessing('Downloading Report',2,3,filename,'steps');const copy=new Uint8Array(bytes.byteLength);copy.set(bytes);const link=document.createElement('a'),url=URL.createObjectURL(new Blob([copy],{type:'application/pdf'}));link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);setReconciliationReportStatus(`${filename} saved and downloaded. SHA-256: ${stored.sha256}`);finishProcessing('Reconciliation Report Complete',3,3,filename,'steps')}catch(error){const reported=await showOperationalError('Reconciliation report generation failed.',error,effectiveSelected,{fallback:'The reconciliation report could not be generated, stored, or downloaded.'});setReconciliationReportStatus(reported.message);failProcessing('Reconciliation Report Failed',reported.message)}finally{setReconciliationReportGenerating(false)}}
+ async function generateReconciliationReport(){const selectedSystem=system,root=rootFor(effectiveSelected);if(!selectedSystem||!root||reconciliationLoading||reconciliationError)return;setReconciliationReportGenerating(true);setReconciliationReportStatus('');startProcessing('Reconciliation Report','Generating PDF',0,3,'steps');try{const generatedAtUtc=new Date().toISOString(),reportId=`REC-${generatedAtUtc.replace(/[-:.TZ]/g,'').slice(0,14)}-${crypto.randomUUID().slice(0,8).toUpperCase()}`,filename=`Reconciliation-Report_${safeFilePart(selectedSystem.name,60)}_${reportId}.pdf`,{createReconciliationReportPdf}=await import('./reconciliation-report.ts'),bytes=await createReconciliationReportPdf({reportId,generatedAtUtc,operator:currentActor(),applicationVersion,ruleSetVersion:complianceRuleSetVersion,informationSystem:selectedSystem.name,mappedFolder:root.name,issues:reconciliationIssues});updateProcessing('Storing Verified Report',1,3,filename,'steps');const stored=await storeComplianceReport(root,filename,bytes);if(!(await appendAudit(`GENERATE RECONCILIATION REPORT: report ${reportId}; file ${stored.filename}; SHA-256 ${stored.sha256}; ${reconciliationIssues.length} findings`,selectedSystem.id)))throw new Error('The report was stored, but its audit entry could not be written.');updateProcessing('Downloading Report',2,3,filename,'steps');const copy=new Uint8Array(bytes.byteLength);copy.set(bytes);const link=document.createElement('a'),url=URL.createObjectURL(new Blob([copy],{type:'application/pdf'}));link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);setReconciliationReportStatus(`${filename} saved and downloaded. SHA-256: ${stored.sha256}`);finishProcessing('Reconciliation Report Complete',3,3,filename,'steps')}catch(error){const reported=await showOperationalError('Reconciliation report generation failed.',error,effectiveSelected,{fallback:'The reconciliation report could not be generated, stored, or downloaded.'});setReconciliationReportStatus(reported.message);failProcessing('Reconciliation Report Failed',reported.message)}finally{setReconciliationReportGenerating(false)}}
  async function openLocalWorkspace(){const root=rootFor(effectiveSelected);if(!root||!isPortableRoot(root))return;try{await portableRequest(root,'workspace-open',{method:'POST'})}catch(error){await showOperationalError('Local workspace could not be opened.',error,effectiveSelected,{fallback:'The local staging workspace could not be opened in File Explorer.'})}}
  async function commitSession(){
   const systemId=effectiveSelected,root=rootFor(systemId);if(!root||sessionState!=='active'||accessMode!=='full')return;

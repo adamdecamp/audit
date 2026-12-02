@@ -1,27 +1,27 @@
 'use client';
 
 import {useRef,useState} from 'react';
-import {existingOrganizationName} from '../organization-name';
-import {EvidenceFilePicker} from './EvidenceFilePicker';
-import {notify} from './NotificationCenter';
-import {InputError} from '../input-error';
-import {derivedAffiliatedOrganizations,parseAffiliatedOrganizations,withSaarDesignationAffiliation} from '../affiliated-organization-utils';
-import {oneLineText as oneLine} from '../error-utils';
-import {acceptsEvidenceExtension,evidenceFileLimit} from '../evidence-validation';
-import {disabledSaarFilename,validateNewUserSaarFilename} from '../filename-utils';
-import {manualSaarPrefill} from '../manual-saar-utils';
-import {needsElevatedRole,requiredKinds} from '../user-status-utils';
-import {kindLabelFor,roleLabelFor} from '../user-requirements';
-import {parsePrivilegedUsernames,privilegedTypesFromUsernames,validPrivilegedUsername} from '../privileged-type-utils';
-import {readSaarFile} from '../application/saar-reader';
-import {addUserBlockers,manualAddEvidenceGate} from '../user-update-utils';
-import {saarAccountMetadata} from '../workflow-utils';
-import type {Artifact,SystemRecord,UserRecord} from '../domain/tracker-models';
-import {mergeExtractionProvenance,operatorProvenance,saarExtractionProvenance} from '../application/extraction-provenance';
-import {appendAudit,currentActor,reportOperationalError,rootFor} from '../storage-session';
-import {warnAuditFailure} from '../system-storage';
-import {storeEvidenceArtifact,validateManualEvidenceSelection} from '../evidence-storage';
-import {showOperationalError,uid,validEmail} from '../page-helpers';
+import {existingOrganizationName} from '../organization-name.ts';
+import {EvidenceFilePicker} from './EvidenceFilePicker.tsx';
+import {notify} from './NotificationCenter.tsx';
+import {InputError} from '../input-error.ts';
+import {derivedAffiliatedOrganizations,parseAffiliatedOrganizations,withSaarDesignationAffiliation} from '../affiliated-organization-utils.ts';
+import {oneLineText as oneLine} from '../error-utils.ts';
+import {acceptsEvidenceExtension,evidenceFileLimit} from '../evidence-validation.ts';
+import {disabledSaarFilename,validateNewUserSaarFilename} from '../filename-utils.ts';
+import {manualSaarPrefill} from '../manual-saar-utils.ts';
+import {needsElevatedRole,requiredKinds} from '../user-status-utils.ts';
+import {kindLabelFor,roleLabelFor} from '../user-requirements.ts';
+import {parsePrivilegedUsernames,privilegedTypesFromUsernames,validPrivilegedUsername} from '../privileged-type-utils.ts';
+import {readSaarFile} from '../application/saar-reader.ts';
+import {addUserBlockers,manualAddEvidenceGate} from '../user-update-utils.ts';
+import {saarAccountMetadata} from '../workflow-utils.ts';
+import type {Artifact,SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import {mergeExtractionProvenance,operatorProvenance,saarExtractionProvenance} from '../application/extraction-provenance.ts';
+import {appendAudit,currentActor,reportOperationalError,rootFor} from '../storage-session.ts';
+import {warnAuditFailure} from '../system-storage.ts';
+import {storeEvidenceArtifact,validateManualEvidenceSelection} from '../evidence-storage.ts';
+import {showOperationalError,uid,validEmail} from '../page-helpers.ts';
 
 export function AddUser({system,organizations=[],existingEmails=[],onAdd}:{system:SystemRecord;organizations?:string[];existingEmails?:readonly string[];onAdd:(u:UserRecord)=>void}){
  const[u,setU]=useState<UserRecord>({id:uid(),systemId:system.id,organization:'',affiliatedOrganizations:[],last:'',first:'',middle:'',email:'',disabled:false,roles:['General'],privilegedUsernames:[],privilegedTypes:[],artifacts:[]}),[affiliatedOrganizationText,setAffiliatedOrganizationText]=useState(''),[privilegedAccountText,setPrivilegedAccountText]=useState(''),[uploads,setUploads]=useState<Record<string,File>>({}),[uploadTargets,setUploadTargets]=useState<Record<string,string>>({}),[saving,setSaving]=useState(false),[saarPrefill,setSaarPrefill]=useState<{state:'reading'|'ready'|'error';message:string}|null>(null),[missingEvidenceOverride,setMissingEvidenceOverride]=useState(false),[overrideJustification,setOverrideJustification]=useState(''),saarReadSequence=useRef(0),set=(k:keyof UserRecord,v:unknown)=>setU(current=>{const field=['last','first','middle'].includes(k)?'identity':k==='organization'?'organization':k==='email'?'officialEmail':undefined;return{...current,[k]:v,...(field?{extractionProvenance:operatorProvenance(current.extractionProvenance,{[field]:`${String(k)} entered or edited by the operator.`})}:{})}}),required=requiredKinds(u),needsPrivilegedAccount=u.roles.includes('Privileged'),evidenceGate=manualAddEvidenceGate({requiredKinds:required,selectedKinds:Object.keys(uploads),overrideSelected:missingEvidenceOverride,overrideComment:overrideJustification}),missingSupportingKinds=evidenceGate.missingKinds.filter(kind=>kind!=='SAAR'),complete=!!u.last&&!!u.first&&!!u.organization&&validEmail(u.email)&&(!needsPrivilegedAccount||(u.privilegedUsernames.length>0&&u.privilegedUsernames.every(validPrivilegedUsername)))&&evidenceGate.allowed;

@@ -123,6 +123,6 @@ test('the worker ships as its own same-origin script, which the launcher securit
  assert.match(pdfText,/import PdfWorker from 'pdfjs-dist\/legacy\/build\/pdf\.worker\.min\.mjs\?worker';/,'the text-extraction worker must not be an inline blob: worker, which the launcher policy blocks');
  assert.doesNotMatch(pdfText,/\?worker&inline/);
  assert.match(saar,/readSaarFieldsOffThread\(bytes,signal\)/);
- assert.match(page,/const readSaarFormFields=async\(bytes:Uint8Array\)=>\(await import\('\.\/pdf-check-client'\)\)\.readSaarFieldsOffThread\(bytes\);/);
+ assert.match(page,/const readSaarFormFields=async\(bytes:Uint8Array\)=>\(await import\('\.\/pdf-check-client\.ts'\)\)\.readSaarFieldsOffThread\(bytes\);/);
  assert.match(recheck,/checkEvidenceOffThread\(loaded\.bytes,filename,withoutReworkMarker\(filename\),path,rootName,operationSignal,\{signatureRequiredFor,readSaarFields\}\)/);
 });

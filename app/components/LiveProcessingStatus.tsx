@@ -1,9 +1,9 @@
 'use client';
 
 import {useSyncExternalStore} from 'react';
-import type {ThrottledValue} from '../throttled-value';
-import {OperationHistory,type OperationHistoryEntry} from './OperationHistory';
-import {ProcessingPanel,type ProcessingStatus} from './ProcessingPanel';
+import type {ThrottledValue} from '../throttled-value.ts';
+import {OperationHistory,type OperationHistoryEntry} from './OperationHistory.tsx';
+import {ProcessingPanel,type ProcessingStatus} from './ProcessingPanel.tsx';
 
 /**
  * The progress panel and Recent Activity, fed by their own fast-updating source so a running Sync

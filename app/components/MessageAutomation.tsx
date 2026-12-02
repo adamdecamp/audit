@@ -1,23 +1,23 @@
 'use client';
 
 import {useState} from 'react';
-import {notify} from './NotificationCenter';
-import {OutlookSendFromSetting} from './OutlookSendFromSetting';
-import {AllUsersEmail} from './AllUsersEmail';
-import {detailedErrorMessage,errorDetail} from '../error-utils';
-import {allEvidenceKinds} from '../filename-utils';
-import {calendarDateLabel} from '../compliance-time-zone';
-import {exceptionFor,isDueWithin30Days,requiredKinds,statusFor} from '../user-status-utils';
-import {evidenceKindsForSystems,kindLabelForSystems,requirementPolicyFor,sharedDueSoonDays} from '../user-requirements';
-import {availableNotificationKinds,notificationBody,notificationStateLabel,notificationWordingFor,outlookDraftSubject,notificationKindForState,notificationTemplateFor,qualificationMemoTemplatePattern,userAgreementTemplateFilename,type NotificationState} from '../notification-utils';
-import {notificationRecipientBatches} from '../workflow-utils';
-import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import type {StorageRoot} from '../tracker-workflow-types';
-import {decodeJsonResponse} from '../infrastructure/runtime-decoders';
-import {decodeOperationReceipt} from '../infrastructure/portable-contracts';
-import {acquireLease,appendAudit,isPortableRoot,leaseHolderMessage,portableRequest,reportOperationalError,rootFor,trackerWindow} from '../storage-session';
-import {releaseLease} from '../system-storage';
-import {outlookRequest,validEmail} from '../page-helpers';
+import {notify} from './NotificationCenter.tsx';
+import {OutlookSendFromSetting} from './OutlookSendFromSetting.tsx';
+import {AllUsersEmail} from './AllUsersEmail.tsx';
+import {detailedErrorMessage,errorDetail} from '../error-utils.ts';
+import {allEvidenceKinds} from '../filename-utils.ts';
+import {calendarDateLabel} from '../compliance-time-zone.ts';
+import {exceptionFor,isDueWithin30Days,requiredKinds,statusFor} from '../user-status-utils.ts';
+import {evidenceKindsForSystems,kindLabelForSystems,requirementPolicyFor,sharedDueSoonDays} from '../user-requirements.ts';
+import {availableNotificationKinds,notificationBody,notificationStateLabel,notificationWordingFor,outlookDraftSubject,notificationKindForState,notificationTemplateFor,qualificationMemoTemplatePattern,userAgreementTemplateFilename,type NotificationState} from '../notification-utils.ts';
+import {notificationRecipientBatches} from '../workflow-utils.ts';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import type {StorageRoot} from '../tracker-workflow-types.ts';
+import {decodeJsonResponse} from '../infrastructure/runtime-decoders.ts';
+import {decodeOperationReceipt} from '../infrastructure/portable-contracts.ts';
+import {acquireLease,appendAudit,isPortableRoot,leaseHolderMessage,portableRequest,reportOperationalError,rootFor,trackerWindow} from '../storage-session.ts';
+import {releaseLease} from '../system-storage.ts';
+import {outlookRequest,validEmail} from '../page-helpers.ts';
 
 export function MessageAutomation({systems,users,initialState,initialSystem,onRecordNotices}:{systems:SystemRecord[];users:UserRecord[];initialState:NotificationState;initialSystem:string;onRecordNotices:(userIds:string[],state:NotificationState,artifact:string,batchNumber:number,batchTotal:number)=>Promise<void>}){
  const[sys,setSys]=useState(initialSystem),[org,setOrg]=useState('all'),[state,setState]=useState<NotificationState>(initialState),[kind,setKind]=useState(()=>notificationKindForState(initialState,allEvidenceKinds()[0],allEvidenceKinds()));

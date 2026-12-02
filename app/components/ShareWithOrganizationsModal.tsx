@@ -1,11 +1,11 @@
 'use client';
 
 import {useState} from 'react';
-import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import {organizationContactEmails,organizationEmailPlan,whileOutlookDraftBusy} from '../application/organization-report-email';
-import {organizationCsv,organizationCsvEmail,organizationStatusEmail,organizationStatusFilename,organizationStatusPayload} from '../application/organization-share-email';
-import {createOrganizationStatusPackage} from '../organization-status-package';
-import type {OrganizationServices} from './organization-services';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import {organizationContactEmails,organizationEmailPlan,whileOutlookDraftBusy} from '../application/organization-report-email.ts';
+import {organizationCsv,organizationCsvEmail,organizationStatusEmail,organizationStatusFilename,organizationStatusPayload} from '../application/organization-share-email.ts';
+import {createOrganizationStatusPackage} from '../organization-status-package.ts';
+import type {OrganizationServices} from './organization-services.ts';
 
 /** Each organization's email goes to its Organization Contacts in these positions, as for the Compliance Snapshot. */
 const emailPositions=['ISSM','ISSO'];

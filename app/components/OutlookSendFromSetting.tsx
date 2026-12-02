@@ -1,9 +1,9 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {decodeJsonResponse} from '../infrastructure/runtime-decoders';
-import {decodeOutlookSendFrom} from '../infrastructure/outlook-intake-contract';
-import type {OutlookIntakeRequest} from './OutlookIntakePanel';
+import {decodeJsonResponse} from '../infrastructure/runtime-decoders.ts';
+import {decodeOutlookSendFrom} from '../infrastructure/outlook-intake-contract.ts';
+import type {OutlookIntakeRequest} from './OutlookIntakePanel.tsx';
 
 /** Shows and changes this computer's group mailbox for every Outlook draft A.U.D.I.T. prepares. */
 export function OutlookSendFromSetting({request}:{request?:OutlookIntakeRequest}){

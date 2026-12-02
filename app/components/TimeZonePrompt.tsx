@@ -1,11 +1,11 @@
 'use client';
 
 import {useMemo,useState} from 'react';
-import {AccessibleModal} from './AccessibleModal';
-import {fallbackTimeZone,isValidTimeZone,timeZoneLabel,timeZoneOptions} from '../compliance-time-zone';
-import {needsTimeZonePrompt} from '../application/system-edit';
-import {notify} from './NotificationCenter';
-import type {SystemRecord} from '../domain/tracker-models';
+import {AccessibleModal} from './AccessibleModal.tsx';
+import {fallbackTimeZone,isValidTimeZone,timeZoneLabel,timeZoneOptions} from '../compliance-time-zone.ts';
+import {needsTimeZonePrompt} from '../application/system-edit.ts';
+import {notify} from './NotificationCenter.tsx';
+import type {SystemRecord} from '../domain/tracker-models.ts';
 
 /** Shows the time-zone prompt to a ready Full Access editor until the system has a zone or the operator defers it. */
 export function SystemTimeZoneGate({system,editorReady,onSave}:{system:SystemRecord;editorReady:boolean;onSave:(timeZone:string)=>Promise<void>}){

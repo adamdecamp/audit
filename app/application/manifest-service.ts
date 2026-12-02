@@ -1,14 +1,14 @@
-import {migrateManifestPayload} from '../data-migrations';
-import {isValidTimeZone} from '../compliance-time-zone';
-import {decodeOrganizationContacts} from '../domain/organization-contacts';
-import {decodePendingEvidenceMoves} from '../domain/pending-evidence-moves';
-import {decodeComplianceLog} from '../domain/compliance-log';
-import {customTypeNameShape,decodeRequirementPolicy,defaultRequirementPolicy,evidenceKindsUnder} from '../domain/requirement-policy';
-import {canonicalArtifactKind} from '../filename-utils';
-import {validManifestArtifactPath} from '../manifest-validation';
-import {normalizePrivilegedTypes} from '../privileged-type-utils';
-import {normalizeAffiliatedOrganizations} from '../affiliated-organization-utils';
-import type {Artifact,ChangeRecord,ComplianceException,ExtractionSource,FieldProvenance,RecognitionAlias,SystemRecord,TrackerDatabase,UserExtractionProvenance,UserRecord} from '../domain/tracker-models';
+import {migrateManifestPayload} from '../data-migrations.ts';
+import {isValidTimeZone} from '../compliance-time-zone.ts';
+import {decodeOrganizationContacts} from '../domain/organization-contacts.ts';
+import {decodePendingEvidenceMoves} from '../domain/pending-evidence-moves.ts';
+import {decodeComplianceLog} from '../domain/compliance-log.ts';
+import {customTypeNameShape,decodeRequirementPolicy,defaultRequirementPolicy,evidenceKindsUnder} from '../domain/requirement-policy.ts';
+import {canonicalArtifactKind} from '../filename-utils.ts';
+import {validManifestArtifactPath} from '../manifest-validation.ts';
+import {normalizePrivilegedTypes} from '../privileged-type-utils.ts';
+import {normalizeAffiliatedOrganizations} from '../affiliated-organization-utils.ts';
+import type {Artifact,ChangeRecord,ComplianceException,ExtractionSource,FieldProvenance,RecognitionAlias,SystemRecord,TrackerDatabase,UserExtractionProvenance,UserRecord} from '../domain/tracker-models.ts';
 
 /**
  * An exception is kept for a type its system defines, and also for a custom type the system has since removed, so removing

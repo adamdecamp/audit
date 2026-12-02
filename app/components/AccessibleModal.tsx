@@ -1,7 +1,7 @@
 'use client';
 
 import {createContext,useCallback,useContext,useEffect,useId,useRef,type ReactNode} from 'react';
-import {forgetSavedEntries} from './unsaved-entries';
+import {forgetSavedEntries} from './unsaved-entries.ts';
 
 const modalStack:string[]=[];
 export const focusableSelector='button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

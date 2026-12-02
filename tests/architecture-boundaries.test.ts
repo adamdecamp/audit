@@ -34,7 +34,7 @@ test('domain, application, and infrastructure layers cannot depend on React pres
   for(const specifier of importsOf(path)){
    const target=resolvedLocalImport(path,specifier);
    if(!target)continue;
-   const presentation=target.includes('/app/components/')||/\/app\/page$/.test(target)||target.includes('/app/user-guide/');
+   const presentation=target.includes('/app/components/')||/\/app\/page(?:\.tsx)?$/.test(target)||target.includes('/app/user-guide/');
    const inwardViolation=layer==='domain'&&(target.includes('/app/application/')||target.includes('/app/infrastructure/'));
    const infrastructureToApplication=layer==='infrastructure'&&target.includes('/app/application/');
    if(presentation||inwardViolation||infrastructureToApplication)violations.push(`${relative(root,path)} -> ${specifier}`);
@@ -46,8 +46,17 @@ test('domain, application, and infrastructure layers cannot depend on React pres
 test('no reusable module imports the monolithic route component',()=>{
  const violations=sourceFiles(appRoot)
   .filter(path=>!path.endsWith(`${sep}page.tsx`))
-  .flatMap(path=>importsOf(path).filter(specifier=>/(?:^|\/)page$/.test(specifier)).map(specifier=>`${relative(root,path)} -> ${specifier}`));
+  .flatMap(path=>importsOf(path).filter(specifier=>/(?:^|\/)page(?:\.tsx)?$/.test(specifier)).map(specifier=>`${relative(root,path)} -> ${specifier}`));
  assert.deepEqual(violations,[]);
+});
+
+test('every relative import names its file extension, so Node tests can load each module',()=>{
+ const specifiers=/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"\n]+)\1/g;
+ const violations=[...sourceFiles(appRoot),...sourceFiles(join(root,'portable','src'))].flatMap(path=>
+  [...readFileSync(path,'utf8').matchAll(specifiers)].map(match=>match[2])
+   .filter(specifier=>!specifier.includes('?')&&!/\.(?:tsx?|css|json|svg|png)$/.test(specifier))
+   .map(specifier=>`${relative(root,path)} -> ${specifier}`));
+ assert.deepEqual(violations,[],'Add the .ts or .tsx extension to these imports.');
 });
 
 test('architectural size budgets prevent silent monolith growth',()=>{

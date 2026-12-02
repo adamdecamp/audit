@@ -1,5 +1,5 @@
-import type {OrganizationStatusPayload} from '../organization-status-package';
-import type {SystemRecord,UserRecord} from '../domain/tracker-models';
+import type {OrganizationStatusPayload} from '../organization-status-package.ts';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
 
 /** Systems opened from an organization snapshot file rather than a mapped folder. */
 export const isOfflineSnapshotSystem=(systemId?:string)=>!!systemId&&systemId.startsWith('offline-');

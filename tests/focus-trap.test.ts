@@ -49,7 +49,7 @@ test('nothing can cover the session lock, and the full-window PDF preview stays 
 test('the focus trap keeps Tab and focus on the newest screen and its notifications, and gives focus back on closing',()=>{
  const trap=readFileSync(new URL('useFocusTrap.ts',directory),'utf8'),modal=read('AccessibleModal.tsx');
  assert.match(modal,/export const focusableSelector=/,'both use the same definition of a focusable control');
- assert.match(trap,/import \{visibleControls\} from '\.\/AccessibleModal';/);
+ assert.match(trap,/import \{visibleControls\} from '\.\/AccessibleModal\.tsx';/);
  // An ordinary window gives Tab the same route: its own controls, then any notifications, then back.
  assert.match(modal,/export const visibleControls=\(root:HTMLElement\)=>Array\.from\(root\.querySelectorAll<HTMLElement>\(controlSelector\)\)\.filter\(item=>item\.offsetParent!==null\);/);
  assert.match(modal,/const area=document\.querySelector<HTMLElement>\('\.notification-center'\),active=document\.activeElement,inNotes=!!area&&area\.contains\(active\);if\(!dialog\.contains\(active\)&&!inNotes\)return;/);

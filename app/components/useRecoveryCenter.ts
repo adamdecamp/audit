@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import {decodeJsonResponse} from '../infrastructure/runtime-decoders.ts';
 import {booleanValue,numberValue,objectValue,optionalBoolean,optionalString,stringValue,type RuntimeDecoder} from '../infrastructure/runtime-decoders.ts';
-import {requestConfirmation} from './ConfirmationCenter';
+import {requestConfirmation} from './ConfirmationCenter.tsx';
 
 export type RecoveryRetry={key:string;operationId?:string;action:string;organization?:string;message:string;attempts:number;state:'pending'|'deferred'|'damaged';lastFailedAtUtc?:string};
 export type RecoveryStatus={recoveryRun:null|{runId?:string;action?:string;organization?:string;state?:string;stage?:string;updatedAtUtc?:string;message?:string;recoverable?:boolean};retryQueue:RecoveryRetry[];pendingRetries:number;automaticDeletion:false};
