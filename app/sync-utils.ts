@@ -1,6 +1,8 @@
 export const syncIndexVersion=1;
 export const syncIndexFilename='tracker-sync-index.json';
 export const syncIndexChecksumFilename=`${syncIndexFilename}.sha256`;
+/** The longest error text a saved index entry keeps; a longer one would make readSyncIndex reject the whole index. */
+export const syncIndexErrorLength=300;
 
 export type SyncIndexEntry={
  path:string;
@@ -46,14 +48,18 @@ export function readSyncIndex(value:unknown,expectedRuleSetVersion:string){
  for(const item of envelope.files){
   if(!item||typeof item!=='object')return;
   const entry=item as Partial<SyncIndexEntry>;
-  if(typeof entry.path!=='string'||!entry.path||entry.path.length>32767||entry.path.includes('\0')||typeof entry.name!=='string'||!entry.name||entry.name.length>500||typeof entry.size!=='number'||!Number.isSafeInteger(entry.size)||entry.size<0||typeof entry.lastModifiedUnixMs!=='number'||!Number.isSafeInteger(entry.lastModifiedUnixMs)||entry.lastModifiedUnixMs<0||typeof entry.accepted!=='boolean'||typeof entry.error!=='string'||entry.error.length>300||(entry.encryptedPdf!==undefined&&typeof entry.encryptedPdf!=='boolean'))return;
+  if(typeof entry.path!=='string'||!entry.path||entry.path.length>32767||entry.path.includes('\0')||typeof entry.name!=='string'||!entry.name||entry.name.length>500||typeof entry.size!=='number'||!Number.isSafeInteger(entry.size)||entry.size<0||typeof entry.lastModifiedUnixMs!=='number'||!Number.isSafeInteger(entry.lastModifiedUnixMs)||entry.lastModifiedUnixMs<0||typeof entry.accepted!=='boolean'||typeof entry.error!=='string'||entry.error.length>syncIndexErrorLength||(entry.encryptedPdf!==undefined&&typeof entry.encryptedPdf!=='boolean'))return;
   files.push(entry as SyncIndexEntry);
  }
  return{...envelope,files} as SyncIndexEnvelope;
 }
 
+/**
+ * The index Sync saves for its next run. Rejection messages are kept up to 500 characters while Sync runs, so the saved
+ * copy clips each to `syncIndexErrorLength`; the entries Sync is still using keep the whole message.
+ */
 export function createSyncIndex(ruleSetVersion:string,files:SyncIndexEntry[],generatedAtUtc=new Date().toISOString()):SyncIndexEnvelope{
- return{version:syncIndexVersion,ruleSetVersion,generatedAtUtc,files};
+ return{version:syncIndexVersion,ruleSetVersion,generatedAtUtc,files:files.map(file=>file.error.length>syncIndexErrorLength?{...file,error:file.error.slice(0,syncIndexErrorLength)}:file)};
 }
 
 export function throwIfSyncCancelled(signal?:AbortSignal){
