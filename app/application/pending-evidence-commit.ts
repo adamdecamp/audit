@@ -1,5 +1,6 @@
 import type {Artifact,ChangeRecord,SystemRecord,UserRecord} from '../domain/tracker-models.ts';
 import type {DeletedUserEvidence,PendingEvidenceMove,PendingEvidenceMoveWork} from '../domain/pending-evidence-moves.ts';
+import {disabledSaarFilename} from '../filename-utils.ts';
 
 /** Storage work the runner needs. page.tsx supplies the real launcher and browser operations. */
 export type PendingEvidenceOperations={
@@ -72,6 +73,8 @@ export async function runPendingEvidenceMoves(system:SystemRecord,allUsers:reado
     audit.push(`SESSION COMMIT FILE MOVES: ${move.userLabel}; archived ${moved.length} disabled-user file${moved.length===1?'':'s'}${moved.length?` (${moved.join(', ')})`:''}${missing.length?`; ${missing.length} missing: ${missing.join(' | ')}`:''}${failed.length?`; ${failed.length} kept for the next commit: ${failed.join(' | ')}`:''}`);
    }else if(move.work==='restore-saar'){
     if(!user||user.disabled){audit.push(`SESSION COMMIT FILE MOVES: SAAR restore for ${move.userLabel} skipped; the user is ${user?'disabled again':'no longer in this system'}`);continue}
+    // A SAAR still in an active folder (re-enabled before the archive ran, or a newer SAAR stored since) needs no restore.
+    if(user.artifacts.some(artifact=>artifact.kind==='SAAR'&&!disabledSaarFilename(artifact.filename)&&!(artifact.path&&ops.isArchived(artifact.path)))){audit.push(`SESSION COMMIT FILE MOVES: SAAR restore for ${move.userLabel} skipped; the user already has an active SAAR`);continue}
     const restored=await ops.restoreSaar(user);
     if(restored.artifact){replaceUser(change({...user,artifacts:[...user.artifacts.filter(artifact=>artifact.kind!=='SAAR'),restored.artifact]},'Restore Disabled SAAR',`Session Commit restored the disabled SAAR to the active SAAR folder as ${restored.artifact.filename}.`,[restored.artifact.filename]));audit.push(`SESSION COMMIT FILE MOVES: ${move.userLabel}; restored the disabled SAAR to ${restored.destination??restored.artifact.path??restored.artifact.filename}`)}
     else{const detail=restored.error??'The disabled SAAR could not be restored.';replaceUser(change(user,'Restore Disabled SAAR Exception',detail,[]));warnings.push(`${move.userLabel}: ${detail}`);audit.push(`SESSION COMMIT FILE MOVES: ${move.userLabel}; disabled SAAR not restored, recorded for review: ${detail}`)}
