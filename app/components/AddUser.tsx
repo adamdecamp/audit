@@ -7,6 +7,7 @@ import {notify} from './NotificationCenter';
 import {InputError} from '../input-error';
 import {derivedAffiliatedOrganizations,parseAffiliatedOrganizations,withSaarDesignationAffiliation} from '../affiliated-organization-utils';
 import {oneLineText as oneLine} from '../error-utils';
+import {changeDescription} from '../domain/change-description';
 import {acceptsEvidenceExtension,evidenceFileLimit} from '../evidence-validation';
 import {disabledSaarFilename,validateNewUserSaarFilename} from '../filename-utils';
 import {manualSaarPrefill} from '../manual-saar-utils';
@@ -46,7 +47,7 @@ export function AddUser({system,organizations=[],existingEmails=[],onAdd}:{syste
    if(saarEmail.email&&saarEmail.email.toLowerCase()!==u.email.trim().toLowerCase())throw new InputError('Official Email must match the value in the uploaded SAAR.');
    const emailSource=saarEmail.email?'verified from the uploaded SAAR':'entered manually because the uploaded SAAR Official Email field was blank or invalid',artifacts:Artifact[]=[],user:UserRecord={...u,organization:existingOrganizationName(u.organization,organizations)};
    for(const kind of uploadedKinds)artifacts.push(await storeEvidenceArtifact(root,user,kind,uploads[kind],'Manual Add'));
-   const cleanJustification=oneLine(decision.justification),overrideDetail=decision.overrideApplied?`; missing evidence override for ${decision.missingKinds.join(', ')}; justification: ${cleanJustification}`:'',record:UserRecord={...user,email:u.email.trim(),artifacts,changes:[{timestamp:new Date().toISOString(),actor:currentActor(),action:decision.overrideApplied?'Add user with missing evidence override':'Add user',description:`Initial access record created; Official Email ${emailSource}${overrideDetail}`,rolesBefore:[],rolesAfter:[...u.roles],files:artifacts.map(a=>a.filename)}]};
+   const cleanJustification=oneLine(decision.justification),overrideDetail=decision.overrideApplied?`; missing evidence override for ${decision.missingKinds.join(', ')}; justification: ${cleanJustification}`:'',record:UserRecord={...user,email:u.email.trim(),artifacts,changes:[{timestamp:new Date().toISOString(),actor:currentActor(),action:decision.overrideApplied?'Add user with missing evidence override':'Add user',description:changeDescription(`Initial access record created; Official Email ${emailSource}${overrideDetail}`),rolesBefore:[],rolesAfter:[...u.roles],files:artifacts.map(a=>a.filename)}]};
    warnAuditFailure(await appendAudit(`ADD USER${decision.overrideApplied?' WITH MISSING EVIDENCE OVERRIDE':''}: ${u.last}, ${u.first}; roles ${u.roles.join(', ')}; privileged usernames ${u.privilegedUsernames.join(', ')||'none'}; Official Email ${emailSource}; stored ${artifacts.length} validated PDF evidence files${overrideDetail}; ${system.name}`,system.id));
    onAdd(record);
   }catch(error){if(error instanceof InputError){notify(error.message,'warning','Check the New User');return}await showOperationalError(`Add user failed for ${u.last||'unknown'}, ${u.first||'unknown'}.`,error,system.id,{fallback:'Unable to validate and store the uploaded PDF evidence.'})}finally{setSaving(false)}
