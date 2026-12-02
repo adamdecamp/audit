@@ -1,6 +1,7 @@
 import type {PendingSync,PortableRoot} from '../tracker-workflow-types.ts';
 import type {RecognitionAlias,SystemRecord,UserRecord} from '../domain/tracker-models.ts';
 import type {ReconciliationIssue} from '../workflow-utils.ts';
+import {decodeCompletedSaars} from './signed-saar-routing.ts';
 
 /**
  * The last Sync (Daily or Full Scan) review and the last Reconciliation are
@@ -48,6 +49,8 @@ export function decodeSavedSyncReview(value:unknown,systemId:string,storageId:st
  if(!(review.syncRunIds as unknown[]).every(id=>text(id,100)))return null;
  if((review.systems as unknown[]).some(item=>record(item)?.id!==systemId)||(review.users as unknown[]).some(item=>record(item)?.systemId!==systemId))return null;
  if(!refsBelongTo(review,storageId))return null;
+ // A review saved before completed SAARs were offered has none; one saved since must list them correctly.
+ if(!decodeCompletedSaars(review.completedSaars))return null;
  return saved as unknown as SavedSyncReview;
 }
 

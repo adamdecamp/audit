@@ -105,3 +105,11 @@ test('the launcher stores last results in the protected local workspace with bou
  assert.doesNotMatch(store,/Root\(systemId\)\s*,\s*"last-results/,'saved results never go to the shared folder');
  for(const script of ['../scripts/build-portable.ps1','../scripts/Test-PortableStorage.ps1'])assert.match(readFileSync(new URL(script,import.meta.url),'utf8'),/PortableLastResults\.cs/);
 });
+
+test('a saved Sync review keeps its completed SAARs, and a malformed list rejects the review',()=>{
+ const saar={id:'Organizations/GOV/a.pdf',path:'Organizations/GOV/a.pdf',filename:'a.pdf',organization:'GOV',sha256:'c'.repeat(64)};
+ const wire=JSON.parse(JSON.stringify(savedSyncReview(review({completedSaars:[saar]}),'a'.repeat(64),'Operator One',now)));
+ assert.deepEqual(decodeSavedSyncReview(wire,'sys-1','storage-1')?.review.completedSaars,[saar]);
+ wire.review.completedSaars=[{...saar,sha256:'not-a-hash'}];
+ assert.equal(decodeSavedSyncReview(wire,'sys-1','storage-1'),null);
+});

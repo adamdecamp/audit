@@ -5,6 +5,7 @@ import type {SyncIndexEntry} from './sync-utils.ts';
 import type {SyncMode} from './sync-mode-utils.ts';
 import type {SystemRecord,UserExtractionProvenance,UserRecord} from './domain/tracker-models.ts';
 import type {SyncJobCheckpoint} from './application/sync-job-state.ts';
+import type {CompletedSaar} from './application/signed-saar-routing.ts';
 import type {CachedMappingContract} from './infrastructure/portable-contracts.ts';
 
 export type DirectoryWithEntries=FileSystemDirectoryHandle&{entries:()=>AsyncIterableIterator<[string,FileSystemHandle]>};
@@ -32,7 +33,9 @@ export type ScanRejection={filename:string;reason:string;path?:string;ref?:Evide
 export type DeleteEvidenceScanResult={evidence:ScannedEvidence[];rejected:ScanRejection[];scanned:number};
 export type ActiveEvidenceRecovery={restored:{userId:string;kind:string;filename:string;source:string;path:string;alreadyActive?:boolean}[];errors:{userId:string;filename:string;message:string}[];checked:number};
 /** baseSaveGeneration: the system's save generation the review was built from (see sync-review-guard). */
-export type PendingSync={baseSaveGeneration?:number;systemId:string;handle:StorageRoot;mode:SyncMode;fullRescan:boolean;organization?:string;syncJob?:SyncJobCheckpoint;syncRunIds:string[];scanned:number;unchanged:number;validated:number;ignored:number;scanDurationMs:number;systems:SystemRecord[];users:UserRecord[];evidence:ScannedEvidence[];externalSharedAdditions:ScannedEvidence[];candidates:SyncCandidate[];archiveCandidates:ArchiveCandidate[];zipCandidates:ZipCandidate[];reworkCandidates:ReworkCandidate[];collisionCandidates:CollisionCandidate[];newUsers:SyncNewUser[];disabledStatusUpdates:DisabledStatusUpdate[];reactivationCandidates:ReactivationCandidate[];unmatched:string[];rejected:ScanRejection[];contentDuplicates:ContentDuplicate[];identityConflicts:IdentityConflict[]};
+export type PendingSync={baseSaveGeneration?:number;systemId:string;handle:StorageRoot;mode:SyncMode;fullRescan:boolean;organization?:string;syncJob?:SyncJobCheckpoint;syncRunIds:string[];scanned:number;unchanged:number;validated:number;ignored:number;scanDurationMs:number;systems:SystemRecord[];users:UserRecord[];evidence:ScannedEvidence[];externalSharedAdditions:ScannedEvidence[];candidates:SyncCandidate[];archiveCandidates:ArchiveCandidate[];zipCandidates:ZipCandidate[];reworkCandidates:ReworkCandidate[];collisionCandidates:CollisionCandidate[];newUsers:SyncNewUser[];disabledStatusUpdates:DisabledStatusUpdate[];reactivationCandidates:ReactivationCandidate[];unmatched:string[];rejected:ScanRejection[];contentDuplicates:ContentDuplicate[];identityConflicts:IdentityConflict[];
+ /** SAARs signed through block 22 that the operator can email to an organization ISSM, ISSO, or System Administrator. */
+ completedSaars?:CompletedSaar[]};
 export type BrowserScanCacheState={previous:Map<string,SyncIndexEntry>;next:SyncIndexEntry[];unchanged:number;validated:number;ignored:number};
 export type AuditView={healthy:boolean;entries:number;files:number;legacyFiles:number;firstTimestamp?:string;lastTimestamp?:string;headHash:string;recent:AuditEntry[]};
 export type CachedMapping=CachedMappingContract;

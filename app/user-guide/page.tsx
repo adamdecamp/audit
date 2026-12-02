@@ -251,6 +251,8 @@ export default function Guide(){
     <li><b>Full Rescan:</b> Ignores cached validation and inspects all active in-scope evidence.</li>
     <li>Document-type subfolders cannot be selected as independent Sync scopes.</li>
    </ul>
+   <h3>Email a Completed SAAR</h3>
+   <p>When Sync checks a SAAR signed by the requester, supervisor, program manager, and ISSM/ISSO (blocks 12, 17, 21, and 22), the Sync review lists it under <b>Completed SAARs to Send</b>. Choose the organization, then its ISSM, ISSO, or System Administrator, and choose <b>Open Outlook Draft</b>. The draft attaches the exact file Sync checked, for you to review and send. The audit log records the file, its SHA-256, and the recipient. If the SAAR changed or moved since Sync, run Sync again before emailing it.</p>
    <h3>Send Notices from a Group Mailbox</h3>
    <p>Open <b>Notifications</b> and choose <b>Change</b> next to <b>Send From</b>, then enter the Exchange group mailbox address. The setting is kept on this computer and applies to every Outlook draft A.U.D.I.T. prepares: artifact notifications, individual follow-ups, and ISSO snapshots.</p>
    <ul>
