@@ -41,6 +41,15 @@ test('Due Soon follows the window of the user’s own system, and its label name
  registerSystemRequirementPolicies([]);
 });
 
+test('the renewal sentence calls a renamed type by the system’s own name',()=>{
+ const renamed={...defaultRequirementPolicy,typeLabels:[{kind:'DoD Cyber Cert',label:'Cyber Awareness Training'},{kind:'User Agreement',label:'Rules of Behavior'}]};
+ assert.equal(revalidationNoticeFor(renamed),'Cyber Awareness Training, Rules of Behavior, 8140 Certification Memos, Privileged User Training, and DTA Training must be revalidated annually.');
+ const body=notificationBody('Overdue','User Agreement',notificationWordingFor([renamed]));
+ assert.match(body,/your Rules of Behavior is overdue\.\n\nCyber Awareness Training, Rules of Behavior, .* must be revalidated annually\./);
+ assert.doesNotMatch(body,/User Agreements|DoD Cyber Certifications/,'no sentence names a built-in type the system renamed');
+ assert.equal(revalidationNoticeFor({...defaultRequirementPolicy,typeLabels:[{kind:'SAAR',label:'Access Request'}]}),annualRevalidationNotice,'renaming a type that never expires keeps the built-in sentence');
+});
+
 test('notices keep the built-in wording exactly and otherwise name each system’s own periods',()=>{
  const builtIn=notificationWordingFor([defaultRequirementPolicy]);
  assert.deepEqual(builtIn,{dueSoonDays:30,revalidationNotice:annualRevalidationNotice});
