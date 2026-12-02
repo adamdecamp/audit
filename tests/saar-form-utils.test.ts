@@ -104,6 +104,21 @@ test('does not substitute a sponsor field when the official AcroForm email is bl
  assert.equal(result.email,undefined);
 });
 
+test('an XFA SAAR’s approver email widgets never stand in for a blank requester email',async()=>{
+ const xfaSaar=async(requester:string)=>{
+  const base=await PDFDocument.create(),page=base.addPage([612,792]),form=base.getForm();
+  const own=form.createTextField('Email_Address5');if(requester)own.setText(requester);own.addToPage(page,{x:20,y:650,width:300,height:20});
+  const supervisor=form.createTextField('Email14');supervisor.setText('supervisor@example.test');supervisor.addToPage(page,{x:20,y:400,width:300,height:20});
+  const security=form.createTextField('form1[0].#subform[0].Email17[0]');security.setText('security@example.test');security.addToPage(page,{x:20,y:300,width:300,height:20});
+  const pdf=await PDFDocument.load(await base.save({useObjectStreams:false})),acro=pdf.catalog.lookup(PDFName.of('AcroForm'));assert.ok(acro instanceof PDFDict);
+  const xml='<?xml version="1.0"?><xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data><form1><name1>Shaw, Vivian</name1><Email_Address5/><Email14>supervisor@example.test</Email14><Email17>security@example.test</Email17></form1></xfa:data></xfa:datasets>';
+  acro.set(PDFName.of('XFA'),pdf.context.obj([PDFString.of('datasets'),pdf.context.register(pdf.context.flateStream(xml))]));
+  return readSaarFormFields(await pdf.save({useObjectStreams:false}));
+ };
+ assert.equal((await xfaSaar('')).email,undefined,'the supervisor and security manager fields are not the requester');
+ assert.equal((await xfaSaar('vivian.shaw@example.test')).email,'vivian.shaw@example.test','a filled requester field is still read');
+});
+
 test('reads the official email from UTF-16 XFA datasets',async()=>{
  const pdf=await PDFDocument.create();pdf.addPage([612,792]);
  const xml='<?xml version="1.0" encoding="UTF-16"?><xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data><form1><name1>Shaw, Vivian</name1><Organization2>LM</Organization2><Email_Address5>vivian.shaw@example.mil</Email_Address5></form1></xfa:data></xfa:datasets>',bytes=new Uint8Array(2+xml.length*2);bytes[0]=0xff;bytes[1]=0xfe;for(let index=0;index<xml.length;index++){const value=xml.charCodeAt(index);bytes[2+index*2]=value&0xff;bytes[3+index*2]=value>>8}
