@@ -48,6 +48,9 @@ test('the renewal sentence calls a renamed type by the system’s own name',()=>
  assert.match(body,/your Rules of Behavior is overdue\.\n\nCyber Awareness Training, Rules of Behavior, .* must be revalidated annually\./);
  assert.doesNotMatch(body,/User Agreements|DoD Cyber Certifications/,'no sentence names a built-in type the system renamed');
  assert.equal(revalidationNoticeFor({...defaultRequirementPolicy,typeLabels:[{kind:'SAAR',label:'Access Request'}]}),annualRevalidationNotice,'renaming a type that never expires keeps the built-in sentence');
+ const individual=individualNotificationBody([{state:'Missing',requirement:'User Agreement'}],1,notificationWordingFor([renamed]));
+ assert.match(individual,/Please complete and return the attached Rules of Behavior\./,'a multi-item draft asks for the agreement by the system’s name');
+ assert.doesNotMatch(individual,/User Agreement/);
 });
 
 test('notices keep the built-in wording exactly and otherwise name each system’s own periods',()=>{

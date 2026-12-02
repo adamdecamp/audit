@@ -150,12 +150,13 @@ export function notificationBody(state:NotificationState,requirement:string,word
 
 // The built-in instruction for each type in a multi-item draft, in the order they appear.
 const individualInstructionOrder=['DoD Cyber Cert','Privileged User Training Cert','8140 Cert Memo','User Agreement'];
-const builtInIndividualInstruction:Record<string,string>={
+const builtInIndividualInstruction=(kind:string,wording:NotificationWording):string|undefined=>({
  'DoD Cyber Cert':`DoD Cyber Awareness Challenge:\n${dodCyberTrainingUrl}`,
  'Privileged User Training Cert':`CDSE Privileged User Cybersecurity Responsibilities training (a free account is required):\n${privilegedUserTrainingUrl}`,
  '8140 Cert Memo':qualificationMemoNotice,
- 'User Agreement':'Please complete and return the attached User Agreement.',
-};
+ // The attachment is the system's own agreement, so the request names it the way the rest of the draft does.
+ 'User Agreement':`Please complete and return the attached ${shownName(wording,'User Agreement')}.`,
+} as Record<string,string>)[kind];
 
 export function individualNotificationBody(issues:readonly NotificationIssue[],attemptNumber=1,wording:NotificationWording=builtInWording){
  const unique=Array.from(new Map(issues.map(issue=>[`${issue.state}:${issue.requirement}`,issue])).values());
@@ -164,7 +165,7 @@ export function individualNotificationBody(issues:readonly NotificationIssue[],a
  const issueLines=unique.map(issue=>`• ${shownName(wording,issue.requirement)} — ${notificationStateLabel(issue.state,wording.dueSoonDays)}`).join('\n');
  const requirements=new Set(unique.map(issue=>issue.requirement));
  // A system's own instruction replaces the built-in one for its type; types with no instruction add nothing.
- const instructions=[...individualInstructionOrder.filter(kind=>requirements.has(kind)),...[...requirements].filter(kind=>!individualInstructionOrder.includes(kind))].map(kind=>wording.instructions?.[kind]??builtInIndividualInstruction[kind]).filter((text):text is string=>!!text);
+ const instructions=[...individualInstructionOrder.filter(kind=>requirements.has(kind)),...[...requirements].filter(kind=>!individualInstructionOrder.includes(kind))].map(kind=>wording.instructions?.[kind]??builtInIndividualInstruction(kind,wording)).filter((text):text is string=>!!text);
  const standards=unique.map(issue=>{const standard=notificationFilenameStandard(issue.requirement,wording.codes?.[issue.requirement]);return `${shownName(wording,issue.requirement)}\nFormat: ${standard.format}\nExample: ${standard.example}`}).join('\n\n');
  const supplemental=instructions.length?`\n\n${instructions.join('\n\n')}`:'',signed=signedDocumentsNotice(unique.map(issue=>issue.requirement),wording);
  const priorDrafts=attemptNumber-1,attemptStatement=priorDrafts===0?'Contact Attempt 1: This is our first documented outreach regarding these requirements.':`Contact Attempt ${attemptNumber}: Our records show that ${priorDrafts} previous Outlook draft${priorDrafts===1?' was':'s were'} prepared regarding these outstanding requirements.`;
