@@ -1,4 +1,4 @@
-import {artifactKindFromFilename,evidenceDateIsInFuture,filenameIdentityMatches,parseDate} from '../filename-utils.ts';
+import {artifactKindFromFilename,evidenceDateIsInFuture,fileTokens,filenameIdentityMatches,parseDate,saarLabelFromFilename} from '../filename-utils.ts';
 import {buildTrackerFilename} from '../document-renamer-utils.ts';
 import type {OutlookHeldItem,OutlookHeldReason,OutlookIntakeFile,OutlookIntakeResult} from '../infrastructure/outlook-intake-contract.ts';
 
@@ -74,8 +74,10 @@ const isoDate=(date:Date|undefined)=>date?date.toISOString().slice(0,10):'';
 export function outlookHeldDraft(item:OutlookHeldItem,users:readonly DraftUser[],systemId:string,organizations:readonly string[]):OutlookHeldDraft{
  const own=users.filter(user=>user.systemId===systemId),byName=own.filter(user=>filenameIdentityMatches(item.filename,user)),bySender=own.filter(user=>address(user.email)===address(item.sender));
  const user=byName.length===1?byName[0]:bySender.length===1?bySender[0]:undefined,key=(value:string)=>value.toUpperCase().replace(/[^A-Z0-9]+/g,''),known=(value:string)=>value.trim()?organizations.find(organization=>key(organization)===key(value))??'':'';
- const kind=artifactKindFromFilename(item.filename,systemId)??'',upper=item.filename.toUpperCase(),role:OutlookHeldDraft['role']=kind!=='SAAR'?'':/(^|[^A-Z])PRIV/.test(upper)?'PRIV':/(^|[^A-Z])GEN/.test(upper)?'GEN':'';
- return{userId:user?.id??'',organization:known(item.organization)||known(item.code)||known(user?.organization??''),kind,date:isoDate(parseDate(item.filename)),role,privilegedType:role==='PRIV'&&user?.privilegedTypes.length===1?user.privilegedTypes[0]:''};
+ // The role comes from the SAAR's own GEN or PRIV marker, a whole word, never from a name such as Privett or Genco.
+ const kind=artifactKindFromFilename(item.filename,systemId)??'',label=kind==='SAAR'?saarLabelFromFilename(item.filename):undefined,tokens=fileTokens(item.filename);
+ const role:OutlookHeldDraft['role']=kind!=='SAAR'?'':label?.role??(tokens.has('PRIV')||tokens.has('PRIVILEGED')?'PRIV':tokens.has('GEN')||tokens.has('GENERAL')?'GEN':'');
+ return{userId:user?.id??'',organization:known(item.organization)||known(item.code)||known(user?.organization??''),kind,date:isoDate(parseDate(item.filename)),role,privilegedType:role!=='PRIV'?'':label?.privilegedType??(user?.privilegedTypes.length===1?user.privilegedTypes[0]:'')};
 }
 
 const sameOrganization=(left:string,right:string)=>left.trim().toUpperCase()===right.trim().toUpperCase();
