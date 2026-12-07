@@ -3,7 +3,7 @@ import{readFileSync}from'node:fs';
 import{test}from'node:test';
 
 const panel=readFileSync('app/components/ProcessingPanel.tsx','utf8');
-const hook=readFileSync('app/components/useProcessingStatus.ts','utf8');
+const hook=readFileSync('app/hooks/useProcessingStatus.ts','utf8');
 
 test('every processing status uses the shared stage, progress, current-item, and elapsed-time display',()=>{
  assert.match(panel,/Stage: \{status\.phase\}/);

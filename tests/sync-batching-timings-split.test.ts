@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {evidenceMoveBatchSize,evidenceMoveOutcomes,runEvidenceMoveBatches,settleEach,type EvidenceMoveOutcome} from '../app/application/evidence-move-batch.ts';
-import {formatStepDuration,slowestStep,trackProcessingStep,type StepTimeline} from '../app/processing-steps.ts';
-import {SessionLeaseLostError} from '../app/portable-request-utils.ts';
+import {formatStepDuration,slowestStep,trackProcessingStep,type StepTimeline} from '../app/lib/processing-steps.ts';
+import {SessionLeaseLostError} from '../app/lib/portable-request-utils.ts';
 import {readPageSource} from './page-source.ts';
 
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
-const page=read('../app/page.tsx'),pageAll=readPageSource(),session=read('../app/storage-session.ts'),system=read('../app/system-storage.ts'),evidence=read('../app/evidence-storage.ts');
+const page=read('../app/page.tsx'),pageAll=readPageSource(),session=read('../app/services/storage-session.ts'),system=read('../app/services/system-storage.ts'),evidence=read('../app/services/evidence-storage.ts');
 
 test('file moves are sent in batches and every file is handled in its original order',async()=>{
  const sent:number[][]=[],seen:string[]=[],items=Array.from({length:23},(_,index)=>index);
@@ -88,7 +88,7 @@ test('an operation records how long each stage took and reports it when it finis
 });
 
 test('the finished status and Recent Activity show the step timings',()=>{
- const hook=read('../app/components/useProcessingStatus.ts'),panel=read('../app/components/ProcessingPanel.tsx'),history=read('../app/components/OperationHistory.tsx');
+ const hook=read('../app/hooks/useProcessingStatus.ts'),panel=read('../app/components/ProcessingPanel.tsx'),history=read('../app/components/OperationHistory.tsx');
  assert.match(hook,/const tracked=trackProcessingStep\(timelineRef\.current,requested,Date\.now\(\)\)/);
  assert.match(hook,/completedAt:new Date\(\)\.toISOString\(\),steps:next\.steps/);
  assert.match(panel,/\{status\.state!=='running'&&<ProcessingSteps steps=\{status\.steps\}\/>\}/);
@@ -103,7 +103,7 @@ test('the page storage code is split into layered modules without circular impor
  assert.ok(importsOf(system).includes('storage-session'));
  assert.ok(importsOf(evidence).includes('storage-session')&&importsOf(evidence).includes('system-storage'));
  assert.doesNotMatch(`${session}${system}${evidence}`,/from '\.\/page'/);
- for(const name of ['storage-session','system-storage','evidence-storage'])assert.match(page,new RegExp(`from './${name}';`));
+ for(const name of ['storage-session','system-storage','evidence-storage'])assert.match(page,new RegExp(`from './services/${name}';`));
  assert.match(session,/export async function requireActiveLease/);
  assert.match(system,/export async function verifyMappedStorageHealth/);
  assert.match(evidence,/export async function organizeEvidence/);

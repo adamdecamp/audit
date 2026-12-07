@@ -65,7 +65,7 @@ internal sealed partial class PortableStorage
         if (String.IsNullOrWhiteSpace(state.LastLogonActor) || !String.Equals(state.LastLogonActor, CleanLine(entryActor, 500), StringComparison.OrdinalIgnoreCase) || action.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase) || action.IndexOf("LOG OFF", StringComparison.OrdinalIgnoreCase) >= 0 || action.IndexOf("SESSION END", StringComparison.OrdinalIgnoreCase) >= 0 || action.IndexOf("APPLICATION SHUTDOWN", StringComparison.OrdinalIgnoreCase) >= 0) return; // errors and log-offs are not operator actions
         state.LastLogonActionCount++;
         // Only the action's name, before its details, is classified, and exports are checked before user
-        // changes, as in app/last-logon-utils.ts. Details such as "12 users" would otherwise miscount an export.
+        // changes, as in app/application/last-logon-utils.ts. Details such as "12 users" would otherwise miscount an export.
         int colon = action.IndexOf(':');string name = colon >= 0 ? action.Substring(0, colon) : action;
         if (NameContains(name, "SYNC", "CLEAN UP", "RECONCILIATION")) state.LastLogonSyncActions++;
         else if (NameContains(name, "REPORT", "SNAPSHOT", "EXPORT", "OUTLOOK", "DRAFT", "NOTIFICATION", "EMAIL")) state.LastLogonReportActions++;

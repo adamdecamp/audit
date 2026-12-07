@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {userNextSteps} from '../app/application/user-next-steps.ts';
 import type {Artifact,UserRecord} from '../app/domain/tracker-models.ts';
 import {readPageSource} from './page-source.ts';
-import {calendarDateLabel} from '../app/compliance-time-zone.ts';
+import {calendarDateLabel} from '../app/lib/compliance-time-zone.ts';
 
 // Synthetic records only; no operational data.
 const user=(id:string,last:string,artifacts:Artifact[],extra:Partial<UserRecord>={}):UserRecord=>({id,systemId:'s1',organization:'GOV',affiliatedOrganizations:[],last,first:'Test',middle:'',email:`${id}@example.test`,disabled:false,roles:['General'],privilegedUsernames:[],privilegedTypes:[],artifacts,...extra});

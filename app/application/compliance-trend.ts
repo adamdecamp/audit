@@ -1,10 +1,10 @@
 import type {UserRecord} from '../domain/tracker-models.ts';
 import {complianceOn,recordCompliance} from '../domain/compliance-log.ts';
-import {requirementDueDate} from '../compliance-rules.ts';
-import {calendarDateIn,complianceTimeZoneFor,dayNumberOfCalendarDate,dayNumberOfUtcDate} from '../compliance-time-zone.ts';
-import {parseDate} from '../filename-utils.ts';
-import {newestArtifactFor,requiredKinds} from '../user-status-utils.ts';
-import {requirementPolicyFor} from '../user-requirements.ts';
+import {requirementDueDate} from '../domain/compliance-rules.ts';
+import {calendarDateIn,complianceTimeZoneFor,dayNumberOfCalendarDate,dayNumberOfUtcDate} from '../lib/compliance-time-zone.ts';
+import {parseDate} from '../lib/filename-utils.ts';
+import {newestArtifactFor,requiredKinds} from './user-status-utils.ts';
+import {requirementPolicyFor} from '../domain/user-requirements.ts';
 import {userIsCompliant} from './user-compliance.ts';
 
 const dayMs=86_400_000;

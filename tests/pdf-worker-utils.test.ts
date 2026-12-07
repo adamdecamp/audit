@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
-import {destroyPdfResources} from '../app/pdf-worker-utils.ts';
+import {destroyPdfResources} from '../app/lib/pdf-worker-utils.ts';
 
-const pdfTextSource=fs.readFileSync(new URL('../app/pdf-text.ts',import.meta.url),'utf8');
+const pdfTextSource=fs.readFileSync(new URL('../app/lib/pdf-text.ts',import.meta.url),'utf8');
 
 test('reuses a bounded PDF worker pool and recycles workers by age or document count',()=>{
  assert.match(pdfTextSource,/workerPoolLimit=2/);

@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,type RefObject} from 'react';
-import {visibleControls} from './AccessibleModal';
+import {visibleControls} from '../components/AccessibleModal';
 
 /**
  * Keeps keyboard focus inside a blocking screen that is not built on AccessibleModal: the identity and access

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeDocumentText,applySaarFormFallback,buildTrackerFilename,documentNeedsFilenameNormalization,insideArchiveTree,normalizeFilenameOrganization,organizationCleanupDirectory,organizationFromFolderPath,organizationStorageLocation,validOrganizationFolderName} from '../app/document-renamer-utils.ts';
-import {canonicalEvidenceFilename} from '../app/filename-utils.ts';
+import {analyzeDocumentText,applySaarFormFallback,buildTrackerFilename,documentNeedsFilenameNormalization,insideArchiveTree,normalizeFilenameOrganization,organizationCleanupDirectory,organizationFromFolderPath,organizationStorageLocation,validOrganizationFolderName} from '../app/application/document-renamer-utils.ts';
+import {canonicalEvidenceFilename} from '../app/lib/filename-utils.ts';
 
 const users=[{first:'Jacob',last:'Brown',organization:'LM',roles:['General'],privilegedTypes:[]}];
 

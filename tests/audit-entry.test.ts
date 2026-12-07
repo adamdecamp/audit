@@ -41,7 +41,7 @@ test('caps a runaway entry at twenty parts and marks it shortened',()=>{
 });
 
 test('audit writes split long entries instead of cutting them off',()=>{
- const source=readFileSync(new URL('../app/storage-session.ts',import.meta.url),'utf8');
+ const source=readFileSync(new URL('../app/services/storage-session.ts',import.meta.url),'utf8');
  assert.match(source,/cleanActions=actions\.flatMap\(action=>auditEntryParts\(action\)\)/);
  assert.doesNotMatch(source,/cleanActions=actions\.map\(oneLine\)/);
 });

@@ -1,10 +1,10 @@
 'use client';
 
 import {useEffect,useRef,useState,type SetStateAction} from 'react';
-import {createThrottledValue} from '../throttled-value.ts';
-import {trackProcessingStep,type StepTimeline} from '../processing-steps.ts';
-import type {ProcessingStatus} from './ProcessingPanel';
-import type {OperationHistoryEntry} from './OperationHistory';
+import {createThrottledValue} from '../lib/throttled-value.ts';
+import {trackProcessingStep,type StepTimeline} from '../lib/processing-steps.ts';
+import type {ProcessingStatus} from '../components/ProcessingPanel';
+import type {OperationHistoryEntry} from '../components/OperationHistory';
 
 /** The progress panel updates up to 10 times a second; the rest of the page sees per-file progress at most once a second. */
 export const liveProgressIntervalMs=100,pageProgressIntervalMs=1000;

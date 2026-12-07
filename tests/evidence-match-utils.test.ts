@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {indexEvidenceByIdentity,matchingEvidenceForUser} from '../app/evidence-match-utils.ts';
-import {filenameMatchesKind} from '../app/filename-utils.ts';
+import {indexEvidenceByIdentity,matchingEvidenceForUser} from '../app/lib/evidence-match-utils.ts';
+import {filenameMatchesKind} from '../app/lib/filename-utils.ts';
 
 test('matches a normalized 8140 memo to the existing privileged user in its organization',()=>{
  const evidence=[

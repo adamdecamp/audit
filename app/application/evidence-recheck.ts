@@ -1,8 +1,8 @@
-import {withReadRetry} from '../operation-timeout.ts';
-import {checkEvidenceOffThread,pdfCheckParallelism} from '../pdf-check-client.ts';
-import type {EvidenceCheck} from '../pdf-check-handler.ts';
-import {withoutReworkMarker} from '../rework-marker.ts';
-import {throwIfSyncCancelled} from '../sync-utils.ts';
+import {withReadRetry} from '../lib/operation-timeout.ts';
+import {checkEvidenceOffThread,pdfCheckParallelism} from './pdf-check-client.ts';
+import type {EvidenceCheck} from './pdf-check-handler.ts';
+import {withoutReworkMarker} from '../lib/rework-marker.ts';
+import {throwIfSyncCancelled} from '../lib/sync-utils.ts';
 
 /** Evidence files the browser reads at once for its full content check. */
 export const evidenceRecheckConcurrency=3;

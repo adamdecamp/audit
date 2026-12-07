@@ -1,6 +1,6 @@
 import type {RecognitionAlias,SystemRecord,UserRecord} from '../domain/tracker-models';
-import {applicationVersion} from '../version.ts';
-import {currentManifestVersion} from '../data-migrations.ts';
+import {applicationVersion} from '../lib/version.ts';
+import {currentManifestVersion} from './data-migrations.ts';
 
 export type SystemCommitDatabase={
  version:typeof currentManifestVersion;

@@ -16,7 +16,7 @@ test('every modal dialog outside AccessibleModal uses the shared focus trap on t
   if(name==='AccessibleModal.tsx')continue;
   const source=read(name),dialogs=[...source.matchAll(/<div([^>]*)role="dialog" aria-modal="true"/g)];
   if(!dialogs.length)continue;
-  assert.match(source,/import \{useFocusTrap\} from '\.\/useFocusTrap(?:\.ts)?';/,`${name} imports the focus trap`);
+  assert.match(source,/import \{useFocusTrap\} from '\.\.\/hooks\/useFocusTrap(?:\.ts)?';/,`${name} imports the focus trap`);
   const refs=new Set<string>();
   for(const dialog of dialogs){
    const ref=/ref=\{(\w+)\} tabIndex=\{-1\}/.exec(dialog[1])?.[1];
@@ -47,9 +47,9 @@ test('nothing can cover the session lock, and the full-window PDF preview stays 
 });
 
 test('the focus trap keeps Tab and focus on the newest screen and its notifications, and gives focus back on closing',()=>{
- const trap=readFileSync(new URL('useFocusTrap.ts',directory),'utf8'),modal=read('AccessibleModal.tsx');
+ const trap=readFileSync(new URL('../hooks/useFocusTrap.ts',directory),'utf8'),modal=read('AccessibleModal.tsx');
  assert.match(modal,/export const focusableSelector=/,'both use the same definition of a focusable control');
- assert.match(trap,/import \{visibleControls\} from '\.\/AccessibleModal';/);
+ assert.match(trap,/import \{visibleControls\} from '\.\.\/components\/AccessibleModal';/);
  // An ordinary window gives Tab the same route: its own controls, then any notifications, then back.
  assert.match(modal,/export const visibleControls=\(root:HTMLElement\)=>Array\.from\(root\.querySelectorAll<HTMLElement>\(controlSelector\)\)\.filter\(item=>item\.offsetParent!==null\);/);
  assert.match(modal,/const area=document\.querySelector<HTMLElement>\('\.notification-center'\),active=document\.activeElement,inNotes=!!area&&area\.contains\(active\);if\(!dialog\.contains\(active\)&&!inNotes\)return;/);

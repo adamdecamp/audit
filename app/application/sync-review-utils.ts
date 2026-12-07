@@ -1,7 +1,7 @@
-import type {UserRecord} from './domain/tracker-models';
-import {oneLineText} from './error-utils.ts';
-import {existingOrganizationName} from './organization-name.ts';
-import {roleLabelFor} from './user-requirements.ts';
+import type {UserRecord} from '../domain/tracker-models';
+import {oneLineText} from '../lib/error-utils.ts';
+import {existingOrganizationName} from '../lib/organization-name.ts';
+import {roleLabelFor} from '../domain/user-requirements.ts';
 
 type SyncReviewUser={record:UserRecord;emailRequired?:boolean;missingOfficialEmail?:boolean;encryptedFilenameOverride?:boolean};
 

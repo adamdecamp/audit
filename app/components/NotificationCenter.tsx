@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {notificationSummary} from '../notification-summary';
+import {notificationSummary} from '../lib/notification-summary';
 
 export type NotificationKind='info'|'success'|'warning'|'error';
 export type AppNotification={id:string;kind:NotificationKind;title:string;message:string;createdAt:string};

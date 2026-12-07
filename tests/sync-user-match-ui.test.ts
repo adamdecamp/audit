@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
 const page=readFileSync(new URL('../app/page.tsx',import.meta.url),'utf8');
-const workflowTypes=readFileSync(new URL('../app/tracker-workflow-types.ts',import.meta.url),'utf8');
+const workflowTypes=readFileSync(new URL('../app/application/tracker-workflow-types.ts',import.meta.url),'utf8');
 const identityReview=readFileSync(new URL('../app/components/SyncIdentityReview.tsx',import.meta.url),'utf8');
 const userMatching=readFileSync(new URL('../app/application/user-match-service.ts',import.meta.url),'utf8');
 const matchApplication=readFileSync(new URL('../app/application/sync-user-match-application.ts',import.meta.url),'utf8');

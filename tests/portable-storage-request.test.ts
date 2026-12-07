@@ -1,7 +1,7 @@
 import assert from'node:assert/strict';
 import{test}from'node:test';
 import{portableStorageRequest}from'../app/infrastructure/portable-storage-request.ts';
-import{SessionLeaseLostError}from'../app/portable-request-utils.ts';
+import{SessionLeaseLostError}from'../app/lib/portable-request-utils.ts';
 
 const headers=(initial?:HeadersInit)=>new Headers(initial);
 

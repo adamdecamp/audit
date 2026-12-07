@@ -1,4 +1,4 @@
-import {artifactKindFromFilename,evidenceFilenamePassesStorageGate,organizationFrom,parseDate} from '../filename-utils.ts';
+import {artifactKindFromFilename,evidenceFilenamePassesStorageGate,organizationFrom,parseDate} from '../lib/filename-utils.ts';
 import {artifactRecognitionRules,nameSuffixes,recognitionThresholds,surnamePrefixes} from '../data/evidence-recognition-rules.ts';
 import {possibleExistingUserMatches,type MatchableUser} from './user-match-service.ts';
 import type {RecognitionAlias} from '../domain/tracker-models.ts';

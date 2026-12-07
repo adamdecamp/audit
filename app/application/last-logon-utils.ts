@@ -1,5 +1,5 @@
-import type {AuditEntry} from './audit-utils.ts';
-import type {LastLogonRecord} from './infrastructure/portable-contracts.ts';
+import type {AuditEntry} from '../lib/audit-utils.ts';
+import type {LastLogonRecord} from '../infrastructure/portable-contracts.ts';
 
 export const emptyLastLogonRecord=():LastLogonRecord=>({available:false,actor:'',timestampUtc:'',accessMode:'',actionCount:0,syncActions:0,userChanges:0,evidenceActions:0,reportActions:0,administrativeActions:0});
 const startsSession=(action:string)=>/^(?:READ-ONLY SESSION START|FULL ACCESS SESSION START|MAP SYSTEM FOLDER)\b/i.test(action);

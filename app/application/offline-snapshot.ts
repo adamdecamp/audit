@@ -1,4 +1,4 @@
-import type {OrganizationStatusPayload} from '../organization-status-package';
+import type {OrganizationStatusPayload} from './organization-status-package';
 import type {SystemRecord,UserRecord} from '../domain/tracker-models';
 
 /** Systems opened from an organization snapshot file rather than a mapped folder. */

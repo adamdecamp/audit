@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {analyzeDocumentText} from '../app/document-renamer-utils.ts';
-import {identityFromFilename,normalizeFilenameDate,parseDate} from '../app/filename-utils.ts';
+import {analyzeDocumentText} from '../app/application/document-renamer-utils.ts';
+import {identityFromFilename,normalizeFilenameDate,parseDate} from '../app/lib/filename-utils.ts';
 
 type RenamerUser={first:string;last:string;organization:string;roles:string[];privilegedTypes:string[]};
 

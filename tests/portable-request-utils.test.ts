@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PortableRequestTimeoutError,PortableStorageBusyError,SessionLeaseLostError,portableActionLabel,portableArchiveAction,portableErrorMessage,portableFetch,startPortablePresenceHeartbeat} from '../app/portable-request-utils.ts';
+import {PortableRequestTimeoutError,PortableStorageBusyError,SessionLeaseLostError,portableActionLabel,portableArchiveAction,portableErrorMessage,portableFetch,startPortablePresenceHeartbeat} from '../app/lib/portable-request-utils.ts';
 
 test('identifies a recoverable busy response without treating it as lost session ownership',()=>{
  const error=new PortableStorageBusyError('Storage is busy.');

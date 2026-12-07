@@ -1,5 +1,5 @@
-import {notificationRecipientBatches} from '../workflow-utils.ts';
-import {outlookDraftSubject,type OutlookDraftSubjectTag} from '../notification-utils.ts';
+import {notificationRecipientBatches} from './workflow-utils.ts';
+import {outlookDraftSubject,type OutlookDraftSubjectTag} from './notification-utils.ts';
 
 type Recipient={systemId:string;email:string;disabled:boolean};
 

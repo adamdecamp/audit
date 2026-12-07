@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {identityFromFilename,parseDate} from '../app/filename-utils.ts';
+import {identityFromFilename,parseDate} from '../app/lib/filename-utils.ts';
 
 // CodeQL flagged two polynomial regular expressions on filename input. Each
 // adversarial name below took quadratic time before the fix.

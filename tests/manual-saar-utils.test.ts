@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {manualSaarPrefill} from '../app/manual-saar-utils.ts';
+import {manualSaarPrefill} from '../app/lib/manual-saar-utils.ts';
 
 test('uses the SAAR filename first for identity and organization and the form for email',()=>{
  const result=manualSaarPrefill('Brown_Jacob_(LM)_GEN_SAAR_26AUG2026.pdf',{fillable:true,identity:{last:'Wrong',first:'Person',middle:'A'},organization:'GOV',email:'jacob.brown@example.mil'});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {existingOrganizationName} from '../app/organization-name.ts';
+import {existingOrganizationName} from '../app/lib/organization-name.ts';
 
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
 
@@ -30,5 +30,5 @@ test('Add User stores evidence under the existing organization spelling',()=>{
 
 test("Sync saves a reviewed new user's organization with an existing organization's spelling",()=>{
  assert.match(read('../app/page.tsx'),/newDiscoveries\.map\(item=>approvedNewUserRecord\(item\.record,pendingSync\.users\.map\(user=>user\.organization\)\)\)/);
- assert.match(read('../app/sync-review-utils.ts'),/organization:existingOrganizationName\(line\(record\.organization,200\),existingOrganizations\)/);
+ assert.match(read('../app/application/sync-review-utils.ts'),/organization:existingOrganizationName\(line\(record\.organization,200\),existingOrganizations\)/);
 });

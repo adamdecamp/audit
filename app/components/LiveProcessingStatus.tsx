@@ -1,7 +1,7 @@
 'use client';
 
 import {useSyncExternalStore} from 'react';
-import type {ThrottledValue} from '../throttled-value';
+import type {ThrottledValue} from '../lib/throttled-value';
 import {OperationHistory,type OperationHistoryEntry} from './OperationHistory';
 import {ProcessingPanel,type ProcessingStatus} from './ProcessingPanel';
 

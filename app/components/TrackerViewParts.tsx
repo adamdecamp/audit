@@ -2,9 +2,9 @@
 
 import {useState,type ReactNode} from 'react';
 import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import {directoryPageSizes} from '../pagination-utils';
-import {requirementStatusLabel} from '../user-requirements';
-import {isLegacyImport,syncModeDescription,syncModeLabel,type SyncMode} from '../sync-mode-utils';
+import {directoryPageSizes} from '../lib/pagination-utils';
+import {requirementStatusLabel} from '../domain/user-requirements';
+import {isLegacyImport,syncModeDescription,syncModeLabel,type SyncMode} from '../lib/sync-mode-utils';
 
 export function SyncScopeModal({organizations,hasPendingResults,onStart,outlook}:{organizations:string[];hasPendingResults:boolean;onStart:(forceFull:boolean,organization:undefined|string,syncMode:SyncMode)=>void;outlook?:ReactNode}){
  const[scope,setScope]=useState<'system'|'organization'>('system'),[organization,setOrganization]=useState(organizations[0]??''),[forceFull,setForceFull]=useState(false),[syncMode,setSyncMode]=useState<SyncMode>('daily'),targeted=scope==='organization';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {manifestArtifactPathLimit,validManifestArtifactPath} from '../app/manifest-validation.ts';
+import {manifestArtifactPathLimit,validManifestArtifactPath} from '../app/lib/manifest-validation.ts';
 
 test('accepts long Windows-relative provenance paths produced by Sync',()=>{
  const path=`User Evidence/${'nested/'.repeat(200)}Brown_Jacob/certificate.pdf`;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildSystemCommitPayload,SystemCommitPayloadCache} from '../app/application/system-commit-service.ts';
 import type {SystemRecord,UserRecord} from '../app/domain/tracker-models.ts';
-import {applicationVersion} from '../app/version.ts';
+import {applicationVersion} from '../app/lib/version.ts';
 
 const systems:SystemRecord[]=[
  {id:'alpha',name:'Alpha',type:'Operational',organization:'HQ',archived:false},

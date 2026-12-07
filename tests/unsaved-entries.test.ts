@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {forgetSavedEntries} from '../app/components/unsaved-entries.ts';
+import {forgetSavedEntries} from '../app/lib/unsaved-entries.ts';
 
 // A window asks "Close this window?" only while it holds entries that were not saved. Without a way to say the
 // entries were saved, Manage Systems kept asking after Save Changes, and × and Escape seemed to do nothing.

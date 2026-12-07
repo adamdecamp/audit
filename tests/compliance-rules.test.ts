@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {annualRevalidationKinds,evidenceDaysOverdue,evidenceDaysUntilDue,evidenceStatusAt,isAnnualRevalidationRequirement,requirementDueDate} from '../app/compliance-rules.ts';
+import {annualRevalidationKinds,evidenceDaysOverdue,evidenceDaysUntilDue,evidenceStatusAt,isAnnualRevalidationRequirement,requirementDueDate} from '../app/domain/compliance-rules.ts';
 
 test('defines every annual revalidation requirement explicitly, including 8140 memos',()=>{
  assert.deepEqual(annualRevalidationKinds,[

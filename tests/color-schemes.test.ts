@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {allowedHue,allowedHueRange,applyColorScheme,auditRootCss,brandColors,colorSchemes,customColorScheme,defaultColorSchemeId,parseColorSchemeChoice,resolveColorScheme,schemeColor,schemeVariables} from '../app/color-schemes.ts';
+import {allowedHue,allowedHueRange,applyColorScheme,auditRootCss,brandColors,colorSchemes,customColorScheme,defaultColorSchemeId,parseColorSchemeChoice,resolveColorScheme,schemeColor,schemeVariables} from '../app/lib/color-schemes.ts';
 
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
 const globals=read('../app/globals.css'),css=`${globals}\n${read('../app/user-guide/user-guide.css')}`;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {csvCompliance,filteredDirectoryCsvRows} from '../app/csv-utils.ts';
+import {csvCompliance,filteredDirectoryCsvRows} from '../app/application/csv-utils.ts';
 import {dashboardStats} from '../app/application/dashboard-stats.ts';
 import type {Artifact,SystemRecord,UserRecord} from '../app/domain/tracker-models.ts';
 

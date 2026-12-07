@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {userMatchesDirectoryQuery} from '../app/affiliated-organization-utils.ts';
+import {userMatchesDirectoryQuery} from '../app/lib/affiliated-organization-utils.ts';
 
 const user={last:'Shaw',first:'Vivian',email:'vivian.shaw@example.test',organization:'GOV',affiliatedOrganizations:['Army Cyber'],privilegedUsernames:['vivian.adm'],privilegedTypes:['Domain Admin']};
 

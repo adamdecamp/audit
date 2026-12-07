@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {createOrganizationStatusPackage,organizationStatusPackageFormat,organizationStatusPackageVersion,organizationStatusTrustNote,type OrganizationStatusPayload} from '../../app/organization-status-package.ts';
+import {createOrganizationStatusPackage,organizationStatusPackageFormat,organizationStatusPackageVersion,organizationStatusTrustNote,type OrganizationStatusPayload} from '../../app/application/organization-status-package.ts';
 
 const snapshotPayload:OrganizationStatusPayload={
  format:organizationStatusPackageFormat,

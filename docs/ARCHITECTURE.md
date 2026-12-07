@@ -4,11 +4,14 @@ A.U.D.I.T. is a local-first Windows application. The React client works against 
 
 ## Layer boundaries
 
-Dependencies point inward:
+Dependencies point inward. The `app/` root holds only the route files (`page.tsx`, `layout.tsx`, `globals.css`); every other module lives in one of these folders:
 
-- `app/domain`: stable records and policy-neutral value types. No React, browser, network, or filesystem imports, and no imports from the layers below.
-- `app/application`: use cases, migrations, runtime decoding, Sync checkpoints, provenance, and commit assembly. It may use domain records and pure root-level utilities, but never React pages or components.
+- `app/lib`: small pure helpers with no app dependencies, such as filename, date, text, PDF text, and request utilities. A `lib` module imports only other `lib` modules and packages.
+- `app/domain`: stable records and policy-neutral value types. No React, browser, network, or filesystem imports, and no imports from the layers below. It may use `lib`.
+- `app/application`: use cases, migrations, runtime decoding, Sync checkpoints, provenance, and commit assembly. It may use domain records and `lib` helpers, but never React pages, components, hooks, or browser services.
 - `app/infrastructure`: loopback contracts and filesystem-reference adapters. It validates launcher responses and other external contracts. It may depend on domain types, but not on application orchestration or presentation.
+- `app/services`: the browser-side storage services the route uses (`storage-session.ts`, `system-storage.ts`, `evidence-storage.ts`) and page helpers. They call the inner layers and may raise operator notifications, so inner layers never import them.
+- `app/hooks`: React hooks shared by components.
 - `app/components` and route files: operator interface and composition only. They may call the inner layers; inner layers never call them. Large infrequent panels are lazy-loaded.
 - `portable-launcher`: the trusted Windows boundary. `Program.cs` handles loopback HTTP and session policy, and partial storage services handle durable storage. New storage capabilities belong in focused partial files instead of `PortableStorage.cs`.
 

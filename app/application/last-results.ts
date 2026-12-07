@@ -1,6 +1,6 @@
-import type {PendingSync,PortableRoot} from '../tracker-workflow-types.ts';
+import type {PendingSync,PortableRoot} from './tracker-workflow-types.ts';
 import type {RecognitionAlias,SystemRecord,UserRecord} from '../domain/tracker-models.ts';
-import type {ReconciliationIssue} from '../workflow-utils.ts';
+import type {ReconciliationIssue} from './workflow-utils.ts';
 import {decodeCompletedSaars} from './signed-saar-routing.ts';
 
 /**

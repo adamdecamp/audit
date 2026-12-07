@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {decodeRequirementPolicy,defaultRequirementPolicy,describeRequirementPolicyChange,sameRequirementPolicy,type RequirementPolicy} from '../app/domain/requirement-policy.ts';
 import {draftFromPolicy,policyFromDraft} from '../app/application/requirement-policy-draft.ts';
-import {dodCyberTrainingUrl,individualNotificationBody,notificationBody,notificationWordingFor} from '../app/notification-utils.ts';
+import {dodCyberTrainingUrl,individualNotificationBody,notificationBody,notificationWordingFor} from '../app/application/notification-utils.ts';
 
 // Synthetic records only; no operational data.
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');

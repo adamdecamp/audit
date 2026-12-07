@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {canonicalEvidenceFilename,canonicalManualEvidenceFilename,evidenceDateIsInFuture,evidenceFilenamePassesStorageGate} from '../app/filename-utils.ts';
-import {newestArtifactFor,statusFor} from '../app/user-status-utils.ts';
+import {canonicalEvidenceFilename,canonicalManualEvidenceFilename,evidenceDateIsInFuture,evidenceFilenamePassesStorageGate} from '../app/lib/filename-utils.ts';
+import {newestArtifactFor,statusFor} from '../app/application/user-status-utils.ts';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
 
 const day=(iso:string)=>new Date(`${iso}T00:00:00.000Z`);

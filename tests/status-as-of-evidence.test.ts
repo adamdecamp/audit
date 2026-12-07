@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
-import {isDueWithin30Days,newestArtifactFor,statusFor} from '../app/user-status-utils.ts';
+import {isDueWithin30Days,newestArtifactFor,statusFor} from '../app/application/user-status-utils.ts';
 
 const user={id:'u1',systemId:'s1',organization:'GOV',affiliatedOrganizations:[],last:'Shaw',first:'Vivian',middle:'',email:'vivian.shaw@example.test',disabled:false,roles:['General'],privilegedUsernames:[],privilegedTypes:[],artifacts:[
  {kind:'DoD Cyber Cert',filename:'Shaw_Vivian_GOV_DoD_Cyber_Cert_01JAN2025.pdf'},

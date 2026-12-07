@@ -7,11 +7,11 @@ const page=readPageSource();
 const operatorHeader=readFileSync(new URL('../app/components/OperatorDashboardHeader.tsx',import.meta.url),'utf8');
 const dashboard=`${page}\n${operatorHeader}`;
 const styles=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
-const versions=readFileSync(new URL('../app/version.ts',import.meta.url),'utf8');
+const versions=readFileSync(new URL('../app/lib/version.ts',import.meta.url),'utf8');
 const launcher=readFileSync(new URL('../portable-launcher/Program.cs',import.meta.url),'utf8');
 const operationalPanels=readFileSync(new URL('../app/components/OperationalPanels.tsx',import.meta.url),'utf8');
-const statusUtils=readFileSync(new URL('../app/user-status-utils.ts',import.meta.url),'utf8');
-const csvUtils=readFileSync(new URL('../app/csv-utils.ts',import.meta.url),'utf8');
+const statusUtils=readFileSync(new URL('../app/application/user-status-utils.ts',import.meta.url),'utf8');
+const csvUtils=readFileSync(new URL('../app/application/csv-utils.ts',import.meta.url),'utf8');
 const previewWindow=readFileSync(new URL('../app/application/pdf-preview-window.ts',import.meta.url),'utf8');
 
 test('Document Renamer preview reserves a full browser window before asynchronous PDF validation',()=>{

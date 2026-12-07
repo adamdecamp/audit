@@ -1,5 +1,5 @@
-import {oneLineText} from '../error-utils.ts';
-import type {SaarFormFields,SaarIdentity} from '../saar-form-utils.ts';
+import {oneLineText} from '../lib/error-utils.ts';
+import type {SaarFormFields,SaarIdentity} from '../lib/saar-form-utils.ts';
 
 export type SaarEmailSource='SAAR AcroForm'|'DD2875 XFA'|'Selectable PDF Text';
 export type SaarReadResult={email:string;emailSource?:SaarEmailSource;identity?:SaarIdentity;organization?:string;designation?:'MIL'|'CIV'|'CTR';requestDate?:string;createdDate?:string;disabledDate?:string;createdBySigned?:boolean;disabledBySigned?:boolean;signedFieldNames?:string[];format?:'AcroForm'|'XFA';pdfName?:string;error?:string;manualEntryAllowed?:boolean;encryptedFilenameOverride?:boolean;emailRecoveryAttempted:boolean};

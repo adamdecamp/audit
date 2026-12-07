@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {topDownPdfText} from '../app/pdf-text-order.ts';
+import {topDownPdfText} from '../app/lib/pdf-text-order.ts';
 
 test('orders selectable PDF text from top to bottom and left to right',()=>{
  const text=topDownPdfText([

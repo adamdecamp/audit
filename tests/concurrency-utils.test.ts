@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mapWithConcurrency} from '../app/concurrency-utils.ts';
+import {mapWithConcurrency} from '../app/lib/concurrency-utils.ts';
 
 test('processes work with bounded concurrency while preserving result order',async()=>{
  let active=0,maximum=0;const completed:number[]=[];

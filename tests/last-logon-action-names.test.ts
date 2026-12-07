@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {lastLogonActionSummary,lastLogonFromAudit} from '../app/last-logon-utils.ts';
-import type {AuditEntry} from '../app/audit-utils.ts';
+import {lastLogonActionSummary,lastLogonFromAudit} from '../app/application/last-logon-utils.ts';
+import type {AuditEntry} from '../app/lib/audit-utils.ts';
 
 function entry(sequence:number,action:string):AuditEntry{return{version:1,sequence,timestampUtc:`2026-11-30T10:00:${String(sequence).padStart(2,'0')}.000Z`,actor:'DOMAIN\\operator',action,previousHash:'0'.repeat(64),entryHash:'1'.repeat(64)}}
 

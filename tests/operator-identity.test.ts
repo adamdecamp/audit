@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeOperatorFullName,operatorIdentityLabel,validateOperatorFullName} from '../app/operator-identity.ts';
+import {normalizeOperatorFullName,operatorIdentityLabel,validateOperatorFullName} from '../app/lib/operator-identity.ts';
 import {launcherHeaders} from '../app/infrastructure/launcher-session-client.ts';
 
 test('operator identity combines the local full name with the verified Windows alias',()=>{

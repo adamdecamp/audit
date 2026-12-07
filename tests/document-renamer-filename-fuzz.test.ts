@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {analyzeDocumentText,buildTrackerFilename} from '../app/document-renamer-utils.ts';
+import {analyzeDocumentText,buildTrackerFilename} from '../app/application/document-renamer-utils.ts';
 
 const users=[{last:'Brown',first:'Jacob',organization:'LM',roles:['General','Privileged'],privilegedTypes:['admin']}];
 const labels:[label:string,target:string][]= [

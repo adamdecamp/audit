@@ -1,13 +1,13 @@
-import {migrateManifestPayload} from '../data-migrations';
-import {isValidTimeZone} from '../compliance-time-zone';
+import {migrateManifestPayload} from './data-migrations';
+import {isValidTimeZone} from '../lib/compliance-time-zone';
 import {decodeOrganizationContacts} from '../domain/organization-contacts';
 import {decodePendingEvidenceMoves} from '../domain/pending-evidence-moves';
 import {decodeComplianceLog} from '../domain/compliance-log';
 import {customTypeNameShape,decodeRequirementPolicy,defaultRequirementPolicy,evidenceKindsUnder} from '../domain/requirement-policy';
-import {canonicalArtifactKind} from '../filename-utils';
-import {validManifestArtifactPath} from '../manifest-validation';
-import {normalizePrivilegedTypes} from '../privileged-type-utils';
-import {normalizeAffiliatedOrganizations} from '../affiliated-organization-utils';
+import {canonicalArtifactKind} from '../lib/filename-utils';
+import {validManifestArtifactPath} from '../lib/manifest-validation';
+import {normalizePrivilegedTypes} from '../lib/privileged-type-utils';
+import {normalizeAffiliatedOrganizations} from '../lib/affiliated-organization-utils';
 import type {Artifact,ChangeRecord,ComplianceException,ExtractionSource,FieldProvenance,RecognitionAlias,SystemRecord,TrackerDatabase,UserExtractionProvenance,UserRecord} from '../domain/tracker-models';
 
 /**

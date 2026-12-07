@@ -1,5 +1,5 @@
 import type {UserRecord} from '../domain/tracker-models.ts';
-import {requiredKinds,statusFor} from '../user-status-utils.ts';
+import {requiredKinds,statusFor} from './user-status-utils.ts';
 
 export const complianceLabels={compliant:'Compliant',notCompliant:'Not Compliant',disabled:'Disabled'} as const;
 export type ComplianceLabel=typeof complianceLabels[keyof typeof complianceLabels];

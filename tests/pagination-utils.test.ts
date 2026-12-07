@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanupPageSize,defaultDirectoryPageSize,directoryPageSize,directoryPageSizes,paginateItems} from '../app/pagination-utils.ts';
+import {cleanupPageSize,defaultDirectoryPageSize,directoryPageSize,directoryPageSizes,paginateItems} from '../app/lib/pagination-utils.ts';
 
 test('shows cleanup records in pages of 20',()=>{
  const records=Array.from({length:45},(_,index)=>index+1);

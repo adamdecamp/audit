@@ -1,4 +1,4 @@
-import {PortableStorageBusyError,SessionLeaseLostError,portableErrorMessage,portableFetch} from '../portable-request-utils.ts';
+import {PortableStorageBusyError,SessionLeaseLostError,portableErrorMessage,portableFetch} from '../lib/portable-request-utils.ts';
 import {decodeStorageOperationReceipt} from './portable-contracts.ts';
 import {decodeJsonResponse} from './runtime-decoders.ts';
 

@@ -1,10 +1,10 @@
 'use client';
 import {useState} from 'react';
 import type {UserRecord} from '../domain/tracker-models';
-import type {SyncNewUser} from '../tracker-workflow-types';
-import {normalizePrivilegedTypes} from '../privileged-type-utils';
-import {syncNewUserReviewText} from '../sync-review-utils';
-import {needsElevatedRole} from '../user-status-utils';
+import type {SyncNewUser} from '../application/tracker-workflow-types';
+import {normalizePrivilegedTypes} from '../lib/privileged-type-utils';
+import {syncNewUserReviewText} from '../application/sync-review-utils';
+import {needsElevatedRole} from '../application/user-status-utils';
 
 export type ReviewedSyncNewUser=SyncNewUser&{included:boolean};
 

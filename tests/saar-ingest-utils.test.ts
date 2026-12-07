@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {saarEmailAdmission} from '../app/saar-ingest-utils.ts';
+import {saarEmailAdmission} from '../app/lib/saar-ingest-utils.ts';
 
 test('accepts a detected Official Email for automatic user creation',()=>{
  assert.deepEqual(saarEmailAdmission({email:' User.Name@example.mil '}),{allowed:true,email:'User.Name@example.mil',missingOfficialEmail:false});
