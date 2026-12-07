@@ -1,3 +1,5 @@
+import { validEmail } from './email-utils.ts';
+
 export type UpdatedSaarRequirementInput = {
   statusChange: boolean;
   modifyingPrivileges: boolean;
@@ -83,8 +85,6 @@ export function addUserBlockers(input: {
   return blockers;
 }
 
-const emailPattern = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
-
 export function officialEmailUpdate(
   currentEmail: string,
   nextEmail: string,
@@ -100,7 +100,7 @@ export function officialEmailUpdate(
       } as const;
     return { allowed: true, email: '' } as const;
   }
-  if (next.length > 254 || !emailPattern.test(next))
+  if (!validEmail(next))
     return { allowed: false, reason: 'Enter a valid Official Email address.' } as const;
   if (current.toLowerCase() === next.toLowerCase()) return { allowed: true, email: next } as const;
   if (otherEmails.some(value => value.trim().toLowerCase() === next.toLowerCase()))

@@ -1,3 +1,5 @@
+import { validEmail } from '../lib/email-utils.ts';
+
 /**
  * Points of contact for each organization in an information system, stored on
  * the system record (manifest v8). The five standard positions are dropdown
@@ -41,7 +43,7 @@ const bounded = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.length <= max && !/[\r\n\u0000]/.test(value);
 
 export const validContactEmail = (value: string) =>
-  value.length <= contactLimits.email && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
+  value.length <= contactLimits.email && validEmail(value);
 /** Digits with common separators, an optional leading +, and an optional extension such as "x123" or "ext. 4". */
 export const validContactPhone = (value: string) =>
   value.length <= contactLimits.phone &&
