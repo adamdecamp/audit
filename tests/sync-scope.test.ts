@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { pageFunction, readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource, syncFlowSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 const page = readPageSource();
@@ -52,7 +52,7 @@ test('offers only entire-system or immediate-organization Sync scope', () => {
 
 test('starts another scoped Sync with a fresh review result set', () => {
   const openScope = pageFunction('openSyncScope');
-  const startSync = pageFunction('syncMapped');
+  const startSync = syncFlowSource();
   codeDoesNotMatch(openScope, /if\(pendingSync\).*sync-review/);
   codeMatch(openScope, /setModal\(null\);setSyncScopeOpen\(true\)/);
   assert.match(syncUi, /Fresh Result Set/);
@@ -92,7 +92,7 @@ test('passes the validated organization scope to every launcher discovery stage'
 });
 
 test('Daily Sync retains renaming while same-year supporting discovery applies to both modes', () => {
-  const syncFlow = pageFunction('syncMapped');
+  const syncFlow = syncFlowSource();
   codeMatch(syncFlow, /legacyImport=isLegacyImport\(syncMode\)/);
   codeMatch(
     syncFlow,

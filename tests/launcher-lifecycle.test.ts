@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { formatDeleteUserCompletionAudit } from '../app/application/user-deletion-service.ts';
-import { pageFunction, readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource, syncFlowSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 const page = readPageSource();
@@ -276,7 +276,7 @@ test('Session Commit cannot be disconnected by its independent lease heartbeat',
 });
 
 test('evidence that fails canonical folder routing cannot enter database matching', () => {
-  const sync = pageFunction('syncMapped');
+  const sync = syncFlowSource();
   assert.match(sync, /organizationFailurePaths\.add\(scanPathKey\(source\)\)/);
   assert.match(sync, /!organizationFailurePaths\.has\(scanPathKey\(item\.path\)\)/);
   assert.ok(
@@ -285,7 +285,7 @@ test('evidence that fails canonical folder routing cannot enter database matchin
 });
 
 test('same-year supporting evidence can propose a missing-SAAR user in either Sync mode', () => {
-  const sync = pageFunction('syncMapped');
+  const sync = syncFlowSource();
   codeMatch(
     sync,
     /sameYearSupportingEvidenceEligible\(item\.filename,scanDate,complianceTimeZoneFor\(sourceSystem\.id\)\)/

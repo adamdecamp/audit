@@ -42,7 +42,7 @@ import { notificationFilenameStandard } from '../app/application/notification-ut
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
-import { readPageSource } from './page-source.ts';
+import { readPageSource, syncFlowSource } from './page-source.ts';
 
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -824,10 +824,7 @@ test('each system reads its own custom codes, even when another system gives the
     /const match=newestMatch\(possible,kind,item=>item\.filename,new Date\(\),systemId\)/
   );
   codeDoesNotMatch(
-    page.slice(
-      page.indexOf('async function syncMapped('),
-      page.indexOf('async function syncMapped(') + 60000
-    ),
+    syncFlowSource(),
     /filenameMatchesKind\(item\.filename,(kind|candidate)\)/,
     'Sync reads every file by the synced system'
   );

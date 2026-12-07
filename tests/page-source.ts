@@ -56,3 +56,14 @@ export function pageFunction(name: string) {
   }
   throw new Error(`function ${name} was not found in the page source files`);
 }
+
+/** The stage functions syncMapped calls, in the order it runs them. Each stage moved out of syncMapped is added here. */
+export const syncStages: readonly string[] = [];
+
+/**
+ * syncMapped followed by its stage functions in run order, so tests of the Sync flow see all of it wherever each
+ * stage lives.
+ */
+export function syncFlowSource() {
+  return [pageFunction('syncMapped'), ...syncStages.map(pageFunction)].join('\n');
+}

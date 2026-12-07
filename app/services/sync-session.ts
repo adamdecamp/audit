@@ -1029,6 +1029,10 @@ export function createSyncSession(context: SyncSessionContext) {
           );
         }
       };
+      /** Starts the progress count again before an incremental rescan, so its first files are reported. */
+      const resetScanProgress = () => {
+        lastReported = 0;
+      };
       sourceUsers = removePreflightArchivedArtifacts(
         sourceUsers,
         retention.moved,
@@ -1578,7 +1582,7 @@ export function createSyncSession(context: SyncSessionContext) {
         trackReworkValidation();
       } else if (renamedDuringSync) {
         const earlierRejections = scanResult.rejected;
-        lastReported = 0;
+        resetScanProgress();
         updateProcessing(
           'Verifying Normalized Evidence',
           0,
@@ -1840,7 +1844,7 @@ export function createSyncSession(context: SyncSessionContext) {
               !insideArchiveTree(item.path) &&
               !insidePermanentSaarArchive(item.path)
           );
-        lastReported = 0;
+        resetScanProgress();
         updateProcessing(
           'Verifying Promoted Rework Evidence',
           0,
