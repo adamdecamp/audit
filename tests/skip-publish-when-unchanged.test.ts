@@ -1,18 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readPageSource} from './page-source.ts';
+import { readPageSource } from './page-source.ts';
+import { codeMatch } from './code-match.ts';
 
 // Session Commit and log-off skip publication when nothing changed. The launcher's own noChanges compares state hashes in
 // two different formats and was never true, so publication always ran in full. The skip now uses the same signals as the
 // change indicator.
-const page=readPageSource(),publish=page.slice(page.indexOf('async function publishSystemWorkspace'),page.indexOf('async function publishForShutdown'));
+const page = readPageSource(),
+  publish = page.slice(
+    page.indexOf('async function publishSystemWorkspace'),
+    page.indexOf('async function publishForShutdown')
+  );
 
-test('publication is skipped only when the records are saved, nothing is unpublished, and no evidence work waits',()=>{
- assert.match(publish,/const nothingToPublish=status\.dirty===undefined\|\|status\.metadataCurrent===undefined\?status\.noChanges:committedStateHashes\.current\.get\(systemId\)===stateHash&&!status\.dirty&&status\.metadataCurrent&&!status\.evidenceWorkPending;/);
- assert.ok(publish.indexOf('if(nothingToPublish){')<publish.indexOf("'workspace-publish'"),'the check comes before any publication');
+test('publication is skipped only when the records are saved, nothing is unpublished, and no evidence work waits', () => {
+  codeMatch(
+    publish,
+    /const nothingToPublish=status\.dirty===undefined\|\|status\.metadataCurrent===undefined\?status\.noChanges:committedStateHashes\.current\.get\(systemId\)===stateHash&&!status\.dirty&&status\.metadataCurrent&&!status\.evidenceWorkPending;/
+  );
+  assert.ok(
+    publish.indexOf('if(nothingToPublish){') < publish.indexOf("'workspace-publish'"),
+    'the check comes before any publication'
+  );
 });
 
-test('the change indicator and the publication skip agree',()=>{
- assert.match(page,/clean=!databaseChangePending&&!status\.evidenceWorkPending/);
- assert.match(page,/committedStateHashes\.current\.get\(effectiveSelected\)!==stateHash\|\|status\.dirty\|\|!status\.metadataCurrent/);
+test('the change indicator and the publication skip agree', () => {
+  codeMatch(page, /clean=!databaseChangePending&&!status\.evidenceWorkPending/);
+  codeMatch(
+    page,
+    /committedStateHashes\.current\.get\(effectiveSelected\)!==stateHash\|\|status\.dirty\|\|!status\.metadataCurrent/
+  );
 });

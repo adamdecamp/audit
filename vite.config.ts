@@ -8,7 +8,7 @@ const localBindingConfig = {
   main: 'vinext/server/app-router-entry',
   compatibility_flags: ['nodejs_compat'],
   d1_databases: [],
-  r2_buckets: [],
+  r2_buckets: []
 };
 
 export default defineConfig(async () => {
@@ -25,14 +25,14 @@ export default defineConfig(async () => {
     server: {
       watch: isCodexSeatbeltSandbox
         ? { useFsEvents: false, usePolling: true, ignored: ['**/portable-launcher/**'] }
-        : { ignored: ['**/portable-launcher/**'] },
+        : { ignored: ['**/portable-launcher/**'] }
     },
     plugins: [
       vinext(),
       cloudflare({
         viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
-        config: localBindingConfig,
-      }),
-    ],
+        config: localBindingConfig
+      })
+    ]
   };
 });

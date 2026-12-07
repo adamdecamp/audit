@@ -42,7 +42,7 @@ jobs:
         # supplied glob patterns. Keep every other low-or-higher advisory gated.
         run: pnpm audit --audit-level low --ignore GHSA-fc5q-39xc-vjpf
 
-      - name: Build gate (types, lint, regression, fuzz, launcher storage)
+      - name: Build gate (types, lint, format, regression, fuzz, launcher storage)
         # The browser and Windows builds below run this gate as well. It records the exact source it passed, so
         # they skip it rather than check the same code again; any change to the source runs it again.
         shell: pwsh

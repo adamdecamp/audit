@@ -9,8 +9,9 @@ $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
 $node = (Get-Command node.exe -ErrorAction Stop).Source
 $tsc = Join-Path $projectRoot "node_modules\.bin\tsc.cmd"
 $eslint = Join-Path $projectRoot "node_modules\.bin\eslint.cmd"
+$prettier = Join-Path $projectRoot "node_modules\.bin\prettier.cmd"
 
-if (-not (Test-Path -LiteralPath $tsc) -or -not (Test-Path -LiteralPath $eslint)) {
+if (-not (Test-Path -LiteralPath $tsc) -or -not (Test-Path -LiteralPath $eslint) -or -not (Test-Path -LiteralPath $prettier)) {
     throw "Build dependencies are missing. Run pnpm install --frozen-lockfile first."
 }
 
@@ -41,6 +42,11 @@ try {
     & $eslint . --max-warnings 0 --ignore-pattern dist --ignore-pattern .next --ignore-pattern vendor
     if ($LASTEXITCODE -ne 0) { throw "Lint checks failed." }
 
+    # The same files as `pnpm format`, so a check failure is fixed by running it.
+    Write-Host "Running format checks..."
+    & $prettier --check "app/**/*.{ts,tsx}" "tests/**/*.ts" "scripts/**/*.{ts,mjs}" "portable/**/*.{ts,tsx}" "*.{ts,mjs}"
+    if ($LASTEXITCODE -ne 0) { throw "Format checks failed. Run pnpm format." }
+
     # Single source of truth: scripts/regression-tests.txt via scripts/run-regression.mjs
     Write-Host "Running the full regression suite..."
     & $node ./scripts/run-regression.mjs
@@ -66,4 +72,4 @@ if ($fingerprint -and (Get-SourceFingerprint $projectRoot) -eq $fingerprint) {
 }
 elseif ($fingerprint) { Write-Host "The source changed while the gate ran, so the pass is not recorded." }
 
-Write-Host "Build gate passed: types, lint, regression, fuzz, and portable storage."
+Write-Host "Build gate passed: types, lint, format, regression, fuzz, and portable storage."

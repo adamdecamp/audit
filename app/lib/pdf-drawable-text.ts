@@ -4,9 +4,9 @@
  * kept. Any other character, including control characters, becomes one "?", because pdf-lib refuses to draw a
  * character its standard fonts cannot encode.
  */
-const winAnsiExtras='€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
-const notDrawable=new RegExp(`[^\\u0020-\\u007e\\u00a0-\\u00ff${winAnsiExtras}]`,'gu');
+const winAnsiExtras = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const notDrawable = new RegExp(`[^\\u0020-\\u007e\\u00a0-\\u00ff${winAnsiExtras}]`, 'gu');
 
-export function drawableText(value:string){
- return String(value).normalize('NFC').replace(notDrawable,'?');
+export function drawableText(value: string) {
+  return String(value).normalize('NFC').replace(notDrawable, '?');
 }
