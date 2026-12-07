@@ -1,4 +1,4 @@
-import type {RecognitionAlias,SystemRecord,UserRecord} from '../domain/tracker-models';
+import type {RecognitionAlias,SystemRecord,UserRecord} from '../domain/tracker-models.ts';
 import {applicationVersion} from '../lib/version.ts';
 import {currentManifestVersion} from './data-migrations.ts';
 

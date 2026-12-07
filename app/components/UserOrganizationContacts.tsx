@@ -1,4 +1,4 @@
-import {sortContacts,type OrganizationContact} from '../domain/organization-contacts';
+import {sortContacts,type OrganizationContact} from '../domain/organization-contacts.ts';
 
 const href=(type:string,value:string)=>type==='Email'?`mailto:${value}`:`tel:${value.replace(/[^0-9+]/g,'')}`;
 

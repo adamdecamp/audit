@@ -1,4 +1,4 @@
-import {lastResultsMaxAgeMs,savedResultLabel,syncReviewCounts,syncReviewItemCount,type LastResultKind,type SavedLastResults} from '../application/last-results';
+import {lastResultsMaxAgeMs,savedResultLabel,syncReviewCounts,syncReviewItemCount,type LastResultKind,type SavedLastResults} from '../application/last-results.ts';
 
 export type LastResultsState=SavedLastResults&{syncCurrent:boolean;systemId:string};
 type Props={results:LastResultsState|null;onOpenSync:()=>void;onOpenReconciliation:()=>void;onDiscard:(kind:LastResultKind)=>void};

@@ -1,9 +1,9 @@
 'use client';
 
 import {useRef,useState} from 'react';
-import {useMarkSaved} from './AccessibleModal';
-import {requestConfirmation} from './ConfirmationCenter';
-import {contactLimits,contactMethodProblem,contactPositionChoices,normalizeContact,sameContact,sortContacts,type ContactMethod,type ContactMethodType,type OrganizationContact} from '../domain/organization-contacts';
+import {useMarkSaved} from './AccessibleModal.tsx';
+import {requestConfirmation} from './ConfirmationCenter.tsx';
+import {contactLimits,contactMethodProblem,contactPositionChoices,normalizeContact,sameContact,sortContacts,type ContactMethod,type ContactMethodType,type OrganizationContact} from '../domain/organization-contacts.ts';
 
 const otherPosition='__other__';
 type Draft={id:string;organization:string;position:string;customPosition:string;name:string;methods:ContactMethod[]};

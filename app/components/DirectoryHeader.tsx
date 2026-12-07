@@ -1,5 +1,5 @@
 import {useState,type Dispatch,type SetStateAction} from 'react';
-import {complianceFilterAll,complianceFilterChoices,complianceLabels} from '../application/user-compliance';
+import {complianceFilterAll,complianceFilterChoices,complianceLabels} from '../application/user-compliance.ts';
 
 type Setter=Dispatch<SetStateAction<string>>;
 

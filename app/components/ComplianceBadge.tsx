@@ -1,5 +1,5 @@
-import type {UserRecord} from '../domain/tracker-models';
-import {complianceLabels,userComplianceLabel} from '../application/user-compliance';
+import type {UserRecord} from '../domain/tracker-models.ts';
+import {complianceLabels,userComplianceLabel} from '../application/user-compliance.ts';
 
 /** The User Directory's Compliance cell, using the same rule as the dashboard tiles and the CSV export. */
 export function ComplianceBadge({user,asOf}:{user:UserRecord;asOf:Date}){

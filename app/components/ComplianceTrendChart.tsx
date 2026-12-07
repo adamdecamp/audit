@@ -1,8 +1,8 @@
 'use client';
 
 import {useEffect,useMemo,useRef,useState,type KeyboardEvent,type MouseEvent} from 'react';
-import type {UserRecord} from '../domain/tracker-models';
-import {complianceTrend,trendRanges,type TrendPoint,type TrendRange} from '../application/compliance-trend';
+import type {UserRecord} from '../domain/tracker-models.ts';
+import {complianceTrend,trendRanges,type TrendPoint,type TrendRange} from '../application/compliance-trend.ts';
 
 // A short, wide plot: about half the height it first shipped with, so the User Directory stays in view.
 // The drawing is as wide as its panel, between these limits, so in a narrow window the labels keep their size

@@ -56,7 +56,7 @@ test('Color Scheme is in System Tools for everyone and the choice is applied and
  const header=read('../app/components/OperatorDashboardHeader.tsx'),page=read('../app/page.tsx'),modal=read('../app/components/ColorSchemeModal.tsx');
  const tools=header.slice(header.indexOf(">System Tools</summary>"),header.indexOf('</details>',header.indexOf('>System Tools</summary>')));
  assert.match(tools,/<button onClick=\{\(\)=>runMenuAction\(props\.onColorScheme\)\}>Color Scheme<\/button>/,'available in every access mode');
- assert.match(page,/ColorSchemeModal=lazy\(\(\)=>import\('\.\/components\/ColorSchemeModal'\)/);
+ assert.match(page,/ColorSchemeModal=lazy\(\(\)=>import\('\.\/components\/ColorSchemeModal\.tsx'\)/);
  assert.match(page,/\{modal==='colors'&&<Suspense fallback=\{null\}><ColorSchemeModal choice=\{colorScheme\} onChoose=\{setColorScheme\}\/><\/Suspense>\}/);
  assert.match(page,/setColorScheme\(parseColorSchemeChoice\(localStorage\.getItem\(colorSchemeStorageKey\)\)\)/);
  assert.match(page,/if\(!hydrated\)return;applyColorScheme\(resolveColorScheme\(colorScheme\),document\.documentElement\);try\{localStorage\.setItem\(colorSchemeStorageKey,JSON\.stringify\(colorScheme\)\)\}catch\{\}/,'the default state never overwrites a saved scheme before it is loaded');

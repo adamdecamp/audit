@@ -97,13 +97,13 @@ test('the finished status and Recent Activity show the step timings',()=>{
 });
 
 test('the page storage code is split into layered modules without circular imports',()=>{
- const importsOf=(source:string)=>[...source.matchAll(/from '\.\/([\w-]+)'/g)].map(match=>match[1]);
+ const importsOf=(source:string)=>[...source.matchAll(/from '\.\/([\w-]+)\.ts'/g)].map(match=>match[1]);
  assert.deepEqual(importsOf(session).filter(name=>['page','system-storage','evidence-storage'].includes(name)),[],'the session module depends on nothing above it');
  assert.deepEqual(importsOf(system).filter(name=>['page','evidence-storage'].includes(name)),[],'system storage depends only on the session module');
  assert.ok(importsOf(system).includes('storage-session'));
  assert.ok(importsOf(evidence).includes('storage-session')&&importsOf(evidence).includes('system-storage'));
- assert.doesNotMatch(`${session}${system}${evidence}`,/from '\.\/page'/);
- for(const name of ['storage-session','system-storage','evidence-storage'])assert.match(page,new RegExp(`from './services/${name}';`));
+ assert.doesNotMatch(`${session}${system}${evidence}`,/from '\.\/page(?:\.tsx)?'/);
+ for(const name of ['storage-session','system-storage','evidence-storage'])assert.match(page,new RegExp(`from './services/${name}\\.ts';`));
  assert.match(session,/export async function requireActiveLease/);
  assert.match(system,/export async function verifyMappedStorageHealth/);
  assert.match(evidence,/export async function organizeEvidence/);
@@ -113,10 +113,10 @@ test('the page storage code is split into layered modules without circular impor
 test('large pop-up windows load on first use, inside their own Suspense boundary, and are preloaded when idle',()=>{
  const popups=['SyncReview','DocumentRenamerModal','SystemsModal','EvidenceUnarchiveModal','AddUser','UserModal','MessageAutomation','ComplianceReportModal'];
  for(const name of popups){
-  assert.match(page,new RegExp(`${name}=lazy\\(\\(\\)=>import\\('\\./components/${name}'\\)\\.then\\(module=>\\(\\{default:module\\.${name}\\}\\)\\)\\)`),`${name} is lazy`);
-  assert.match(page,new RegExp(`void import\\('\\./components/${name}'\\);`),`${name} is preloaded`);
+  assert.match(page,new RegExp(`${name}=lazy\\(\\(\\)=>import\\('\\./components/${name}\\.tsx'\\)\\.then\\(module=>\\(\\{default:module\\.${name}\\}\\)\\)\\)`),`${name} is lazy`);
+  assert.match(page,new RegExp(`void import\\('\\./components/${name}\\.tsx'\\);`),`${name} is preloaded`);
   assert.doesNotMatch(page,new RegExp(`function ${name}\\(`),`${name} is no longer defined in page.tsx`);
-  assert.doesNotMatch(page,new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./components/${name}'`),`${name} is not imported eagerly`);
+  assert.doesNotMatch(page,new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./components/${name}\\.tsx'`),`${name} is not imported eagerly`);
  }
  for(const name of [...popups,'RestoreModal','AuditLogModal','OperatorDirectoryModal','ReconciliationModal','RecoveryCenterLayer']){
   const at=page.indexOf(`<${name} `)>=0?page.indexOf(`<${name} `):page.indexOf(`<${name}/>`);assert.ok(at>0,`${name} is rendered`);

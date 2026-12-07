@@ -1,5 +1,5 @@
-import type {UserRecord} from '../domain/tracker-models';
-import type {ReconciliationIssue} from './workflow-utils';
+import type {UserRecord} from '../domain/tracker-models.ts';
+import type {ReconciliationIssue} from './workflow-utils.ts';
 
 export type PossibleUserMatch={
  userId:string;

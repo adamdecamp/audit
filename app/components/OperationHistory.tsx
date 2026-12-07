@@ -1,7 +1,7 @@
 'use client';
 
 import {formatStepDuration,slowestStep,type ProcessingStep} from '../lib/processing-steps.ts';
-import type {ProcessingStatus} from './ProcessingPanel';
+import type {ProcessingStatus} from './ProcessingPanel.tsx';
 
 export type OperationHistoryEntry={id:string;title:string;phase:string;state:'complete'|'error';detail?:string;completedAt:string;steps?:ProcessingStep[]};
 
