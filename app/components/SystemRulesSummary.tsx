@@ -1,6 +1,6 @@
 'use client';
 
-import {systemRulesHeadline,systemRulesSummary} from '../application/system-rules-summary';
+import {systemRulesHeadline,systemRulesSummary} from '../application/system-rules-summary.ts';
 
 /**
  * The selected system's own rules, shown up front on the dashboard: what each user must hold, how often it renews,

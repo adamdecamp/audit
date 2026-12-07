@@ -44,6 +44,15 @@ test('lib, domain, application, and infrastructure layers cannot depend on React
  assert.deepEqual(violations,[],`Layer violations:\n${violations.join('\n')}`);
 });
 
+test('every relative import names its file extension, so Node and the bundler resolve it the same way',()=>{
+ const missing:string[]=[];
+ for(const directory of [appRoot,join(root,'tests'),join(root,'portable'),join(root,'scripts')])for(const path of sourceFiles(directory)){
+  const source=readFileSync(path,'utf8');
+  for(const match of source.matchAll(/\b(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"?#]*)['"?#]/g))if(!/\.[a-z]+$/i.test(match[1].split('/').pop()??''))missing.push(`${relative(root,path)} -> ${match[1]}`);
+ }
+ assert.deepEqual(missing,[],'Write relative imports with their extension, such as ./lib/filename-utils.ts or ./components/AddUser.tsx.');
+});
+
 test('the app root holds only the route files; shared modules live in a layer folder',()=>{
  const allowed=new Set(['page.tsx','layout.tsx','globals.css','vite-env.d.ts','application','components','data','domain','hooks','infrastructure','lib','services','user-guide','workers']);
  const unexpected=readdirSync(appRoot).filter(name=>!allowed.has(name));

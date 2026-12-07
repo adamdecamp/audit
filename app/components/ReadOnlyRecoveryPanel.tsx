@@ -1,8 +1,8 @@
 'use client';
 
 import {useRef,useState} from 'react';
-import {useFocusTrap} from '../hooks/useFocusTrap';
-import type {ReadOnlyRecovery} from '../application/read-only-recovery';
+import {useFocusTrap} from '../hooks/useFocusTrap.ts';
+import type {ReadOnlyRecovery} from '../application/read-only-recovery.ts';
 
 export function ReadOnlyRecoveryPanel({recovery,onRetry,onRestore,onContinue}:{recovery:ReadOnlyRecovery;onRetry:()=>void|Promise<void>;onRestore:()=>void|Promise<void>;onContinue:()=>void}){
  const[busy,setBusy]=useState<'retry'|'restore'|null>(null),[error,setError]=useState(''),screen=useRef<HTMLDivElement>(null);useFocusTrap(screen);

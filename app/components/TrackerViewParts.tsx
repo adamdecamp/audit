@@ -1,10 +1,10 @@
 'use client';
 
 import {useState,type ReactNode} from 'react';
-import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import {directoryPageSizes} from '../lib/pagination-utils';
-import {requirementStatusLabel} from '../domain/user-requirements';
-import {isLegacyImport,syncModeDescription,syncModeLabel,type SyncMode} from '../lib/sync-mode-utils';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import {directoryPageSizes} from '../lib/pagination-utils.ts';
+import {requirementStatusLabel} from '../domain/user-requirements.ts';
+import {isLegacyImport,syncModeDescription,syncModeLabel,type SyncMode} from '../lib/sync-mode-utils.ts';
 
 export function SyncScopeModal({organizations,hasPendingResults,onStart,outlook}:{organizations:string[];hasPendingResults:boolean;onStart:(forceFull:boolean,organization:undefined|string,syncMode:SyncMode)=>void;outlook?:ReactNode}){
  const[scope,setScope]=useState<'system'|'organization'>('system'),[organization,setOrganization]=useState(organizations[0]??''),[forceFull,setForceFull]=useState(false),[syncMode,setSyncMode]=useState<SyncMode>('daily'),targeted=scope==='organization';

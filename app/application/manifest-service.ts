@@ -1,14 +1,14 @@
-import {migrateManifestPayload} from './data-migrations';
-import {isValidTimeZone} from '../lib/compliance-time-zone';
-import {decodeOrganizationContacts} from '../domain/organization-contacts';
-import {decodePendingEvidenceMoves} from '../domain/pending-evidence-moves';
-import {decodeComplianceLog} from '../domain/compliance-log';
-import {customTypeNameShape,decodeRequirementPolicy,defaultRequirementPolicy,evidenceKindsUnder} from '../domain/requirement-policy';
-import {canonicalArtifactKind} from '../lib/filename-utils';
-import {validManifestArtifactPath} from '../lib/manifest-validation';
-import {normalizePrivilegedTypes} from '../lib/privileged-type-utils';
-import {normalizeAffiliatedOrganizations} from '../lib/affiliated-organization-utils';
-import type {Artifact,ChangeRecord,ComplianceException,ExtractionSource,FieldProvenance,RecognitionAlias,SystemRecord,TrackerDatabase,UserExtractionProvenance,UserRecord} from '../domain/tracker-models';
+import {migrateManifestPayload} from './data-migrations.ts';
+import {isValidTimeZone} from '../lib/compliance-time-zone.ts';
+import {decodeOrganizationContacts} from '../domain/organization-contacts.ts';
+import {decodePendingEvidenceMoves} from '../domain/pending-evidence-moves.ts';
+import {decodeComplianceLog} from '../domain/compliance-log.ts';
+import {customTypeNameShape,decodeRequirementPolicy,defaultRequirementPolicy,evidenceKindsUnder} from '../domain/requirement-policy.ts';
+import {canonicalArtifactKind} from '../lib/filename-utils.ts';
+import {validManifestArtifactPath} from '../lib/manifest-validation.ts';
+import {normalizePrivilegedTypes} from '../lib/privileged-type-utils.ts';
+import {normalizeAffiliatedOrganizations} from '../lib/affiliated-organization-utils.ts';
+import type {Artifact,ChangeRecord,ComplianceException,ExtractionSource,FieldProvenance,RecognitionAlias,SystemRecord,TrackerDatabase,UserExtractionProvenance,UserRecord} from '../domain/tracker-models.ts';
 
 /**
  * An exception is kept for a type its system defines, and also for a custom type the system has since removed, so removing
