@@ -11,6 +11,7 @@ import {
   withSaarDesignationAffiliation
 } from '../lib/affiliated-organization-utils.ts';
 import { oneLineText as oneLine } from '../lib/error-utils.ts';
+import { changeDescription } from '../domain/change-description.ts';
 import { acceptsEvidenceExtension, evidenceFileLimit } from '../application/evidence-validation.ts';
 import { disabledSaarFilename, validateNewUserSaarFilename } from '../lib/filename-utils.ts';
 import { manualSaarPrefill } from '../lib/manual-saar-utils.ts';
@@ -322,7 +323,9 @@ export function AddUser({
               action: decision.overrideApplied
                 ? 'Add user with missing evidence override'
                 : 'Add user',
-              description: `Initial access record created; Official Email ${emailSource}${overrideDetail}`,
+              description: changeDescription(
+                `Initial access record created; Official Email ${emailSource}${overrideDetail}`
+              ),
               rolesBefore: [],
               rolesAfter: [...u.roles],
               files: artifacts.map(a => a.filename)
