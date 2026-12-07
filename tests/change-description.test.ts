@@ -8,6 +8,7 @@ import {
 } from '../app/application/pending-evidence-commit.ts';
 import { newPendingEvidenceMove } from '../app/domain/pending-evidence-moves.ts';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import { codeMatch } from './code-match.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -33,32 +34,32 @@ test('every change that can carry operator text or long names is fitted to the l
   const addUser = read('app/components/AddUser.tsx'),
     page = read('app/page.tsx'),
     commit = read('app/application/pending-evidence-commit.ts');
-  assert.match(
+  codeMatch(
     addUser,
     /description:changeDescription\(`Initial access record created; Official Email \$\{emailSource\}\$\{overrideDetail\}`\)/,
     'Add User with an override justification'
   );
-  assert.match(
+  codeMatch(
     page,
     /action:'Edit User Information',description:changeDescription\(\[\.\.\.details,/,
     'Edit User Information lists both affiliation lists and both names'
   );
-  assert.match(
+  codeMatch(
     page,
     /description:changeDescription\(`Accepted \$\{released\.length\}/,
     'accepted releases list every prior owner'
   );
-  assert.match(
+  codeMatch(
     page,
     /description:changeDescription\(`Verified SAAR \$\{match\.filename\}/,
     'a SAAR metadata change lists every privileged type'
   );
-  assert.match(
+  codeMatch(
     page,
     /action:'Flag Possible Duplicate After User Edit',description:changeDescription\(conflictSummary\)/,
     'a possible-duplicate flag names two users and organizations'
   );
-  assert.match(
+  codeMatch(
     commit,
     /description:changeDescription\(description\)/,
     'Session Commit file-move changes carry file errors'
