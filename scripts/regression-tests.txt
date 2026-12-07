@@ -172,4 +172,5 @@ tests/audit-entry.test.ts
 tests/directory-filter-scope.test.ts
 tests/audit-edition.test.ts
 tests/signed-saar-routing.test.ts
+tests/code-match.test.ts
 tests/change-description.test.ts
