@@ -83,10 +83,7 @@ test('idle disconnect arms bounded shutdown, reuses final publication, and relea
   assert.match(page, /publicationBySystem\.current\.has\(systemId\)/);
   assert.match(page, /idle logoff/);
   assert.match(page, /idle shutdown ready/);
-  const disconnect = page.slice(
-    page.indexOf('async function disconnectForInactivity'),
-    page.indexOf('async function prepareShutdown')
-  );
+  const disconnect = pageFunction('disconnectForInactivity');
   assert.match(disconnect, /error instanceof PortableStorageBusyError/);
   assert.match(disconnect, /before retrying the final verified save/);
   assert.ok(disconnect.indexOf("'/api/logoff'") < disconnect.indexOf('publishForShutdown'));
@@ -111,10 +108,7 @@ test('shutdown never interrupts active publication and retains local-first recov
 });
 
 test('operator logoff arms launcher shutdown before final network publication', () => {
-  const logoff = page.slice(
-    page.indexOf('async function logOff()'),
-    page.indexOf('async function reconnect')
-  );
+  const logoff = [pageFunction('logOff'), pageFunction('endBlockedSession')].join('\n');
   assert.ok(logoff.indexOf("'/api/logoff'") < logoff.indexOf('publishForShutdown'));
   assert.match(logoff, /syncAbort\.current\?\.abort\(\)/);
   assert.match(
@@ -129,10 +123,7 @@ test('operator logoff arms launcher shutdown before final network publication', 
 });
 
 test('shutdown always rechecks protected local status after a manual Session Commit', () => {
-  const shutdown = page.slice(
-    page.indexOf('async function publishForShutdown'),
-    page.indexOf('async function releaseLeaseForShutdown')
-  );
+  const shutdown = pageFunction('publishForShutdown');
   codeMatch(
     shutdown,
     /publishSystemWorkspace\(root,systemId,queued\.systems,queued\.users,signal\)/,
@@ -214,10 +205,7 @@ test('long scans and verified updates hold the launcher and browser session acti
 });
 
 test('Session Commit cannot be disconnected by its independent lease heartbeat', () => {
-  const commit = page.slice(
-    page.indexOf('async function commitSession'),
-    page.indexOf('async function logOff')
-  );
+  const commit = pageFunction('commitSession');
   const leaseEffect = page.slice(
     codeIndex(page, 'const protectedOperationActive='),
     page.indexOf('// This effect intentionally runs once after hydration')
@@ -359,10 +347,7 @@ test('selected updates retain exact paths through optional PDF compression', () 
 
 test('reconnection reuses a verified Full Access manifest and waits for a Read-Only refresh before activation', () => {
   assert.match(page, /async function readManifestAfterStorageSettles/);
-  const reconnect = page.slice(
-    page.indexOf('async function reconnect'),
-    page.indexOf('async function openRestore')
-  );
+  const reconnect = pageFunction('reconnect');
   codeMatch(
     reconnect,
     /if\(verification\.manifest\)await applyVerifiedSystemManifest\(systemId,verification\.manifest\)/
