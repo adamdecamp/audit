@@ -33,7 +33,11 @@ test('does not start Sync while restoring, mapping, or selecting a system', () =
     'the slice covers the startup mapping restore'
   );
   const mapping = [pageFunction('mapFolder'), pageFunction('syncSignatureRequirement')].join('\n');
-  const selection = between('async function selectInformationSystem', 'function openUser');
+  const selection = [
+    pageFunction('selectInformationSystem'),
+    pageFunction('updateInformationSystem'),
+    pageFunction('deleteInformationSystem')
+  ].join('\n');
   codeDoesNotMatch(restore, /syncMapped\s*\(/);
   codeDoesNotMatch(mapping, /syncMapped\s*\(/);
   codeDoesNotMatch(selection, /syncMapped\s*\(/);

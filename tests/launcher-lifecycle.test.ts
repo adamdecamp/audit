@@ -381,10 +381,7 @@ test('manual PDF receipt verification is read-only and does not wait behind stor
 });
 
 test('successful disable and delete operations keep missing evidence in the audit trail without creating false failure reports', () => {
-  const deleteUser = page.slice(
-    page.indexOf('async function deleteUserRecord'),
-    page.indexOf('async function openEvidence')
-  );
+  const deleteUser = pageFunction('deleteUserRecord');
   const userModal = page.slice(
     page.indexOf('function UserModal'),
     page.indexOf('function MessageAutomation')

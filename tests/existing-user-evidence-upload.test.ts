@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { formatDeleteUserCompletionAudit } from '../app/application/user-deletion-service.ts';
-import { readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
 const page = readPageSource();
@@ -114,10 +114,7 @@ test('delete-user archival tolerates evidence that was already moved or is missi
     /public string EvidenceExists\(string systemId, string relative\)[\s\S]*?new FileInfo\(path\)[\s\S]*?\{ "exists", true \}/,
     'The existence endpoint must inspect metadata without reading the evidence contents.'
   );
-  const deleteFlow = page.slice(
-    page.indexOf('async function deleteUserRecord('),
-    page.indexOf('async function openEvidenceLocation(')
-  );
+  const deleteFlow = pageFunction('deleteUserRecord');
   const commit = readFileSync(
     new URL('../app/application/pending-evidence-commit.ts', import.meta.url),
     'utf8'

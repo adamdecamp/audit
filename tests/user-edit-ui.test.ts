@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 const page = readPageSource();
@@ -32,10 +32,7 @@ test('selected user records expose a controlled user-information editor', () => 
 });
 
 test('identity edits relabel available evidence without blocking the user correction on one stale file', () => {
-  const edit = page.slice(
-    page.indexOf('async function editUserInformation'),
-    page.indexOf('async function deleteUserRecord')
-  );
+  const edit = pageFunction('editUserInformation');
   assert.ok(
     edit.indexOf('await requireActiveLease(root)') < codeIndex(edit, 'await saveUser(savedRecord'),
     'The edit must renew or safely reacquire its exclusive session before changing the user record.'
