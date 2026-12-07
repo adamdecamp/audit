@@ -1,9 +1,18 @@
-import type { Dispatch, SetStateAction, RefObject } from 'react';
-import { type StorageRoot } from '../application/tracker-workflow-types.ts';
+import { type Dispatch, type SetStateAction, type RefObject } from 'react';
+import {
+  type StorageRoot,
+  type CachedMapping,
+  type PortableRoot,
+  type StorageHealth,
+  type PendingSync
+} from '../application/tracker-workflow-types.ts';
 import { type SystemCommitState } from '../application/system-commit-service.ts';
 import {
   type LastLogonRecord,
-  type StorageVerificationResponse
+  type StorageVerificationResponse,
+  type PublishResponse,
+  decodeCachedMappingResponse,
+  decodeWorkspaceStatusResponse
 } from '../infrastructure/portable-contracts.ts';
 import {
   type AccessMode,
@@ -15,21 +24,11 @@ import {
   sessionIdleExpired
 } from '../lib/session-utils.ts';
 import {
-  type CachedMapping,
-  type PortableRoot,
-  type StorageHealth
-} from '../application/tracker-workflow-types.ts';
-import {
   type ColorSchemeChoice,
   colorSchemeStorageKey,
   parseColorSchemeChoice
 } from '../lib/color-schemes.ts';
 import { PortableStorageBusyError, SessionLeaseLostError } from '../lib/portable-request-utils.ts';
-import {
-  type PublishResponse,
-  decodeCachedMappingResponse,
-  decodeWorkspaceStatusResponse
-} from '../infrastructure/portable-contracts.ts';
 import {
   type RecognitionAlias,
   type SystemRecord,
@@ -62,13 +61,18 @@ import {
   readManifestAfterStorageSettles,
   releaseLease,
   verifyMappedStorageHealth,
-  warnAuditFailure
+  warnAuditFailure,
+  persistSyncJob,
+  readSyncJob
 } from './system-storage.ts';
 import { launcherHeaders, launcherPost } from '../infrastructure/launcher-session-client.ts';
 import { organizationFolderNames } from './evidence-storage.ts';
 import { verificationSessionNotice } from '../application/storage-verification.ts';
+import { activeSyncJobs } from './sync-session.ts';
+import { advanceSyncJob, syncStageForProgress } from '../application/sync-job-state.ts';
 
-// The bodies of the page's larger effects. Each effect, its dependency list, and the comments on why stay in app/page.tsx; it calls one of these with what it uses, built when it runs.
+import type { ProcessingStatus } from '../components/ProcessingPanel.tsx';
+// The bodies of the page's longer effects. Each effect, its dependency list, and the comments on why stay in app/page.tsx; it calls one of these with what it uses, built when it runs.
 
 /** What loadSavedPreferences uses from the page. */
 export type SavedPreferencesContext = {
@@ -818,5 +822,98 @@ export function refreshSessionChangeSummary(context: SessionChangeSummaryContext
   return () => {
     controller.abort();
     window.clearTimeout(timer);
+  };
+}
+
+/** What checkpointSyncJob uses from the page. */
+export type SyncJobCheckpointContext = {
+  pendingSync: PendingSync | null;
+  processing: ProcessingStatus | null;
+  syncCheckpointWriteKey: RefObject<string>;
+};
+
+/**
+ * Saves the running Sync's progress to its job journal, at most once per change and a quarter second after it,
+ * so an interrupted Sync can resume. Returns the cleanup that cancels a pending save.
+ */
+export function checkpointSyncJob(context: SyncJobCheckpointContext) {
+  const { pendingSync, processing, syncCheckpointWriteKey } = context;
+  const systemId = trackerWindow().__activeSystemId;
+  if (!systemId || !processing) return;
+  const root = rootFor(systemId),
+    job = activeSyncJobs.get(systemId);
+  if (!root || !job) return;
+  const stage = syncStageForProgress(job.stage, processing, !!pendingSync);
+  const next = advanceSyncJob(
+      job,
+      stage,
+      processing.detail ?? processing.phase,
+      processing.processed ?? 0,
+      processing.total ?? 0
+    ),
+    key = `${systemId}:${next.stage}:${next.processed}:${next.total}:${next.message}`;
+  if (key === syncCheckpointWriteKey.current) return;
+  syncCheckpointWriteKey.current = key;
+  activeSyncJobs.set(systemId, next);
+  const timer = window.setTimeout(
+    () => void persistSyncJob(root, next).catch(() => undefined),
+    250
+  );
+  return () => window.clearTimeout(timer);
+}
+
+/** What offerSyncJobResume uses from the page. */
+export type SyncJobResumeContext = {
+  hydrated: boolean;
+  selected: string;
+  sessionState: 'unmapped' | 'starting' | 'active' | 'idle' | 'logged-off' | 'blocked';
+  setSessionMessage: Dispatch<SetStateAction<string>>;
+};
+
+/**
+ * When a system becomes active, picks up a recoverable Sync job it left behind and tells the operator
+ * that running Sync resumes it.
+ */
+export function offerSyncJobResume(context: SyncJobResumeContext) {
+  const { hydrated, selected, sessionState, setSessionMessage } = context;
+  const systemId = selected,
+    root = rootFor(systemId);
+  if (!hydrated || !systemId || !root || sessionState !== 'active') return;
+  void readSyncJob(root)
+    .then(job => {
+      if (!job || !job.recoverable || activeSyncJobs.has(systemId)) return;
+      activeSyncJobs.set(systemId, job);
+      setSessionMessage(
+        current =>
+          current ||
+          `Prior Sync stopped during ${job.stage}. Run Sync to resume from protected journals.`
+      );
+    })
+    .catch(() => undefined);
+}
+
+/** What listenForShutdownRequests uses from the page. */
+export type ShutdownRequestContext = {
+  prepareShutdown: (reason: string) => Promise<void>;
+};
+
+/**
+ * Prepares the shutdown when the launcher asks for one or the browser window closes.
+ * Returns the cleanup that removes both listeners.
+ */
+export function listenForShutdownRequests(context: ShutdownRequestContext) {
+  const { prepareShutdown } = context;
+  const requested = (event: Event) => {
+      event.preventDefault();
+      void prepareShutdown((event as CustomEvent<{ reason?: string }>).detail?.reason || 'idle');
+    },
+    closing = () => {
+      void prepareShutdown('browser window closed');
+    };
+  window.addEventListener('tracker-shutdown-request', requested);
+  window.addEventListener('pagehide', closing);
+  return () => {
+    window.removeEventListener('tracker-shutdown-request', requested);
+    window.removeEventListener('pagehide', closing);
   };
 }

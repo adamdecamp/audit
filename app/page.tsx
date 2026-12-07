@@ -84,7 +84,6 @@ import type {
 import { type ReadOnlyRecovery } from './application/read-only-recovery.ts';
 import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
 
-import { advanceSyncJob, syncStageForProgress } from './application/sync-job-state.ts';
 import {
   clearLastResult,
   recordsFingerprint,
@@ -115,11 +114,11 @@ import {
   rootFor,
   trackerWindow
 } from './services/storage-session.ts';
-import { persistSyncJob, readSyncJob, warnAuditFailure } from './services/system-storage.ts';
+import { warnAuditFailure } from './services/system-storage.ts';
 import { hashEvidencePdf, readSaar } from './services/evidence-storage.ts';
 import { outlookRequest, uid } from './services/page-helpers.ts';
 import { type ReportPreset } from './services/report-presets.ts';
-import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
+import { createSyncSession } from './services/sync-session.ts';
 import { createWorkspaceSession } from './services/workspace-session.ts';
 import { createRecordEdits } from './services/record-edits.ts';
 import { createReportsRecovery } from './services/reports-recovery.ts';
@@ -132,7 +131,10 @@ import {
   trackSessionActivity,
   restoreMappedWorkspace,
   saveWorkspaceInBackground,
-  refreshSessionChangeSummary
+  refreshSessionChangeSummary,
+  checkpointSyncJob,
+  offerSyncJobResume,
+  listenForShutdownRequests
 } from './services/page-effects.ts';
 import {
   availableDirectoryFilters,
@@ -363,46 +365,14 @@ export default function Home() {
     if (!hydrated || !trackerWindow().__portableHost) return;
     return startPortablePresenceHeartbeat(() => launcherPost('/api/presence', true));
   }, [hydrated]);
-  useEffect(() => {
-    const systemId = trackerWindow().__activeSystemId;
-    if (!systemId || !processing) return;
-    const root = rootFor(systemId),
-      job = activeSyncJobs.get(systemId);
-    if (!root || !job) return;
-    const stage = syncStageForProgress(job.stage, processing, !!pendingSync);
-    const next = advanceSyncJob(
-        job,
-        stage,
-        processing.detail ?? processing.phase,
-        processing.processed ?? 0,
-        processing.total ?? 0
-      ),
-      key = `${systemId}:${next.stage}:${next.processed}:${next.total}:${next.message}`;
-    if (key === syncCheckpointWriteKey.current) return;
-    syncCheckpointWriteKey.current = key;
-    activeSyncJobs.set(systemId, next);
-    const timer = window.setTimeout(
-      () => void persistSyncJob(root, next).catch(() => undefined),
-      250
-    );
-    return () => window.clearTimeout(timer);
-  }, [processing, pendingSync]);
-  useEffect(() => {
-    const systemId = selected,
-      root = rootFor(systemId);
-    if (!hydrated || !systemId || !root || sessionState !== 'active') return;
-    void readSyncJob(root)
-      .then(job => {
-        if (!job || !job.recoverable || activeSyncJobs.has(systemId)) return;
-        activeSyncJobs.set(systemId, job);
-        setSessionMessage(
-          current =>
-            current ||
-            `Prior Sync stopped during ${job.stage}. Run Sync to resume from protected journals.`
-        );
-      })
-      .catch(() => undefined);
-  }, [hydrated, selected, sessionState]);
+  useEffect(
+    () => checkpointSyncJob({ pendingSync, processing, syncCheckpointWriteKey }),
+    [processing, pendingSync]
+  );
+  useEffect(
+    () => offerSyncJobResume({ hydrated, selected, sessionState, setSessionMessage }),
+    [hydrated, selected, sessionState]
+  );
   // Reopens the saved Sync review only while the records still match the ones it was built from.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
@@ -798,21 +768,10 @@ export default function Home() {
   // Runs the file moves record changes queued for this system, saves the result locally, and returns the records to publish.
   // prepareShutdown closes over the same current values listed below.
   /* eslint-disable react-hooks/exhaustive-deps */
-  useEffect(() => {
-    const requested = (event: Event) => {
-        event.preventDefault();
-        void prepareShutdown((event as CustomEvent<{ reason?: string }>).detail?.reason || 'idle');
-      },
-      closing = () => {
-        void prepareShutdown('browser window closed');
-      };
-    window.addEventListener('tracker-shutdown-request', requested);
-    window.addEventListener('pagehide', closing);
-    return () => {
-      window.removeEventListener('tracker-shutdown-request', requested);
-      window.removeEventListener('pagehide', closing);
-    };
-  }, [accessMode, systems, users, recognitionAliases, sessionId, sessionState]);
+  useEffect(
+    () => listenForShutdownRequests({ prepareShutdown }),
+    [accessMode, systems, users, recognitionAliases, sessionId, sessionState]
+  );
   /* eslint-enable react-hooks/exhaustive-deps */
   /** The evidence type a scanned file must be signed as: its system requires that type signed, and the file is not already recorded. */
   function syncSignatureRequirement(systemId: string, filename: string, path: string) {
@@ -859,46 +818,6 @@ export default function Home() {
             message: processing.detail ?? processing.phase
           }
         : sessionChangeSummary;
-  const modalLabel =
-    modal === 'systems'
-      ? 'Manage Information Systems'
-      : modal === 'organizations'
-        ? 'Manage Organizations'
-        : modal === 'contacts'
-          ? 'Organization Contacts'
-          : modal === 'share'
-            ? 'Share with Organizations'
-            : modal === 'organization-status'
-              ? 'Organization Status File'
-              : modal === 'archived'
-                ? 'Archived Systems'
-                : modal === 'add'
-                  ? 'Add User'
-                  : modal === 'messages'
-                    ? 'Prepare Compliance Email'
-                    : modal === 'report'
-                      ? 'Compliance Snapshot'
-                      : modal === 'user'
-                        ? 'User Record'
-                        : modal === 'renamer'
-                          ? 'Document Renamer'
-                          : modal === 'unarchive'
-                            ? 'Unarchive Evidence'
-                            : modal === 'reconciliation'
-                              ? 'Reconciliation'
-                              : modal === 'sync-review'
-                                ? 'Review Sync Results'
-                                : modal === 'last-results'
-                                  ? 'Last Results'
-                                  : modal === 'restore'
-                                    ? 'Restore Backup'
-                                    : modal === 'audit'
-                                      ? 'Audit Log'
-                                      : modal === 'operators'
-                                        ? 'Operator Directory'
-                                        : modal === 'colors'
-                                          ? 'Color Scheme'
-                                          : 'A.U.D.I.T. Dialog';
   const {
     chooseAccessMode,
     switchAccessMode,
@@ -1362,7 +1281,6 @@ export default function Home() {
           mapFolder={mapFolder}
           messagePreset={messagePreset}
           modal={modal}
-          modalLabel={modalLabel}
           openEvidenceLocation={openEvidenceLocation}
           openReconciliation={openReconciliation}
           openUser={openUser}

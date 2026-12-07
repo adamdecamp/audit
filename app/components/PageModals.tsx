@@ -153,27 +153,6 @@ export type PageModalsProps = {
     | 'operators'
     | 'colors'
     | null;
-  modalLabel:
-    | 'Manage Information Systems'
-    | 'Manage Organizations'
-    | 'Organization Contacts'
-    | 'Share with Organizations'
-    | 'Organization Status File'
-    | 'Archived Systems'
-    | 'Add User'
-    | 'Prepare Compliance Email'
-    | 'Compliance Snapshot'
-    | 'User Record'
-    | 'Document Renamer'
-    | 'Unarchive Evidence'
-    | 'Reconciliation'
-    | 'Review Sync Results'
-    | 'Last Results'
-    | 'Restore Backup'
-    | 'Audit Log'
-    | 'Operator Directory'
-    | 'Color Scheme'
-    | 'A.U.D.I.T. Dialog';
   openEvidenceLocation: (user: UserRecord, artifact: Artifact) => Promise<void>;
   openReconciliation: () => Promise<void>;
   openUser: (u: UserRecord) => void;
@@ -292,7 +271,6 @@ export function PageModals({
   mapFolder,
   messagePreset,
   modal,
-  modalLabel,
   openEvidenceLocation,
   openReconciliation,
   openUser,
@@ -341,6 +319,46 @@ export function PageModals({
   users,
   writeSystemManifest
 }: PageModalsProps) {
+  const modalLabel =
+    modal === 'systems'
+      ? 'Manage Information Systems'
+      : modal === 'organizations'
+        ? 'Manage Organizations'
+        : modal === 'contacts'
+          ? 'Organization Contacts'
+          : modal === 'share'
+            ? 'Share with Organizations'
+            : modal === 'organization-status'
+              ? 'Organization Status File'
+              : modal === 'archived'
+                ? 'Archived Systems'
+                : modal === 'add'
+                  ? 'Add User'
+                  : modal === 'messages'
+                    ? 'Prepare Compliance Email'
+                    : modal === 'report'
+                      ? 'Compliance Snapshot'
+                      : modal === 'user'
+                        ? 'User Record'
+                        : modal === 'renamer'
+                          ? 'Document Renamer'
+                          : modal === 'unarchive'
+                            ? 'Unarchive Evidence'
+                            : modal === 'reconciliation'
+                              ? 'Reconciliation'
+                              : modal === 'sync-review'
+                                ? 'Review Sync Results'
+                                : modal === 'last-results'
+                                  ? 'Last Results'
+                                  : modal === 'restore'
+                                    ? 'Restore Backup'
+                                    : modal === 'audit'
+                                      ? 'Audit Log'
+                                      : modal === 'operators'
+                                        ? 'Operator Directory'
+                                        : modal === 'colors'
+                                          ? 'Color Scheme'
+                                          : 'A.U.D.I.T. Dialog';
   return (
     <AccessibleModal
       label={modalLabel}
