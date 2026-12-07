@@ -2,7 +2,7 @@ import assert from'node:assert/strict';
 import test from'node:test';
 import{recognizeEvidence,normalizedRecognitionPattern}from'../app/application/evidence-recognition-service.ts';
 import{approveRecognitionAlias,editRecognitionAlias,revokeRecognitionAlias}from'../app/application/recognition-alias-service.ts';
-import{buildTrackerFilename}from'../app/document-renamer-utils.ts';
+import{buildTrackerFilename}from'../app/application/document-renamer-utils.ts';
 import type{RecognitionAlias,UserRecord}from'../app/domain/tracker-models.ts';
 
 const user=(id:string,last:string,first:string,organization='LM'):UserRecord=>({id,systemId:'s1',organization,affiliatedOrganizations:[],last,first,middle:'',email:`${first}.${last}@example.test`,disabled:false,roles:['General'],privilegedUsernames:[],privilegedTypes:[],artifacts:[],changes:[],exceptions:[]});

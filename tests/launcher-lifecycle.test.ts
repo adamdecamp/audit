@@ -5,7 +5,7 @@ import {formatDeleteUserCompletionAudit} from '../app/application/user-deletion-
 import {readPageSource} from './page-source.ts';
 
 const page=readPageSource();
-const workflowTypes=readFileSync(new URL('../app/tracker-workflow-types.ts',import.meta.url),'utf8');
+const workflowTypes=readFileSync(new URL('../app/application/tracker-workflow-types.ts',import.meta.url),'utf8');
 const launcher=readFileSync(new URL('../portable-launcher/Program.cs',import.meta.url),'utf8');
 const policy=readFileSync(new URL('../portable-launcher/LauncherPolicy.cs',import.meta.url),'utf8');
 const storageRequest=readFileSync(new URL('../app/infrastructure/portable-storage-request.ts',import.meta.url),'utf8');

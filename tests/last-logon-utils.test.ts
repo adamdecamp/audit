@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lastLogonActionSummary,lastLogonFromAudit} from '../app/last-logon-utils.ts';
-import type {AuditEntry} from '../app/audit-utils.ts';
+import {lastLogonActionSummary,lastLogonFromAudit} from '../app/application/last-logon-utils.ts';
+import type {AuditEntry} from '../app/lib/audit-utils.ts';
 
 function entry(sequence:number,actor:string,action:string):AuditEntry{return{version:1,sequence,timestampUtc:`2026-10-27T10:00:${String(sequence).padStart(2,'0')}.000Z`,actor,action,previousHash:'0'.repeat(64),entryHash:'1'.repeat(64)}}
 

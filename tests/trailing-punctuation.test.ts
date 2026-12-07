@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
-const helpers=readFileSync(new URL('../app/page-helpers.ts',import.meta.url),'utf8');
+const helpers=readFileSync(new URL('../app/services/page-helpers.ts',import.meta.url),'utf8');
 // page-helpers.ts imports browser-only modules, so the function under test is evaluated from its own source line.
 const source=helpers.match(/export function withoutTrailingPunctuation\(text:string\)\{([^\n]*)\}\r?\n/);
 assert.ok(source,'withoutTrailingPunctuation is defined on one line');

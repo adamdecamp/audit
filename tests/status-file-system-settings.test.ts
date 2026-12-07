@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createOrganizationStatusPackage,parseOrganizationStatusPackage} from '../app/organization-status-package.ts';
+import {createOrganizationStatusPackage,parseOrganizationStatusPackage} from '../app/application/organization-status-package.ts';
 import {organizationStatusPayload} from '../app/application/organization-share-email.ts';
 import {offlineSnapshotRecords} from '../app/application/offline-snapshot.ts';
 import {decodeRequirementPolicy} from '../app/domain/requirement-policy.ts';
-import {registerSystemTimeZones} from '../app/compliance-time-zone.ts';
+import {registerSystemTimeZones} from '../app/lib/compliance-time-zone.ts';
 import type {SystemRecord,UserRecord} from '../app/domain/tracker-models.ts';
 
 // Synthetic records only; no operational data.

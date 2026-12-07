@@ -1,5 +1,5 @@
 import {validContactEmail,type OrganizationContact} from '../domain/organization-contacts.ts';
-import {outlookDraftSubject} from '../notification-utils.ts';
+import {outlookDraftSubject} from './notification-utils.ts';
 
 /** The launcher accepts at most this many addresses on one draft's To line. */
 export const organizationEmailRecipientLimit=20;

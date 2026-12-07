@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {officialEmailUpdate} from '../app/user-update-utils.ts';
+import {officialEmailUpdate} from '../app/lib/user-update-utils.ts';
 import {readPageSource} from './page-source.ts';
 
 const addUser=readFileSync(new URL('../app/components/AddUser.tsx',import.meta.url),'utf8');

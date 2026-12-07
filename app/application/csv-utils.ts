@@ -1,8 +1,8 @@
-import type {SystemRecord,UserRecord} from './domain/tracker-models.ts';
-import {allEvidenceKinds} from './filename-utils.ts';
+import type {SystemRecord,UserRecord} from '../domain/tracker-models.ts';
+import {allEvidenceKinds} from '../lib/filename-utils.ts';
 import {daysOverdueFor,daysUntilDueFor,directoryStatusFor,exceptionFor,newestArtifactFor,requiredKinds,statusFor} from './user-status-utils.ts';
-import {evidenceKindsFor,kindLabelFor,requirementStatusLabel,roleLabelFor} from './user-requirements.ts';
-import {complianceLabels,userComplianceLabel} from './application/user-compliance.ts';
+import {evidenceKindsFor,kindLabelFor,requirementStatusLabel,roleLabelFor} from '../domain/user-requirements.ts';
+import {complianceLabels,userComplianceLabel} from './user-compliance.ts';
 
 // One line per cell, like oneLineText, but whole: that helper caps text at 500 characters for messages, and an export
 // must not silently cut a long affiliated-organization list or Action needed summary.
@@ -16,7 +16,7 @@ export function csvRows(users:UserRecord[],systems:SystemRecord[],kinds:string[]
  return render(rows);
 }
 
-export {complianceLabels as csvCompliance} from './application/user-compliance.ts';
+export {complianceLabels as csvCompliance} from './user-compliance.ts';
 
 /** One requirement's plain-language status for the directory export, and whether it counts as met. */
 function requirementCell(user:UserRecord,kind:string,asOf:Date){

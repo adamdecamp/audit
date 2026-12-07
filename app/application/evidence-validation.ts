@@ -1,9 +1,9 @@
 import {unzipSync} from 'fflate';
 import type {PDFDocument} from 'pdf-lib';
 import {organizationFromFolderPath} from './document-renamer-utils.ts';
-import {errorDetail} from './error-utils.ts';
-import {evidenceFilenamePassesStorageGate,filenameIdentityMatches,filenameMatchesKind,identityFromFilename} from './filename-utils.ts';
-import {rawPdfHasSignature,unsignedEvidenceMessage} from './evidence-signature.ts';
+import {errorDetail} from '../lib/error-utils.ts';
+import {evidenceFilenamePassesStorageGate,filenameIdentityMatches,filenameMatchesKind,identityFromFilename} from '../lib/filename-utils.ts';
+import {rawPdfHasSignature,unsignedEvidenceMessage} from '../lib/evidence-signature.ts';
 
 export const evidenceFileLimit=100*1024*1024;
 const zipEntryLimit=8,zipExpansionRatioLimit=200;
@@ -92,7 +92,7 @@ function encryptedFilenameOverrideAllowed(filename:string,path:string,rootName='
 async function pdfDigitallySigned(inspected:InspectedEvidence,opened?:PDFDocument){
  if(rawPdfHasSignature(inspected.pdfBytes))return true;
  if(inspected.encryptedPdf)return false;
- try{const{pdfHasSignedSignatureField}=await import('./saar-form-utils.ts');return pdfHasSignedSignatureField(opened??await (await import('pdf-lib')).PDFDocument.load(inspected.pdfBytes))}catch{return false}
+ try{const{pdfHasSignedSignatureField}=await import('../lib/saar-form-utils.ts');return pdfHasSignedSignatureField(opened??await (await import('pdf-lib')).PDFDocument.load(inspected.pdfBytes))}catch{return false}
 }
 
 /** Rejects a file that is not digitally signed when `signatureRequiredFor` names its evidence type; otherwise does nothing. */

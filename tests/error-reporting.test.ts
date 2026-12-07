@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {installGlobalErrorReporting} from '../app/error-report-events.ts';
-import {errorReportDetail} from '../app/error-utils.ts';
+import {installGlobalErrorReporting} from '../app/lib/error-report-events.ts';
+import {errorReportDetail} from '../app/lib/error-utils.ts';
 import {readPageSource} from './page-source.ts';
 
 test('uncaught browser errors and unhandled rejections reach the central reporter',async()=>{

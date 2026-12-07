@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {canonicalJson,decodeSavedReconciliation,decodeSavedSyncReview,lastResultExpired,lastResultsMaxAgeMs,lastResultsNotice,readLastResults,recordsFingerprint,restoredSyncReview,savedReconciliation,savedSyncReview,syncReviewItemCount} from '../app/application/last-results.ts';
-import type {PendingSync} from '../app/tracker-workflow-types.ts';
+import type {PendingSync} from '../app/application/tracker-workflow-types.ts';
 import type {SystemRecord,UserRecord} from '../app/domain/tracker-models.ts';
 
 const hash=async(text:string)=>createHash('sha256').update(text).digest('hex');

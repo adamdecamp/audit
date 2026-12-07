@@ -1,7 +1,7 @@
 'use client';
 
 import {useRef,useState} from 'react';
-import {useFocusTrap} from './useFocusTrap.ts';
+import {useFocusTrap} from '../hooks/useFocusTrap.ts';
 import {exportLegacyWorkspaceRecovery,resetLegacyWorkspaceRecovery} from '../infrastructure/legacy-workspace-recovery.ts';
 import type {LegacyWorkspaceRecoveryResult,LegacyWorkspaceRecoveryStatus,LegacyWorkspaceReviewPackage} from '../infrastructure/portable-contracts.ts';
 

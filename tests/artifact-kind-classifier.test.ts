@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {artifactKindFromFilename,artifactKinds,filenameMatchesKind,validateNewUserSaarFilename} from '../app/filename-utils.ts';
+import {artifactKindFromFilename,artifactKinds,filenameMatchesKind,validateNewUserSaarFilename} from '../app/lib/filename-utils.ts';
 
 const cases:[kind:string,aliases:string[]][]= [
  ['SAAR',['GEN SAAR','PRIV dev SAAR','GEN DD Form 2875','PRIV admin DD2875','Form 2875','Access Request','GEN System Access Request','PRIV cyber System Authorization Access Request']],

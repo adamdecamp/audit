@@ -1,4 +1,4 @@
-import {agreementArtifactKind} from '../filename-utils.ts';
+import {agreementArtifactKind} from '../lib/filename-utils.ts';
 
 export type ArtifactRecognitionRule={kind:string;all?:string[][];any?:string[];compact?:string[]};
 

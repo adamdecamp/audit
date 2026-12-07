@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {changeActionText,privilegedTypeChangeText} from '../app/application/user-information-edit.ts';
-import {approvedNewUserRecord} from '../app/sync-review-utils.ts';
+import {approvedNewUserRecord} from '../app/application/sync-review-utils.ts';
 import {readPageSource} from './page-source.ts';
 
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');

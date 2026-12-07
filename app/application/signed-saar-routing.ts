@@ -1,7 +1,7 @@
 import {sortContacts,validContactEmail,type OrganizationContact} from '../domain/organization-contacts.ts';
-import {disabledSaarFilename,filenameMatchesKind} from '../filename-utils.ts';
-import {outlookDraftSubject} from '../notification-utils.ts';
-import type {SaarFormFields} from '../saar-form-utils.ts';
+import {disabledSaarFilename,filenameMatchesKind} from '../lib/filename-utils.ts';
+import {outlookDraftSubject} from './notification-utils.ts';
+import type {SaarFormFields} from '../lib/saar-form-utils.ts';
 
 /**
  * A SAAR is complete once the requester (block 12), the supervisor (block 17), the Information Owner/OPR, who is the

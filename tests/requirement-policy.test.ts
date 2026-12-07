@@ -3,13 +3,13 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {decodeRequirementPolicy,defaultRequirementPolicy,describeRequirementPolicyChange,requiredKindsUnder,sameRequirementPolicy,type RequirementPolicy} from '../app/domain/requirement-policy.ts';
 import {draftFromPolicy,policyFromDraft} from '../app/application/requirement-policy-draft.ts';
-import {allUserKindsFor,registerSystemRequirementPolicies,requiredKindsForUser,requirementPolicyFor} from '../app/user-requirements.ts';
-import {requirementDueDate} from '../app/compliance-rules.ts';
-import {registerSystemTimeZones} from '../app/compliance-time-zone.ts';
-import {statusFor} from '../app/user-status-utils.ts';
+import {allUserKindsFor,registerSystemRequirementPolicies,requiredKindsForUser,requirementPolicyFor} from '../app/domain/user-requirements.ts';
+import {requirementDueDate} from '../app/domain/compliance-rules.ts';
+import {registerSystemTimeZones} from '../app/lib/compliance-time-zone.ts';
+import {statusFor} from '../app/application/user-status-utils.ts';
 import {complianceTrend} from '../app/application/compliance-trend.ts';
 import {describeSystemEdit} from '../app/application/system-edit.ts';
-import {rollbackManifestV11ToV10} from '../app/data-migrations.ts';
+import {rollbackManifestV11ToV10} from '../app/application/data-migrations.ts';
 import type {SystemRecord,UserRecord} from '../app/domain/tracker-models.ts';
 
 // Synthetic records only; no operational data.

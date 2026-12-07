@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {relabelArtifactsForUserIdentity} from '../app/application/user-information-edit.ts';
-import {saarLabelFromFilename} from '../app/filename-utils.ts';
+import {saarLabelFromFilename} from '../app/lib/filename-utils.ts';
 
 const base={id:'user-3',systemId:'system-1',organization:'GOV',affiliatedOrganizations:[],last:'Shaw',first:'Vivian',middle:'',email:'vivian.shaw@example.test',disabled:false,roles:['General','Privileged'],privilegedUsernames:['vshaw.sa'],privilegedTypes:['SA','DBA']};
 
@@ -37,6 +37,6 @@ test('the SAAR label is read from the filename',()=>{
 });
 
 test('reactivation keeps the disabled SAAR label when it removes the disabled marker',()=>{
- const storage=readFileSync(new URL('../app/evidence-storage.ts',import.meta.url),'utf8');
+ const storage=readFileSync(new URL('../app/services/evidence-storage.ts',import.meta.url),'utf8');
  assert.match(storage,/const own=saarLabelFromFilename\(candidate\.filename\),role=own\?\.role\?\?\(user\.roles\.includes\('Privileged'\)\?'PRIV':'GEN'\),filename=canonicalManualEvidenceFilename\(\{filename:candidate\.filename,kind:'SAAR',[^}]*privilegedType:own\?own\.privilegedType:user\.privilegedTypes\[0\]\}\);/);
 });

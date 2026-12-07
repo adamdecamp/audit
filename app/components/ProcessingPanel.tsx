@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {formatStepDuration,slowestStep,type ProcessingStep} from '../processing-steps.ts';
+import {formatStepDuration,slowestStep,type ProcessingStep} from '../lib/processing-steps.ts';
 
 export type ProcessingStatus={title:string;phase:string;processed:number;total?:number;unit:string;state:'running'|'complete'|'error';detail?:string;startedAtMs?:number;operationStartedAtMs?:number;completedAtMs?:number;steps?:ProcessingStep[]};
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isLegacyImport,shouldReadPdfForFilenameNormalization,syncModeDescription,syncModeLabel} from '../app/sync-mode-utils.ts';
+import {isLegacyImport,shouldReadPdfForFilenameNormalization,syncModeDescription,syncModeLabel} from '../app/lib/sync-mode-utils.ts';
 
 test('Daily Sync is the strict fast path',()=>{
  assert.equal(isLegacyImport('daily'),false);

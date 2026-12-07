@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {decodeJsonResponse} from '../infrastructure/runtime-decoders';
 import {decodeOutlookHeldList,type OutlookHeldItem,type OutlookHeldList} from '../infrastructure/outlook-intake-contract';
 import {outlookHeldCorrection,outlookHeldDraft,outlookHeldFilename,outlookHeldOrganizationChange,outlookHeldReasonLabel,outlookHeldUserChoices,type OutlookHeldDraft} from '../application/outlook-intake';
-import {evidenceKindsFor,kindLabelFor} from '../user-requirements';
+import {evidenceKindsFor,kindLabelFor} from '../domain/user-requirements';
 import type {UserRecord} from '../domain/tracker-models';
 import type {OutlookIntakeRequest} from './OutlookIntakePanel';
 

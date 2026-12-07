@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isDtaOnlyPrivilegedUser,requirementAppliesToUser,requirementStatusLabel,requiredKindsForUser} from '../app/user-requirements.ts';
+import {isDtaOnlyPrivilegedUser,requirementAppliesToUser,requirementStatusLabel,requiredKindsForUser} from '../app/domain/user-requirements.ts';
 
 test('marks the 8140 memo not applicable for a DTA-only privileged user',()=>{
  const user={roles:['Privileged'],privilegedTypes:['_dTa']};

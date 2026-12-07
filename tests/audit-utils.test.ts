@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {auditGenesisHash,buildAuditEntry,verifyAuditText,type AuditChainState} from '../app/audit-utils.ts';
+import {auditGenesisHash,buildAuditEntry,verifyAuditText,type AuditChainState} from '../app/lib/audit-utils.ts';
 
 test('creates and verifies a chained audit log with ISO UTC timestamps',async()=>{
  let state:AuditChainState={entries:0,headHash:auditGenesisHash};

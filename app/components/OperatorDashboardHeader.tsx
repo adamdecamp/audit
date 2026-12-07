@@ -2,10 +2,10 @@
 
 import {useEffect,useRef,useState} from 'react';
 import type {SystemRecord} from '../domain/tracker-models';
-import type {AccessMode} from '../session-utils';
+import type {AccessMode} from '../lib/session-utils';
 import {SessionChangeIndicator,type SessionChangeSummary} from './SessionChangeIndicator';
 import {isOfflineSnapshotSystem} from '../application/offline-snapshot';
-import {editionLabel} from '../app-edition';
+import {editionLabel} from '../lib/app-edition';
 
 type Props={
  dark:boolean;

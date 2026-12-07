@@ -2,7 +2,7 @@
 
 import {useMemo,useState} from 'react';
 import {AccessibleModal} from './AccessibleModal';
-import {fallbackTimeZone,isValidTimeZone,timeZoneLabel,timeZoneOptions} from '../compliance-time-zone';
+import {fallbackTimeZone,isValidTimeZone,timeZoneLabel,timeZoneOptions} from '../lib/compliance-time-zone';
 import {needsTimeZonePrompt} from '../application/system-edit';
 import {notify} from './NotificationCenter';
 import type {SystemRecord} from '../domain/tracker-models';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {normalizePrivilegedTypes} from '../app/privileged-type-utils.ts';
+import {normalizePrivilegedTypes} from '../app/lib/privileged-type-utils.ts';
 
 const identityReview=readFileSync(new URL('../app/components/SyncIdentityReview.tsx',import.meta.url),'utf8');
 

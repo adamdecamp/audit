@@ -1,12 +1,12 @@
-import type {AuditEntry} from './audit-utils.ts';
-import type {EvidenceCollisionClassification} from './cleanup-utils.ts';
+import type {AuditEntry} from '../lib/audit-utils.ts';
+import type {EvidenceCollisionClassification} from '../lib/cleanup-utils.ts';
 import type {RenamerAnalysis} from './document-renamer-utils.ts';
-import type {SyncIndexEntry} from './sync-utils.ts';
-import type {SyncMode} from './sync-mode-utils.ts';
-import type {SystemRecord,UserExtractionProvenance,UserRecord} from './domain/tracker-models.ts';
-import type {SyncJobCheckpoint} from './application/sync-job-state.ts';
-import type {CompletedSaar} from './application/signed-saar-routing.ts';
-import type {CachedMappingContract} from './infrastructure/portable-contracts.ts';
+import type {SyncIndexEntry} from '../lib/sync-utils.ts';
+import type {SyncMode} from '../lib/sync-mode-utils.ts';
+import type {SystemRecord,UserExtractionProvenance,UserRecord} from '../domain/tracker-models.ts';
+import type {SyncJobCheckpoint} from './sync-job-state.ts';
+import type {CompletedSaar} from './signed-saar-routing.ts';
+import type {CachedMappingContract} from '../infrastructure/portable-contracts.ts';
 
 export type DirectoryWithEntries=FileSystemDirectoryHandle&{entries:()=>AsyncIterableIterator<[string,FileSystemHandle]>};
 export type PortableRoot={kind:'portable';systemId:string;name:string};

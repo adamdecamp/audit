@@ -1,5 +1,5 @@
-import {buildTrackerFilename} from '../document-renamer-utils.ts';
-import type {RenamerItem} from '../tracker-workflow-types.ts';
+import {buildTrackerFilename} from './document-renamer-utils.ts';
+import type {RenamerItem} from './tracker-workflow-types.ts';
 
 /** `kinds` are the types the system knows; a file read as another system's type gets no new name until one is chosen. */
 export function renamerProposalState(source:RenamerItem[],kinds?:readonly string[],systemId?:string){

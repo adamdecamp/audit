@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {artifactKindFromFilename,artifactStorageFolder,canonicalArtifactKind,canonicalEvidenceFilename,canonicalManualEvidenceFilename,organizationArtifactStorageFolder,registerCustomEvidenceTypes} from '../app/filename-utils.ts';
+import {artifactKindFromFilename,artifactStorageFolder,canonicalArtifactKind,canonicalEvidenceFilename,canonicalManualEvidenceFilename,organizationArtifactStorageFolder,registerCustomEvidenceTypes} from '../app/lib/filename-utils.ts';
 import {addedCustomTypes,customCodeInsideBuiltInName,customTypeClashes,customTypeConflict,customTypeProblem,decodeRequirementPolicy,removedCustomTypes,defaultRequirementPolicy,describeRequirementPolicyChange,otherSystemCustomTypes,type RequirementPolicy} from '../app/domain/requirement-policy.ts';
 import {builtInRulesKeepingCustomTypes,draftFromPolicy,newCustomRow,policyFromDraft,suggestedCode} from '../app/application/requirement-policy-draft.ts';
-import {evidenceKindsFor,evidenceKindsForSystems,registerSystemRequirementPolicies,requiredKindsForUser} from '../app/user-requirements.ts';
-import {registerSystemTimeZones} from '../app/compliance-time-zone.ts';
-import {statusFor} from '../app/user-status-utils.ts';
-import {notificationFilenameStandard} from '../app/notification-utils.ts';
+import {evidenceKindsFor,evidenceKindsForSystems,registerSystemRequirementPolicies,requiredKindsForUser} from '../app/domain/user-requirements.ts';
+import {registerSystemTimeZones} from '../app/lib/compliance-time-zone.ts';
+import {statusFor} from '../app/application/user-status-utils.ts';
+import {notificationFilenameStandard} from '../app/application/notification-utils.ts';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
 
 // Synthetic records only; no operational data.
@@ -117,7 +117,7 @@ test('Use Built-in Rules resets the built-in rules and keeps the system’s cust
 });
 
 test('a short custom type name never makes an organization folder look like a type folder',()=>{
- const storage=read('../portable-launcher/PortableStorage.cs'),systemStorage=read('../app/system-storage.ts'),evidence=read('../app/evidence-storage.ts');
+ const storage=read('../portable-launcher/PortableStorage.cs'),systemStorage=read('../app/services/system-storage.ts'),evidence=read('../app/services/evidence-storage.ts');
  assert.match(storage,/AllArtifactDirectoryNames\(\)\.Except\(ArtifactDirectoryNames\)\.Any\(item => String\.Equals\(value, item, StringComparison\.OrdinalIgnoreCase\) \|\| parent\.Length > 0 && String\.Equals\(value, parent \+ " " \+ item, StringComparison\.OrdinalIgnoreCase\)\)/,'custom folders match exactly');
  assert.match(storage,/artifactStorage = IsArtifactStorageDirectory\(directory\)/);
  assert.match(storage,/if \(IsManagedStorageDirectory\(name\) \|\| IsArtifactStorageDirectory\(directory\) \|\| reparsePoint\) continue;/);
@@ -217,7 +217,7 @@ test('Notices and Daily Sync use only the types the systems in scope know',()=>{
 });
 
 test('the Renamer and Outlook intake name custom-type files with the type’s code and offer only the system’s types',async()=>{
- const {buildTrackerFilename}=await import('../app/document-renamer-utils.ts');
+ const {buildTrackerFilename}=await import('../app/application/document-renamer-utils.ts');
  const {renamerProposalState}=await import('../app/application/renamer-review-service.ts');
  registerCustomEvidenceTypes([{name:'Insider Threat',code:'ITA_Annual'}]);
  const name=buildTrackerFilename({kind:'Insider Threat',first:'Jane',last:'Doe',organization:'ORG',date:'2026-01-01',role:'',privilegedType:''});
@@ -239,8 +239,8 @@ test('the Renamer and Outlook intake name custom-type files with the type’s co
 });
 
 test('each system reads its own custom codes, even when another system gives the same code to another type',async()=>{
- const {buildTrackerFilename}=await import('../app/document-renamer-utils.ts');
- const {newestArtifactFor,statusFor}=await import('../app/user-status-utils.ts');
+ const {buildTrackerFilename}=await import('../app/application/document-renamer-utils.ts');
+ const {newestArtifactFor,statusFor}=await import('../app/application/user-status-utils.ts');
  const policy=(name:string,code:string):RequirementPolicy=>decodeRequirementPolicy({requirements:[saar,{kind:name,audience:'All Users',renewalMonths:12}],customTypes:[{name,code}]})!;
  registerSystemRequirementPolicies([{id:'sys-a',requirementPolicy:policy('Building Badge','BADGE')},{id:'sys-b',requirementPolicy:policy('Badge Training','BADGE')},{id:'sys-c',requirementPolicy:policy('Badge Training','BDG_TRN')}]);
  const file='Doe_Jane_(ORG)_BADGE_01JAN2026.pdf.zip';
@@ -263,8 +263,8 @@ test('each system reads its own custom codes, even when another system gives the
 });
 
 test('Sync and the Document Renamer judge a loose PDF’s name by the system’s own custom codes',async()=>{
- const {documentNeedsFilenameNormalization}=await import('../app/document-renamer-utils.ts');
- const {looksLikeEvidenceFilename}=await import('../app/filename-utils.ts');
+ const {documentNeedsFilenameNormalization}=await import('../app/application/document-renamer-utils.ts');
+ const {looksLikeEvidenceFilename}=await import('../app/lib/filename-utils.ts');
  const policy=(code:string):RequirementPolicy=>decodeRequirementPolicy({requirements:[saar,{kind:'Badge Training',audience:'All Users',renewalMonths:12}],customTypes:[{name:'Badge Training',code}]})!;
  // The same type name with a different code on each system: the shared list keeps the first system's code.
  registerSystemRequirementPolicies([{id:'sys-b',requirementPolicy:policy('BADGE')},{id:'sys-c',requirementPolicy:policy('BDG_TRN')}]);
@@ -275,7 +275,7 @@ test('Sync and the Document Renamer judge a loose PDF’s name by the system’s
  assert.equal(looksLikeEvidenceFilename(file),false);
  assert.equal(looksLikeEvidenceFilename(file,'sys-c'),true);
  registerSystemRequirementPolicies([]);
- const page=read('../app/page.tsx'),renamer=read('../app/renamer-analysis.ts'),modal=read('../app/components/DocumentRenamerModal.tsx');
+ const page=read('../app/page.tsx'),renamer=read('../app/services/renamer-analysis.ts'),modal=read('../app/components/DocumentRenamerModal.tsx');
  assert.match(page,/looksLikeEvidenceFilename\(rejected\.filename,systemId\)/);
  assert.match(page,/evidenceFiles=files\.filter\(filename=>looksLikeEvidenceFilename\(filename,systemId\)\)/,'new-user evidence is read by the system too');
  assert.match(page,/documentNeedsFilenameNormalization\(item\.filename,item\.path,h\.name,systemId\)/);
@@ -284,7 +284,7 @@ test('Sync and the Document Renamer judge a loose PDF’s name by the system’s
 });
 
 test('notices name each system’s own filename code for a custom type',async()=>{
- const {notificationBody,notificationWordingFor,individualNotificationBody}=await import('../app/notification-utils.ts');
+ const {notificationBody,notificationWordingFor,individualNotificationBody}=await import('../app/application/notification-utils.ts');
  const policy=(code:string):RequirementPolicy=>decodeRequirementPolicy({requirements:[saar,{kind:'Badge Training',audience:'All Users',renewalMonths:12}],customTypes:[{name:'Badge Training',code}]})!;
  registerSystemRequirementPolicies([{id:'sys-b',requirementPolicy:policy('BADGE')},{id:'sys-c',requirementPolicy:policy('BDG_TRN')}]);
  const own=notificationWordingFor([policy('BDG_TRN')]);

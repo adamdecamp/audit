@@ -25,22 +25,29 @@ function resolvedLocalImport(from:string,specifier:string):string|undefined{
  return resolve(dirname(from),specifier).split(sep).join('/');
 }
 
-test('domain, application, and infrastructure layers cannot depend on React presentation code',()=>{
+test('lib, domain, application, and infrastructure layers cannot depend on React presentation code',()=>{
  const violations:string[]=[];
  for(const path of sourceFiles(appRoot)){
   const normalized=path.split(sep).join('/');
-  const layer=normalized.includes('/app/domain/')?'domain':normalized.includes('/app/application/')?'application':normalized.includes('/app/infrastructure/')?'infrastructure':undefined;
+  const layer=(['lib','domain','application','infrastructure'] as const).find(name=>normalized.includes(`/app/${name}/`));
   if(!layer)continue;
   for(const specifier of importsOf(path)){
    const target=resolvedLocalImport(path,specifier);
    if(!target)continue;
-   const presentation=target.includes('/app/components/')||/\/app\/page$/.test(target)||target.includes('/app/user-guide/');
+   const presentation=['components','hooks','services','user-guide'].some(folder=>target.includes(`/app/${folder}/`))||/\/app\/page$/.test(target);
+   const libViolation=layer==='lib'&&!target.includes('/app/lib/');
    const inwardViolation=layer==='domain'&&(target.includes('/app/application/')||target.includes('/app/infrastructure/'));
    const infrastructureToApplication=layer==='infrastructure'&&target.includes('/app/application/');
-   if(presentation||inwardViolation||infrastructureToApplication)violations.push(`${relative(root,path)} -> ${specifier}`);
+   if(presentation||libViolation||inwardViolation||infrastructureToApplication)violations.push(`${relative(root,path)} -> ${specifier}`);
   }
  }
  assert.deepEqual(violations,[],`Layer violations:\n${violations.join('\n')}`);
+});
+
+test('the app root holds only the route files; shared modules live in a layer folder',()=>{
+ const allowed=new Set(['page.tsx','layout.tsx','globals.css','vite-env.d.ts','application','components','data','domain','hooks','infrastructure','lib','services','user-guide','workers']);
+ const unexpected=readdirSync(appRoot).filter(name=>!allowed.has(name));
+ assert.deepEqual(unexpected,[],'Put a new module in app/lib, domain, application, infrastructure, services, hooks, or components (see docs/ARCHITECTURE.md).');
 });
 
 test('no reusable module imports the monolithic route component',()=>{
@@ -55,7 +62,7 @@ test('architectural size budgets prevent silent monolith growth',()=>{
  const storageLines=readFileSync(join(root,'portable-launcher','PortableStorage.cs'),'utf8').split(/\r?\n/).length;
  const launcherLines=readFileSync(join(root,'portable-launcher','Program.cs'),'utf8').split(/\r?\n/).length;
  assert.ok(pageBytes<=300_000,`app/page.tsx is ${pageBytes} bytes; extract behavior before exceeding 300,000.`);
- for(const[file,limit]of [['storage-session.ts',30_000],['system-storage.ts',40_000],['evidence-storage.ts',90_000]] as const){const bytes=statSync(join(appRoot,file)).size;assert.ok(bytes<=limit,`app/${file} is ${bytes} bytes; split it by responsibility before exceeding ${limit}.`)}
+ for(const[file,limit]of [['services/storage-session.ts',30_000],['services/system-storage.ts',40_000],['services/evidence-storage.ts',90_000]] as const){const bytes=statSync(join(appRoot,file)).size;assert.ok(bytes<=limit,`app/${file} is ${bytes} bytes; split it by responsibility before exceeding ${limit}.`)}
  assert.ok(storageLines<=5_110,`PortableStorage.cs is ${storageLines} lines; extract a storage service before exceeding 5,110.`);
  assert.ok(launcherLines<=1_065,`Program.cs is ${launcherLines} lines; extract endpoint policy before exceeding 1,065.`);
  for(const file of ['OperatorProfile.cs','PortableOperatorDirectory.cs','PortableEvidenceRelabelRecovery.cs','PortableLastLogon.cs','PortableAuditAnchors.cs','PortableBatchMoves.cs','PortableSyncJob.cs','PortableManifestValidation.cs','PortableWorkspaceReconciliation.cs','PortableLegacyWorkspaceRecovery.cs','PortableOperationReceipts.cs','PortableClientCompatibility.cs']){const lines=readFileSync(join(root,'portable-launcher',file),'utf8').split(/\r?\n/).length;assert.ok(lines<=300,`${file} is ${lines} lines; keep the launcher capability focused.`)}

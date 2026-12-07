@@ -1,9 +1,9 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- The static brand asset must work in the portable Vite build. */
 import {useEffect,useRef} from 'react';
-import {lastLogonActionSummary} from '../last-logon-utils.ts';
+import {lastLogonActionSummary} from '../application/last-logon-utils.ts';
 import type {LastLogonRecord} from '../infrastructure/portable-contracts.ts';
-import {useFocusTrap} from './useFocusTrap.ts';
+import {useFocusTrap} from '../hooks/useFocusTrap.ts';
 
 export function LastLogonNotice({record,systemName,onClose}:{record:LastLogonRecord;systemName:string;onClose:()=>void}){
  const closeButton=useRef<HTMLButtonElement>(null),screen=useRef<HTMLDivElement>(null);useFocusTrap(screen);

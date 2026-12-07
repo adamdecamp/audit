@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {renewalText,systemRulesHeadline,systemRulesSummary} from '../app/application/system-rules-summary.ts';
-import {applicationFullName,applicationName,editionLabel} from '../app/app-edition.ts';
+import {applicationFullName,applicationName,editionLabel} from '../app/lib/app-edition.ts';
 import {decodeRequirementPolicy} from '../app/domain/requirement-policy.ts';
-import {registerSystemRequirementPolicies} from '../app/user-requirements.ts';
+import {registerSystemRequirementPolicies} from '../app/domain/user-requirements.ts';
 import {readPageSource} from './page-source.ts';
 
 // Synthetic settings only; no operational data.
@@ -113,7 +113,7 @@ test('A.U.D.I.T. uses its own port and local folders',()=>{
  assert.match(build,/\$executable = Join-Path \$outputRoot "AUDIT\.exe"/);
  assert.match(clean,/\$allowedFiles = @\("AUDIT\.exe", "AUDIT-Executive-Capability-Summary\.pdf", "SHA256SUMS\.txt"\)/);
  // A.U.D.I.T. names its own data formats.
- assert.match(read('../app/organization-status-package.ts'),/organizationStatusPackageFormat='AUDIT Organization Status'/);
+ assert.match(read('../app/application/organization-status-package.ts'),/organizationStatusPackageFormat='AUDIT Organization Status'/);
 });
 
 test('the A.U.D.I.T. logo and icons are its own, rendered from one source',()=>{

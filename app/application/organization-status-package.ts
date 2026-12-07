@@ -1,6 +1,6 @@
 import {sha256Bytes} from './backup-utils.ts';
-import {decodeRequirementPolicy,type RequirementPolicy} from './domain/requirement-policy.ts';
-import {isValidTimeZone} from './compliance-time-zone.ts';
+import {decodeRequirementPolicy,type RequirementPolicy} from '../domain/requirement-policy.ts';
+import {isValidTimeZone} from '../lib/compliance-time-zone.ts';
 
 /**
  * The system settings a snapshot carries, so its reader judges compliance by the system's own rules. Present only when

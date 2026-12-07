@@ -12,7 +12,7 @@ export type ReconciliationReportInput={
  issues:ReconciliationIssue[];
 };
 
-import {drawableText as ascii} from './pdf-drawable-text.ts';
+import {drawableText as ascii} from '../lib/pdf-drawable-text.ts';
 const correctiveAction=(category:ReconciliationIssue['category'])=>({
  'File Collision':'Review the active copies and retain or associate one authoritative file.',
  'Content Changed':'Confirm the current file is authorized, then replace or re-ingest it so the recorded SHA-256 matches.',

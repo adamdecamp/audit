@@ -3,13 +3,13 @@
 import {useRef,useState} from 'react';
 import {useMarkSaved} from './AccessibleModal';
 import {requestConfirmation} from './ConfirmationCenter';
-import {oneLineText as oneLine} from '../error-utils';
+import {oneLineText as oneLine} from '../lib/error-utils';
 import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import {timeZoneLabel} from '../compliance-time-zone';
+import {timeZoneLabel} from '../lib/compliance-time-zone';
 import {TimeZoneSelect} from './TimeZonePrompt';
-import {appendAudit,reportOperationalError} from '../storage-session';
-import {warnAuditFailure} from '../system-storage';
-import {uid} from '../page-helpers';
+import {appendAudit,reportOperationalError} from '../services/storage-session';
+import {warnAuditFailure} from '../services/system-storage';
+import {uid} from '../services/page-helpers';
 import {RequirementPolicyEditor} from './RequirementPolicyEditor';
 import {draftFromPolicy,policyFromDraft,type RequirementDraft} from '../application/requirement-policy-draft';
 import {addedCustomTypes,customTypeClashes,customTypeConflict,otherSystemCustomTypes,removedCustomTypes,type RequirementPolicy} from '../domain/requirement-policy';

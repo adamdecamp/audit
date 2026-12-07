@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verifyAuditText} from '../app/audit-utils.ts';
-import {classifyEvidenceCollision} from '../app/cleanup-utils.ts';
-import {normalizeFilenameOrganization,organizationFromFolderPath,validOrganizationFolderName} from '../app/document-renamer-utils.ts';
-import {inspectEvidenceBytes} from '../app/evidence-validation.ts';
-import {artifactKinds,canonicalEvidenceFilename,disabledSaarFilename,evidenceFilenamePassesStorageGate,fileTokenList,fileTokens,filenameIdentityMatches,filenameMatchesKind,identityFromFilename,legacy8570MemoFilename,looksLikeEvidenceFilename,normalizeFilenameDate,organizationArtifactStorageFolder,organizationFrom,parseDate,preserveEvidenceExtension,validateNewUserSaarFilename,zipFilenameNeedsRework} from '../app/filename-utils.ts';
-import {officialEmailFromText,readSaarFormFields} from '../app/saar-form-utils.ts';
-import {saarEmailAdmission} from '../app/saar-ingest-utils.ts';
-import {readSyncIndex} from '../app/sync-utils.ts';
-import {activeUserProtectsEvidenceFromDeletion,archiveRetentionDisposition,hasActiveDuplicateEvidenceScope,type DeletionEvidenceUser} from '../app/workflow-utils.ts';
+import {verifyAuditText} from '../app/lib/audit-utils.ts';
+import {classifyEvidenceCollision} from '../app/lib/cleanup-utils.ts';
+import {normalizeFilenameOrganization,organizationFromFolderPath,validOrganizationFolderName} from '../app/application/document-renamer-utils.ts';
+import {inspectEvidenceBytes} from '../app/application/evidence-validation.ts';
+import {artifactKinds,canonicalEvidenceFilename,disabledSaarFilename,evidenceFilenamePassesStorageGate,fileTokenList,fileTokens,filenameIdentityMatches,filenameMatchesKind,identityFromFilename,legacy8570MemoFilename,looksLikeEvidenceFilename,normalizeFilenameDate,organizationArtifactStorageFolder,organizationFrom,parseDate,preserveEvidenceExtension,validateNewUserSaarFilename,zipFilenameNeedsRework} from '../app/lib/filename-utils.ts';
+import {officialEmailFromText,readSaarFormFields} from '../app/lib/saar-form-utils.ts';
+import {saarEmailAdmission} from '../app/lib/saar-ingest-utils.ts';
+import {readSyncIndex} from '../app/lib/sync-utils.ts';
+import {activeUserProtectsEvidenceFromDeletion,archiveRetentionDisposition,hasActiveDuplicateEvidenceScope,type DeletionEvidenceUser} from '../app/application/workflow-utils.ts';
 import {PDFDocument,PDFName,PDFString} from 'pdf-lib';
 
 const configuredSeed=Number(process.env.ISUT_FUZZ_SEED??0x53a91f27);

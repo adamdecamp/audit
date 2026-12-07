@@ -1,7 +1,7 @@
-import {artifactKindFromFilename,evidenceFilenameCode,evidenceFilenamePassesStorageGate,identityFromFilename,legacy8570MemoFilename,plausiblePersonIdentity,saarLabelFromFilename} from './filename-utils.ts';
-import {normalizePrivilegedType} from './privileged-type-utils.ts';
-import {artifactKindCandidates,recognizeEvidence,type RecognitionCandidate} from './application/evidence-recognition-service.ts';
-import type {RecognitionAlias} from './domain/tracker-models.ts';
+import {artifactKindFromFilename,evidenceFilenameCode,evidenceFilenamePassesStorageGate,identityFromFilename,legacy8570MemoFilename,plausiblePersonIdentity,saarLabelFromFilename} from '../lib/filename-utils.ts';
+import {normalizePrivilegedType} from '../lib/privileged-type-utils.ts';
+import {artifactKindCandidates,recognizeEvidence,type RecognitionCandidate} from './evidence-recognition-service.ts';
+import type {RecognitionAlias} from '../domain/tracker-models.ts';
 
 export type RenamerUser={id?:string;first:string;last:string;organization:string;email?:string;disabled?:boolean;roles:string[];privilegedTypes:string[];systemId?:string};
 export type RenamerAnalysis={kind:string;first:string;last:string;organization:string;date:string;role:'GEN'|'PRIV'|'';privilegedType:string;confidence:'High'|'Review'|'Manual';evidence:string[];score?:number;margin?:number;vetoes?:string[];candidates?:RecognitionCandidate[];normalizedPattern?:string;decisionSource?:'automatic'|'alias'|'review'};

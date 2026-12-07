@@ -1,6 +1,6 @@
-import {normalizePrivilegedTypes,privilegedTypeMatches} from './privileged-type-utils.ts';
-import {allUserKindsUnder,defaultRequirementPolicy,dueSoonDaysUnder,dueSoonLabel,evidenceKindsUnder,kindLabelUnder,roleLabelUnder,requiredKindsUnder,retentionYearsUnder,sameRequirementPolicy,type RequirementPolicy} from './domain/requirement-policy.ts';
-import {registerSystemCustomEvidenceTypes} from './filename-utils.ts';
+import {normalizePrivilegedTypes,privilegedTypeMatches} from '../lib/privileged-type-utils.ts';
+import {allUserKindsUnder,defaultRequirementPolicy,dueSoonDaysUnder,dueSoonLabel,evidenceKindsUnder,kindLabelUnder,roleLabelUnder,requiredKindsUnder,retentionYearsUnder,sameRequirementPolicy,type RequirementPolicy} from './requirement-policy.ts';
+import {registerSystemCustomEvidenceTypes} from '../lib/filename-utils.ts';
 
 /** The evidence every user needs under the built-in rules. A system's own policy may differ: see `allUserKindsFor`. */
 export const baseRequirementKinds=['SAAR','DoD Cyber Cert','User Agreement'] as const;

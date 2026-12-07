@@ -1,15 +1,15 @@
-import {errorDetail,oneLineText} from '../error-utils';
-import {evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from '../evidence-validation';
-import {organizationFrom} from '../filename-utils';
-import {OperationTimeoutError,withOperationTimeout} from '../operation-timeout';
+import {errorDetail,oneLineText} from '../lib/error-utils';
+import {evidenceFileLimit,inspectEvidenceBytes,validateReadableOrStrictEncryptedEvidence} from './evidence-validation';
+import {organizationFrom} from '../lib/filename-utils';
+import {OperationTimeoutError,withOperationTimeout} from '../lib/operation-timeout';
 import {notFillableSaarError,saarFieldEmail,saarReadBase,validSaarEmail,type SaarReadResult} from './saar-read-result';
-import {throwIfSyncCancelled} from '../sync-utils';
+import {throwIfSyncCancelled} from '../lib/sync-utils';
 
 export type {SaarEmailSource,SaarReadResult} from './saar-read-result';
 
 const validEmail=validSaarEmail;
-const extractPdfText=async(bytes:Uint8Array,maxPages=15,options:{signal?:AbortSignal;timeoutMs?:number}={})=>(await import('../pdf-text')).extractPdfText(bytes,maxPages,options);
-const readSaarFormFields=async(bytes:Uint8Array,signal?:AbortSignal)=>(await import('../pdf-check-client')).readSaarFieldsOffThread(bytes,signal);
+const extractPdfText=async(bytes:Uint8Array,maxPages=15,options:{signal?:AbortSignal;timeoutMs?:number}={})=>(await import('../lib/pdf-text')).extractPdfText(bytes,maxPages,options);
+const readSaarFormFields=async(bytes:Uint8Array,signal?:AbortSignal)=>(await import('./pdf-check-client')).readSaarFieldsOffThread(bytes,signal);
 
 /** Reads only the bounded SAAR fields needed by ingestion and records where the email came from. */
 export async function readSaarFileCore(source:File,recoverOfficialEmailFromText=true,signal?:AbortSignal):Promise<SaarReadResult>{
@@ -21,7 +21,7 @@ export async function readSaarFileCore(source:File,recoverOfficialEmailFromText=
   const fields=await readSaarFormFields(inspected.pdfBytes,signal);throwIfSyncCancelled(signal);
   if(!fields.fillable)return{email:'',error:notFillableSaarError,emailRecoveryAttempted:recoverOfficialEmailFromText};
   let{email,emailSource}=saarFieldEmail(fields);
-  if(!email&&recoverOfficialEmailFromText)try{const extracted=await extractPdfText(inspected.pdfBytes,6,{signal,timeoutMs:15000}),{officialEmailFromText,firstEmailFromText}=await import('../saar-form-utils'),textEmail=oneLineText(officialEmailFromText(extracted.text)??firstEmailFromText(extracted.text)??'');if(validEmail(textEmail)){email=textEmail;emailSource='Selectable PDF Text'}}catch{}
+  if(!email&&recoverOfficialEmailFromText)try{const extracted=await extractPdfText(inspected.pdfBytes,6,{signal,timeoutMs:15000}),{officialEmailFromText,firstEmailFromText}=await import('../lib/saar-form-utils'),textEmail=oneLineText(officialEmailFromText(extracted.text)??firstEmailFromText(extracted.text)??'');if(validEmail(textEmail)){email=textEmail;emailSource='Selectable PDF Text'}}catch{}
   const base=saarReadBase(fields,email,emailSource,inspected.pdfName,recoverOfficialEmailFromText);
   if(!email&&!recoverOfficialEmailFromText)return base;
   return email?base:{...base,error:'The SAAR OFFICIAL/ORGANIZATION E-MAIL ADDRESS field is empty or invalid, and no valid first email address was found from the top of the selectable PDF text.',manualEntryAllowed:true};

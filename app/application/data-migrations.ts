@@ -1,6 +1,6 @@
-import {normalizePrivilegedTypes} from './privileged-type-utils.ts';
-import {normalizeAffiliatedOrganizations} from './affiliated-organization-utils.ts';
-import {applicationVersion} from './version.ts';
+import {normalizePrivilegedTypes} from '../lib/privileged-type-utils.ts';
+import {normalizeAffiliatedOrganizations} from '../lib/affiliated-organization-utils.ts';
+import {applicationVersion} from '../lib/version.ts';
 
 /**
  * v7 adds an optional per-system `timeZone`; v8 adds optional per-system

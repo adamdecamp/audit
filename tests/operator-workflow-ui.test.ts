@@ -14,7 +14,7 @@ const guide=readFileSync('app/user-guide/page.tsx','utf8');
 const modal=readFileSync('app/components/AccessibleModal.tsx','utf8');
 const notifications=readFileSync('app/components/NotificationCenter.tsx','utf8');
 const confirmations=readFileSync('app/components/ConfirmationCenter.tsx','utf8');
-const history=readFileSync('app/components/useProcessingStatus.ts','utf8');
+const history=readFileSync('app/hooks/useProcessingStatus.ts','utf8');
 const directory=readFileSync('app/components/DirectoryHeader.tsx','utf8');
 
 test('routine actions are separated from administration, reporting, and system tools',()=>{

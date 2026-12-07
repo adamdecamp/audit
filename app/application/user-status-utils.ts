@@ -1,10 +1,10 @@
 import type {ComplianceStatus} from './compliance-report.ts';
-import {evidenceDaysOverdue,evidenceDaysToDue,evidenceDaysUntilDue,evidenceStatusAt} from './compliance-rules.ts';
-import {complianceTimeZoneFor} from './compliance-time-zone.ts';
+import {evidenceDaysOverdue,evidenceDaysToDue,evidenceDaysUntilDue,evidenceStatusAt} from '../domain/compliance-rules.ts';
+import {complianceTimeZoneFor} from '../lib/compliance-time-zone.ts';
 import {acceptsEvidenceExtension} from './evidence-validation.ts';
-import {canonicalArtifactKind,disabledSaarFilename,evidenceDateIsInFuture,filenameMatchesKind,parseDate} from './filename-utils.ts';
-import type {UserRecord} from './domain/tracker-models.ts';
-import {requiredKindsForUser,requirementPolicyFor} from './user-requirements.ts';
+import {canonicalArtifactKind,disabledSaarFilename,evidenceDateIsInFuture,filenameMatchesKind,parseDate} from '../lib/filename-utils.ts';
+import type {UserRecord} from '../domain/tracker-models.ts';
+import {requiredKindsForUser,requirementPolicyFor} from '../domain/user-requirements.ts';
 import {activeComplianceException} from './workflow-utils.ts';
 
 /** Newest evidence of `kind` by filename date. Future-dated files (typos such as 2099) never count. */

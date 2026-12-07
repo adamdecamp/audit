@@ -1,7 +1,7 @@
-import {allEvidenceKinds} from '../filename-utils.ts';
+import {allEvidenceKinds} from '../lib/filename-utils.ts';
 import type {RecognitionAlias,UserRecord} from '../domain/tracker-models.ts';
-import type {RenamerAnalysis} from '../document-renamer-utils.ts';
-import type {RenamerItem} from '../tracker-workflow-types.ts';
+import type {RenamerAnalysis} from '../application/document-renamer-utils.ts';
+import type {RenamerItem} from '../application/tracker-workflow-types.ts';
 import {useState} from 'react';
 import {aliasOrganizationEdit,editRecognitionAlias,revokeRecognitionAlias} from '../application/recognition-alias-service.ts';
 

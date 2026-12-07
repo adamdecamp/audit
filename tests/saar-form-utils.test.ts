@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PDFDict,PDFDocument,PDFName,PDFString} from 'pdf-lib';
-import {firstEmailFromText,officialEmailFromText,parseSaarName,parseSaarRequestDate,readSaarFormFields} from '../app/saar-form-utils.ts';
+import {firstEmailFromText,officialEmailFromText,parseSaarName,parseSaarRequestDate,readSaarFormFields} from '../app/lib/saar-form-utils.ts';
 import {sanitizedXfaCases} from './fixtures/saar/compatibility-cases.ts';
 
 test('supports every sanitized DD2875 compatibility-corpus packet',async()=>{

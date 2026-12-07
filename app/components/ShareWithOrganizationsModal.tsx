@@ -4,7 +4,7 @@ import {useState} from 'react';
 import type {SystemRecord,UserRecord} from '../domain/tracker-models';
 import {organizationContactEmails,organizationEmailPlan,whileOutlookDraftBusy} from '../application/organization-report-email';
 import {organizationCsv,organizationCsvEmail,organizationStatusEmail,organizationStatusFilename,organizationStatusPayload} from '../application/organization-share-email';
-import {createOrganizationStatusPackage} from '../organization-status-package';
+import {createOrganizationStatusPackage} from '../application/organization-status-package';
 import type {OrganizationServices} from './organization-services';
 
 /** Each organization's email goes to its Organization Contacts in these positions, as for the Compliance Snapshot. */

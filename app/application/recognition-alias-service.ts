@@ -1,5 +1,5 @@
 import type {RecognitionAlias,UserRecord} from '../domain/tracker-models.ts';
-import {oneLineText} from '../error-utils.ts';
+import {oneLineText} from '../lib/error-utils.ts';
 
 export function approveRecognitionAlias(aliases:RecognitionAlias[],alias:RecognitionAlias){
  return[...aliases.filter(item=>item.id!==alias.id&&!(item.systemId===alias.systemId&&item.normalizedPattern===alias.normalizedPattern&&item.organization.toUpperCase()===alias.organization.toUpperCase()&&!item.revokedAtUtc)),alias];

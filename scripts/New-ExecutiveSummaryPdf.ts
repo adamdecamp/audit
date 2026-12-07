@@ -1,7 +1,7 @@
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
-import {createExecutiveSummaryPdf} from '../app/executive-summary.ts';
-import {complianceRuleSetVersion} from '../app/version.ts';
+import {createExecutiveSummaryPdf} from '../app/application/executive-summary.ts';
+import {complianceRuleSetVersion} from '../app/lib/version.ts';
 
 function argument(name:string){const index=process.argv.indexOf(name);return index>=0?process.argv[index+1]:undefined}
 

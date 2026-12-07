@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OperationTimeoutError,withOperationTimeout,withReadRetry} from '../app/operation-timeout.ts';
+import {OperationTimeoutError,withOperationTimeout,withReadRetry} from '../app/lib/operation-timeout.ts';
 
 test('returns a completed operation before its safety limit',async()=>{
  assert.equal(await withOperationTimeout(async()=>42,{timeoutMs:100,message:'timed out'}),42);

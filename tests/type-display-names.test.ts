@@ -3,9 +3,9 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {decodeRequirementPolicy,defaultRequirementPolicy,describeRequirementPolicyChange,kindLabelUnder,sameRequirementPolicy,type RequirementPolicy} from '../app/domain/requirement-policy.ts';
 import {draftFromPolicy,policyFromDraft} from '../app/application/requirement-policy-draft.ts';
-import {kindLabelFor,kindLabelForSystems,kindLabelsFor,registerSystemRequirementPolicies} from '../app/user-requirements.ts';
-import {individualNotificationBody,notificationBody,notificationWordingFor} from '../app/notification-utils.ts';
-import {registerSystemTimeZones} from '../app/compliance-time-zone.ts';
+import {kindLabelFor,kindLabelForSystems,kindLabelsFor,registerSystemRequirementPolicies} from '../app/domain/user-requirements.ts';
+import {individualNotificationBody,notificationBody,notificationWordingFor} from '../app/application/notification-utils.ts';
+import {registerSystemTimeZones} from '../app/lib/compliance-time-zone.ts';
 import {userNextSteps} from '../app/application/user-next-steps.ts';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
 
@@ -65,7 +65,7 @@ test('the editor stores only names that differ, and refuses a name another type 
 });
 
 test('screens show the names while stored values, files, and the audit log keep the built-in names',()=>{
- const page=read('../app/page.tsx'),header=read('../app/components/DirectoryHeader.tsx'),modal=read('../app/components/UserModal.tsx'),messages=read('../app/components/MessageAutomation.tsx'),csv=read('../app/csv-utils.ts'),picker=read('../app/components/EvidenceFilePicker.tsx'),validation=read('../portable-launcher/PortableManifestValidation.cs');
+ const page=read('../app/page.tsx'),header=read('../app/components/DirectoryHeader.tsx'),modal=read('../app/components/UserModal.tsx'),messages=read('../app/components/MessageAutomation.tsx'),csv=read('../app/application/csv-utils.ts'),picker=read('../app/components/EvidenceFilePicker.tsx'),validation=read('../portable-launcher/PortableManifestValidation.cs');
  assert.match(page,/directoryColumns\.map\(\(\[label,kind\]\)=>\[policy&&kindLabelUnder\(policy,kind\)!==kind\?kindLabelUnder\(policy,kind\):label,kind\] as const\)/);
  assert.match(header,/<option key=\{value\} value=\{value\}>\{props\.kindLabels\?\.\[value\]\?\?value\}<\/option>/,'the filter value stays the stored type');
  assert.match(modal,/<strong>\{kindLabelFor\(k,draft\.systemId\)\}<\/strong>/);

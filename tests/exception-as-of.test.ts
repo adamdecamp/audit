@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {ComplianceException} from '../app/domain/tracker-models.ts';
-import {activeComplianceException} from '../app/workflow-utils.ts';
+import {activeComplianceException} from '../app/application/workflow-utils.ts';
 
 const exception=(change:Partial<ComplianceException>={}):ComplianceException=>({id:'e1',artifact:'SAAR',reason:'Awaiting signature',approvedBy:'ISSM',createdAt:'2026-06-01T15:00:00.000Z',createdBy:'Test Operator',expiresOn:'2026-12-31',...change});
 const on=(date:string)=>new Date(`${date}T12:00:00Z`);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
 import {userNextSteps} from '../app/application/user-next-steps.ts';
-import {daysToDueFor,daysUntilDueFor,requiredKinds,statusFor} from '../app/user-status-utils.ts';
+import {daysToDueFor,daysUntilDueFor,requiredKinds,statusFor} from '../app/application/user-status-utils.ts';
 
 const asOf=new Date('2026-12-01T12:00:00Z');
 const base={id:'u1',systemId:'s1',organization:'GOV',affiliatedOrganizations:[],last:'Shaw',first:'Vivian',middle:'',email:'vivian.shaw@example.test',disabled:false,roles:['General'],privilegedUsernames:[],privilegedTypes:[],artifacts:[]} as unknown as UserRecord;
