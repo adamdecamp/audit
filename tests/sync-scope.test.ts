@@ -64,10 +64,7 @@ test('offers only entire-system or immediate-organization Sync scope', () => {
 });
 
 test('starts another scoped Sync with a fresh review result set', () => {
-  const openScope = page.slice(
-    page.indexOf('async function openSyncScope'),
-    page.indexOf('function stopSync')
-  );
+  const openScope = pageFunction('openSyncScope');
   const startSync = pageFunction('syncMapped');
   codeDoesNotMatch(openScope, /if\(pendingSync\).*sync-review/);
   codeMatch(openScope, /setModal\(null\);setSyncScopeOpen\(true\)/);

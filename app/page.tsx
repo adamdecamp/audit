@@ -32,7 +32,7 @@ import { ReadOnlyRecoveryPanel } from './components/ReadOnlyRecoveryPanel.tsx';
 
 import { AccessibleModal } from './components/AccessibleModal.tsx';
 import { ConfirmationCenter } from './components/ConfirmationCenter.tsx';
-import { NotificationCenter, notify } from './components/NotificationCenter.tsx';
+import { NotificationCenter } from './components/NotificationCenter.tsx';
 import type { SessionChangeSummary } from './components/SessionChangeIndicator.tsx';
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
@@ -46,11 +46,11 @@ import {
 } from './lib/affiliated-organization-utils.ts';
 import { sha256Hex } from './application/backup-utils.ts';
 
-import { csvRows, filteredDirectoryCsvRows } from './application/csv-utils.ts';
+import { csvRows } from './application/csv-utils.ts';
 import { errorDetail } from './lib/error-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { emptyLastLogonRecord } from './application/last-logon-utils.ts';
-import { artifactKindFromFilename, filenameIdentityMatches } from './lib/filename-utils.ts';
+import { artifactKindFromFilename } from './lib/filename-utils.ts';
 
 import { directoryStatusFor, requiredKinds, statusFor } from './application/user-status-utils.ts';
 
@@ -66,7 +66,6 @@ import {
   startPortablePresenceHeartbeat
 } from './lib/portable-request-utils.ts';
 import { normalizePrivilegedTypes, privilegedTypeMatches } from './lib/privileged-type-utils.ts';
-import { type SyncMode } from './lib/sync-mode-utils.ts';
 import { saarReadFromFields } from './application/saar-read-result.ts';
 import { createSyncDigests } from './application/sync-file-digests.ts';
 import {
@@ -87,19 +86,10 @@ import {
 } from './domain/user-requirements.ts';
 import { applicationVersion, complianceRuleSetVersion } from './lib/version.ts';
 import { type ReconciliationIssue } from './application/workflow-utils.ts';
-import type {
-  Artifact,
-  RecognitionAlias,
-  SystemRecord,
-  UserRecord
-} from './domain/tracker-models.ts';
+import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracker-models.ts';
 import { decodeTrackerManifest, stripDemoData } from './application/manifest-service.ts';
 
-import {
-  calendarDateIn,
-  complianceTimeZoneFor,
-  registerSystemTimeZones
-} from './lib/compliance-time-zone.ts';
+import { registerSystemTimeZones } from './lib/compliance-time-zone.ts';
 import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requirement-policy.ts';
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
@@ -107,7 +97,6 @@ import { complianceFilterAll, matchesComplianceFilter } from './application/user
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import { verificationSessionNotice } from './application/storage-verification.ts';
-import { validateOperatorFullName } from './lib/operator-identity.ts';
 import type {
   AuditView,
   CachedMapping,
@@ -123,13 +112,9 @@ import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
 import { advanceSyncJob, syncStageForProgress } from './application/sync-job-state.ts';
 import {
   clearLastResult,
-  lastResultsNotice,
-  readLastResults,
   recordsFingerprint,
-  restoredSyncReview,
   saveLastResult,
-  savedSyncReview,
-  type LastResultKind
+  savedSyncReview
 } from './application/last-results.ts';
 import { type LastResultsState } from './components/LastResultsPanel.tsx';
 
@@ -173,17 +158,11 @@ import {
   readManifestAfterStorageSettles,
   readSyncJob,
   releaseLease,
-  safeFilePart,
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './services/system-storage.ts';
-import {
-  hashEvidencePdf,
-  organizationFolderNames,
-  readSaar,
-  refreshEvidenceLocations
-} from './services/evidence-storage.ts';
-import { outlookRequest, showOperationalError, uid, validEmail } from './services/page-helpers.ts';
+import { hashEvidencePdf, organizationFolderNames, readSaar } from './services/evidence-storage.ts';
+import { outlookRequest, uid, validEmail } from './services/page-helpers.ts';
 import { type ReportPreset } from './services/report-presets.ts';
 import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
 import { createWorkspaceSession } from './services/workspace-session.ts';
@@ -192,6 +171,7 @@ import { createReportsRecovery } from './services/reports-recovery.ts';
 import { UserDirectory } from './components/UserDirectory.tsx';
 import { DirectoryStats } from './components/DirectoryStats.tsx';
 import { PageModals, preloadPopupWindows } from './components/PageModals.tsx';
+import { createPageActions } from './services/page-actions.ts';
 const RecoveryCenterLayer = lazy(() =>
   import('./components/OperationalPanels.tsx').then(module => ({
     default: module.RecoveryCenterLayer
@@ -208,7 +188,6 @@ const directoryColumns = [
 const directoryPreferencesKey = 'audit-directory-preferences-v1';
 const starterSystems: SystemRecord[] = [];
 const starterUsers: UserRecord[] = [];
-const lastResultsNoticed = new Set<string>();
 export default function Home() {
   useEffect(() => {
     const idle = (
@@ -476,30 +455,6 @@ export default function Home() {
       void loadLastResults(selected, true).catch(() => undefined);
   }, [hydrated, selected, sessionState, accessMode]);
   /* eslint-enable react-hooks/exhaustive-deps */
-  async function loadLastResults(systemId: string, announce: boolean) {
-    const root = rootFor(systemId),
-      request = outlookRequest(systemId);
-    if (!systemId || !root || !isPortableRoot(root) || !request) return;
-    const saved = await readLastResults(request, systemId, root.systemId),
-      inMemory = pendingSyncBySystem.current.has(systemId),
-      syncCurrent =
-        !!saved.sync &&
-        (inMemory ||
-          (await recordsFingerprint(systems, users, recognitionAliases, systemId, sha256Hex)) ===
-            saved.sync.baseStateHash);
-    if (saved.sync && syncCurrent && !inMemory) {
-      const review = restoredSyncReview(saved.sync, root, saveGenerations.current(systemId));
-      pendingSyncBySystem.current.set(systemId, review);
-      setPendingSync(review);
-    }
-    setLastResults({ ...saved, syncCurrent, systemId });
-    const key = `${systemId}:${saved.sync?.savedAtUtc}:${saved.reconciliation?.savedAtUtc}`,
-      message = announce && !inMemory ? lastResultsNotice(saved, syncCurrent) : '';
-    if (message && !lastResultsNoticed.has(key)) {
-      lastResultsNoticed.add(key);
-      notify(message, 'info', 'Saved Results Available');
-    }
-  }
   const rememberSyncReview = (
     systemId: string,
     review: PendingSync | null,
@@ -522,11 +477,6 @@ export default function Home() {
         setLastResults(current => current && { ...current, sync: saved, syncCurrent: true });
       })().catch(() => undefined);
   };
-  async function discardLastResult(kind: LastResultKind) {
-    const request = outlookRequest(effectiveSelected);
-    if (request) await clearLastResult(request, kind).catch(() => undefined);
-    setLastResults(current => current && { ...current, [kind]: null });
-  }
   // The state values in this dependency list intentionally refresh the lease timer's backup snapshot.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
@@ -1086,42 +1036,6 @@ export default function Home() {
       storageHealth[effectiveSelected] ??
       ({ status: rootFor(effectiveSelected) ? 'healthy' : 'unmapped' } as StorageHealth),
     snapshotView = isOfflineSnapshotSystem(effectiveSelected);
-  async function saveOperatorIdentity(value: string) {
-    const validation = validateOperatorFullName(value);
-    if (!validation.valid) throw new Error(validation.error);
-    if (!trackerWindow().__portableHost) {
-      trackerWindow().__operatorFullName = validation.value;
-      setOperatorFullName(validation.value);
-      return;
-    }
-    const response = await fetch('/api/operator-profile', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: launcherHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ fullName: validation.value })
-    });
-    if (!response.ok)
-      throw new Error(
-        (await response.text()).slice(0, 500) ||
-          'The Windows launcher could not save the operator profile.'
-      );
-    const result = (await response.json()) as {
-      user?: unknown;
-      fullName?: unknown;
-      actor?: unknown;
-    };
-    if (
-      typeof result.user !== 'string' ||
-      result.user !== trackerWindow().__windowsUser ||
-      typeof result.fullName !== 'string' ||
-      result.fullName !== validation.value ||
-      typeof result.actor !== 'string'
-    )
-      throw new Error('The Windows launcher returned an invalid operator identity confirmation.');
-    trackerWindow().__operatorFullName = result.fullName;
-    setOperatorFullName(result.fullName);
-  }
   function updateHealth(systemId: string, update: Partial<StorageHealth>) {
     setStorageHealth(current => ({
       ...current,
@@ -1422,53 +1336,11 @@ export default function Home() {
           required => kindLabelFor(required, systemId)
         );
   }
-  async function sync(forceFull = false, organization?: string, syncMode: SyncMode = 'daily') {
-    let systemId = effectiveSelected,
-      h = rootFor(systemId);
-    if (!h) {
-      const mapped = await mapFolder(systemId);
-      if (!mapped) return;
-      h = mapped.handle;
-      systemId = mapped.systemId;
-    }
-    await syncMapped(systemId, h, systems, users, forceFull, organization, syncMode);
-  }
-  async function openSyncScope() {
-    let systemId = effectiveSelected,
-      h = rootFor(systemId);
-    if (!h) {
-      const mapped = await mapFolder(systemId);
-      if (!mapped) return;
-      h = mapped.handle;
-      systemId = mapped.systemId;
-    }
-    try {
-      setSyncOrganizations(
-        isPortableRoot(h)
-          ? await organizationFolderNames(h)
-          : Array.from(
-              new Set(
-                users.filter(user => user.systemId === systemId).map(user => user.organization)
-              )
-            ).sort()
-      );
-      setModal(null);
-      setSyncScopeOpen(true);
-    } catch (error) {
-      await showOperationalError('Sync scope could not be loaded.', error, systemId, {
-        fallback: 'The organization folder list could not be read.'
-      });
-    }
-  }
   useEffect(() => {
     const startAnotherSync = () => void openSyncScope();
     window.addEventListener('tracker:start-another-sync', startAnotherSync);
     return () => window.removeEventListener('tracker:start-another-sync', startAnotherSync);
   });
-  function stopSync() {
-    syncAbort.current?.abort();
-    setSyncText('Stopping…');
-  }
   function resetFilters() {
     setAccountFilter('Active users');
     setEmailFilter('All email statuses');
@@ -1482,100 +1354,6 @@ export default function Home() {
     setComplianceFilter(complianceFilterAll);
     setQuery('');
     setDirectoryPageIndex(0);
-  }
-  function showCompliance(value: string) {
-    resetFilters();
-    setComplianceFilter(value);
-  }
-  function changeDirectoryPageSize(value: number) {
-    setDirectoryRowsPerPage(directoryPageSize(value));
-    setDirectoryPageIndex(0);
-  }
-  function exportDirectoryCsv() {
-    if (!system) return;
-    const asOf = new Date(),
-      result = filteredDirectoryCsvRows(visible, system, asOf);
-    if (!result.rowCount) {
-      notify('No users match the selected User Directory filters.', 'info', 'Nothing to Export');
-      return;
-    }
-    const link = document.createElement('a'),
-      url = URL.createObjectURL(new Blob([result.csv], { type: 'text/csv;charset=utf-8' }));
-    link.href = url;
-    link.download = `${safeFilePart(system.name, 80)}_${orgFilter === 'All organizations' ? '' : `${safeFilePart(orgFilter, 60)}_`}Compliance_${calendarDateIn(asOf, complianceTimeZoneFor(system.id)).replaceAll('-', '')}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-    notify(
-      `${result.rowCount} user${result.rowCount === 1 ? ' was' : 's were'} exported, one per row. ${result.notCompliant} ${result.notCompliant === 1 ? 'is' : 'are'} not compliant.`,
-      'success',
-      'CSV Export Complete'
-    );
-    void appendAudit(
-      `EXPORT FILTERED USER DIRECTORY CSV: system ${system.name}; user status ${accountFilter}; Official Email ${emailFilter}; SAAR ${saarFilter}; storage organization ${orgFilter}; affiliated organization ${affiliationFilter}; role ${roleFilter}; privileged type ${privTypeFilter}; artifact ${artifactFilter}; status ${statusFilter}; search ${query.trim() ? 'applied' : 'none'}; ${result.rowCount} users; ${result.notCompliant} not compliant`,
-      system.id
-    ).then(warnAuditFailure);
-  }
-  function openUser(u: UserRecord) {
-    setActiveUser(u);
-    setModal('user');
-  }
-  function openMessages(state: NotificationState) {
-    if (accessMode === 'read-only') {
-      setStatusFilter(state);
-      setArtifactFilter('All artifacts');
-      setDirectoryPageIndex(0);
-      return;
-    }
-    setMessagePreset(state);
-    setModal('messages');
-  }
-  async function openEvidenceLocation(user: UserRecord, artifact: Artifact) {
-    const root = rootFor(user.systemId);
-    if (!root) {
-      notify('Map this information system folder before opening the evidence location.', 'warning');
-      return;
-    }
-    if (!isPortableRoot(root)) {
-      notify(
-        'Open the packaged Windows application to locate evidence in File Explorer. Browser-only access cannot open Windows folders.',
-        'warning',
-        'File Explorer Unavailable'
-      );
-      return;
-    }
-    const open = async (path: string) =>
-      portableRequest(root, `file-location?path=${encodeURIComponent(path)}`, { method: 'POST' });
-    try {
-      let path =
-        artifact.path ||
-        `Organizations/${safeFilePart(user.organization)}/${safeFilePart(user.last)}_${safeFilePart(user.first)}/${artifact.filename}`;
-      try {
-        await open(path);
-        return;
-      } catch {
-        const locations = await refreshEvidenceLocations(root),
-          match = locations.evidence.find(
-            item =>
-              item.filename.toUpperCase() === artifact.filename.toUpperCase() &&
-              filenameIdentityMatches(item.filename, user)
-          );
-        if (!match)
-          throw new Error(
-            'The referenced evidence file was not found in the active evidence folders. Run Reconciliation for details.'
-          );
-        path = match.path;
-        await open(path);
-      }
-    } catch (error) {
-      await showOperationalError(
-        `Evidence location could not be opened for ${artifact.filename}.`,
-        error,
-        user.systemId,
-        { fallback: 'The evidence file could not be located in Windows File Explorer.' }
-      );
-    }
   }
   const pendingCleanupCount = pendingSync
       ? pendingSync.archiveCandidates.length +
@@ -1830,6 +1608,58 @@ export default function Home() {
     updateProcessing,
     users,
     writeSystemManifest
+  });
+  const {
+    loadLastResults,
+    discardLastResult,
+    saveOperatorIdentity,
+    sync,
+    openSyncScope,
+    stopSync,
+    showCompliance,
+    changeDirectoryPageSize,
+    exportDirectoryCsv,
+    openUser,
+    openMessages,
+    openEvidenceLocation
+  } = createPageActions({
+    accessMode,
+    accountFilter,
+    affiliationFilter,
+    artifactFilter,
+    effectiveSelected,
+    emailFilter,
+    mapFolder,
+    orgFilter,
+    pendingSyncBySystem,
+    privTypeFilter,
+    query,
+    recognitionAliases,
+    resetFilters,
+    roleFilter,
+    saarFilter,
+    saveGenerations,
+    setActiveUser,
+    setArtifactFilter,
+    setComplianceFilter,
+    setDirectoryPageIndex,
+    setDirectoryRowsPerPage,
+    setLastResults,
+    setMessagePreset,
+    setModal,
+    setOperatorFullName,
+    setPendingSync,
+    setStatusFilter,
+    setSyncOrganizations,
+    setSyncScopeOpen,
+    setSyncText,
+    statusFilter,
+    syncAbort,
+    syncMapped,
+    system,
+    systems,
+    users,
+    visible
   });
   return (
     <main
