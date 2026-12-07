@@ -148,11 +148,11 @@ test('Sync uses the parallel content check and skips the rescan only when it is 
   );
   codeMatch(
     page,
-    /if\(renamedDuringSync&&!renamedEvidenceNeedsRescan\(renamedForVerification,scanResult\.evidence\)\)\{keepScanAfterRenames\(scanResult,renamedForVerification,normalizedSourcePaths,scanPathKey\);trackReworkValidation\(\)\}else if\(renamedDuringSync\)\{/
+    /if\(renamedDuringSync&&!renamedEvidenceNeedsRescan\(renamedForVerification,scanResult\.evidence\)\)\{keepScanAfterRenames\(scanResult,renamedForVerification,normalizedSourcePaths,scanPathKey\);trackReworkValidation\(scanResult\)\}else if\(renamedDuringSync\)\{/
   );
   codeMatch(
     page,
-    /if\(promotedRework&&!renamedEvidenceNeedsRescan\(promotedForVerification,scanResult\.evidence\)\)\{keepScanAfterRenames\(scanResult,promotedForVerification,promotedSourcePaths,scanPathKey\);trackReworkValidation\(\)\}else if\(promotedRework\)\{/
+    /if\(promotedRework&&!renamedEvidenceNeedsRescan\(promotedForVerification,scanResult\.evidence\)\)\{keepScanAfterRenames\(scanResult,promotedForVerification,promotedSourcePaths,scanPathKey\);trackReworkValidation\(scanResult\)\}else if\(promotedRework\)\{/
   );
   assert.equal((page.match(/renamedForVerification\.push\(/g) ?? []).length, 3);
 });

@@ -7,6 +7,7 @@ export const pageSourceFiles = [
   '../app/services/storage-session.ts',
   '../app/services/sync-session.ts',
   '../app/services/sync-collisions.ts',
+  '../app/services/sync-organization-moves.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
@@ -58,13 +59,23 @@ export function pageFunction(name: string) {
   throw new Error(`function ${name} was not found in the page source files`);
 }
 
-/** The stage functions syncMapped calls, in the order it runs them. Each stage moved out of syncMapped is added here. */
-export const syncStages: readonly string[] = ['reviewSyncCollisions'];
+/** The stage functions syncMapped calls. Each stage moved out of syncMapped is added here. */
+export const syncStages: readonly string[] = [
+  'fileSyncEvidenceByOrganization',
+  'reviewSyncCollisions'
+];
 
 /**
- * syncMapped followed by its stage functions in run order, so tests of the Sync flow see all of it wherever each
- * stage lives.
+ * syncMapped with each stage function's source placed where syncMapped calls it, so tests of the Sync flow see all
+ * of it in run order wherever each stage lives.
  */
 export function syncFlowSource() {
-  return [pageFunction('syncMapped'), ...syncStages.map(pageFunction)].join('\n');
+  let flow = pageFunction('syncMapped');
+  for (const stage of syncStages) {
+    const call = flow.indexOf(`${stage}({`);
+    if (call < 0) throw new Error(`syncMapped does not call ${stage}`);
+    const lineStart = flow.lastIndexOf('\n', call) + 1;
+    flow = `${flow.slice(0, lineStart)}${pageFunction(stage)}\n${flow.slice(lineStart)}`;
+  }
+  return flow;
 }

@@ -31,7 +31,6 @@ import {
   type ReworkRetentionResult,
   applyEvidenceRename,
   archiveEvidenceBatch,
-  archiveFlattenedSaars,
   browserOrganizationScope,
   browserRootControlFilename,
   compressEvidenceBatch,
@@ -43,7 +42,6 @@ import {
   managedEvidenceDirectory,
   normalizeEvidenceDate,
   normalizeEvidenceDateBatch,
-  organizeEvidenceBatch,
   permanentSaarArchiveDirectory,
   processReworkRetention,
   refreshEvidenceLocations,
@@ -85,7 +83,6 @@ import {
 import {
   allEvidenceKinds,
   artifactKindFromFilename,
-  artifactStorageFolder,
   canRecoverNewUserSaarFromForm,
   canonicalArtifactKind,
   canonicalEvidenceFilename,
@@ -100,7 +97,6 @@ import {
   legacy8570MemoFilename,
   looksLikeEvidenceFilename,
   normalizeFilenameDate,
-  organizationArtifactStorageFolder,
   organizationFrom,
   parseDate,
   pdfFilenameNeedsRework,
@@ -216,9 +212,43 @@ import { withReadRetry } from '../lib/operation-timeout.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
 import { identityOrganizationKey } from '../lib/filename-utils.ts';
 import { reviewSyncCollisions } from './sync-collisions.ts';
+import { fileSyncEvidenceByOrganization } from './sync-organization-moves.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
 export const activeSyncJobs = new Map<string, SyncJobCheckpoint>();
+
+/** What one Sync scan found. */
+export type SyncScanResult = {
+  files: string[];
+  handles: Map<string, EvidenceHandle>;
+  rejected: ScanRejection[];
+  scanned: number;
+  evidence: ScannedEvidence[];
+  unchanged: number;
+  validated: number;
+  ignored: number;
+  runId: string | undefined;
+};
+
+/** The Sync scan of the mapped folder or portable workspace, as the stages split out of syncMapped call it. */
+export type SyncScan = (
+  dir: StorageRoot,
+  onProgress?: (processed: number, total?: number, filename?: string) => void,
+  signal?: AbortSignal,
+  found?: string[],
+  depth?: number,
+  handles?: Map<string, EvidenceHandle>,
+  rejected?: ScanRejection[],
+  counter?: { value: number },
+  evidence?: ScannedEvidence[],
+  relativeDirectory?: string,
+  forceFull?: boolean,
+  browserCache?: BrowserScanCacheState,
+  includeSaarHistory?: boolean,
+  organization?: string,
+  legacyImport?: boolean,
+  portablePayload?: unknown
+) => Promise<SyncScanResult>;
 
 /** What the Sync workflow uses from the page: its current state, setters, refs, and page operations. */
 export type SyncSessionContext = {
@@ -358,7 +388,7 @@ export function createSyncSession(context: SyncSessionContext) {
     organization?: string,
     legacyImport = false,
     portablePayload?: unknown
-  ) {
+  ): Promise<SyncScanResult> {
     throwIfSyncCancelled(signal);
     if (depth === 0) syncDigests.current.clear();
     if (!isPortableRoot(dir) && !forceFull)
@@ -1083,8 +1113,8 @@ export function createSyncSession(context: SyncSessionContext) {
             item.path && insideOrganizationRework(item.path) ? [scanPathKey(item.path)] : []
           )
         ),
-        trackReworkValidation = () => {
-          for (const item of [...scanResult.evidence, ...scanResult.rejected])
+        trackReworkValidation = (result: Pick<SyncScanResult, 'evidence' | 'rejected'>) => {
+          for (const item of [...result.evidence, ...result.rejected])
             if (item.path && insideOrganizationRework(item.path))
               reworkValidatedPaths.add(scanPathKey(item.path));
         };
@@ -1574,7 +1604,7 @@ export function createSyncSession(context: SyncSessionContext) {
           normalizedSourcePaths,
           scanPathKey
         );
-        trackReworkValidation();
+        trackReworkValidation(scanResult);
       } else if (renamedDuringSync) {
         const earlierRejections = scanResult.rejected;
         resetScanProgress();
@@ -1602,7 +1632,7 @@ export function createSyncSession(context: SyncSessionContext) {
           organization,
           legacyImport
         );
-        trackReworkValidation();
+        trackReworkValidation(scanResult);
         if (scanResult.runId) syncRunIds.push(scanResult.runId);
         const known = new Set(
           scanResult.rejected.map(item => scanPathKey(item.path ?? item.filename))
@@ -1635,247 +1665,31 @@ export function createSyncSession(context: SyncSessionContext) {
               ))
         ),
         activeSaarCount = activeSaarEvidence.length;
-      if (activeSaarCount) {
-        updateProcessing(
-          'Checking SAAR Form Structure',
-          0,
-          activeSaarCount,
-          'Flattened SAAR copies are permanently archived; readable fillable forms remain active.',
-          'SAARs'
-        );
-        const flattened = await archiveFlattenedSaars(
-          h,
-          activeSaarEvidence,
-          controller.signal,
-          (processed, total, filename) =>
-            updateProcessing('Checking SAAR Form Structure', processed, total, filename, 'SAARs')
-        );
-        throwIfSyncCancelled(controller.signal);
-        const blockedPaths = new Set([
-          ...flattened.removedPaths,
-          ...flattened.errors.map(item => scanPathKey(item.item.path))
-        ]);
-        if (blockedPaths.size)
-          scanResult.evidence = scanResult.evidence.filter(
-            item => !blockedPaths.has(scanPathKey(item.path))
-          );
-        for (const item of flattened.archived)
-          scanResult.rejected.push({
-            filename: item.source.split('/').pop() ?? item.source,
-            path: item.archived,
-            reason:
-              'Flattened SAAR: the non-fillable copy was compressed when needed and moved to the permanent organization SAAR Archive.'
-          });
-        for (const item of flattened.errors)
-          scanResult.rejected.push({
-            filename: item.item.filename,
-            path: item.item.path,
-            ref: item.item.ref,
-            reason: `SAAR form classification failed: ${item.message}`
-          });
-        const audits = [
-          ...flattened.compressed.map(
-            item =>
-              `FLATTENED SAAR COMPRESSION: ${item.source} converted to verified ZIP ${item.compressed}`
-          ),
-          ...flattened.archived.map(
-            item =>
-              `FLATTENED SAAR ARCHIVE: ${item.source} moved to permanent organization SAAR Archive ${item.archived}`
-          ),
-          ...flattened.errors.map(item =>
-            errorAuditAction(
-              `Flattened SAAR classification failed for ${item.item.path}.`,
-              item.message
-            )
-          )
-        ];
-        if (audits.length) warnAuditFailure(await appendAudits(audits, sourceSystem.id));
-      }
-      const promotedSourcePaths = new Set<string>(),
-        organizationFailurePaths = new Set<string>(),
-        organizationMoves = scanResult.evidence
-          .filter(
-            item =>
-              !insidePermanentSaarArchive(item.path) &&
-              !normalizationCollisionPaths.has(scanPathKey(item.path))
-          )
-          .map(item => {
-            const folderOrganization = organizationFromFolderPath(
-                item.path,
-                h.name,
-                identityFromFilename(item.filename)
-              ),
-              legacy8570 = legacy8570MemoFilename(item.filename);
-            if (
-              !legacy8570 &&
-              !evidenceFilenamePassesStorageGate(item.filename, folderOrganization, systemId)
-            )
-              return;
-            const kind = legacy8570
-                ? '8140 Cert Memo'
-                : syncKinds.find(candidate =>
-                    filenameMatchesKind(item.filename, candidate, systemId)
-                  ),
-              folder = kind && artifactStorageFolder(kind),
-              canonicalFolder =
-                folder && organizationArtifactStorageFolder(folder, folderOrganization);
-            return folder && canonicalFolder
-              ? { item, kind: kind!, folder, canonicalFolder }
-              : undefined;
-          })
-          .filter(
-            (
-              entry
-            ): entry is {
-              item: ScannedEvidence;
-              kind: string;
-              folder: string;
-              canonicalFolder: string;
-            } =>
-              !!entry &&
-              entry.item.path
-                .replaceAll('\\', '/')
-                .split('/')
-                .slice(0, -1)
-                .at(-1)
-                ?.toUpperCase() !== entry.canonicalFolder.toUpperCase()
-          ),
-        organizationAudits: string[] = [],
-        promotedForVerification: ScannedEvidence[] = [];
-      let promotedRework = 0;
-      if (organizationMoves.length) {
-        updateProcessing(
-          'Organizing Evidence by Document Type',
-          0,
-          organizationMoves.length,
-          'Corrected evidence that passes every rule loses its REWORK marker; accepted active evidence is organized by document type.',
-          'files'
-        );
-        await runEvidenceMoveBatches(
-          organizationMoves,
-          batch =>
-            withStorageBatchTimeout(
-              `Organizing ${batch.length} evidence file${batch.length === 1 ? '' : 's'}`,
-              signal =>
-                organizeEvidenceBatch(
-                  h,
-                  batch.map(entry => ({ candidate: entry.item, folder: entry.folder })),
-                  signal
-                ),
-              controller.signal
-            ),
-          (entry, outcome, index) => {
-            const source = entry.item.path,
-              fromRework = insideOrganizationRework(source);
-            try {
-              if (!outcome.ok) throw outcome.error;
-              const result = outcome.value;
-              if (result.collisionPath) {
-                queueCollision(
-                  'Document-Type Organization',
-                  entry.item,
-                  result.collisionPath,
-                  entry.item.filename,
-                  entry.folder
-                );
-                organizationAudits.push(
-                  `COLLISION REVIEW: ${source} and ${result.collisionPath} resolve to the same document-type destination; both files preserved`
-                );
-              } else if (result.path !== source) {
-                promotedSourcePaths.add(scanPathKey(source));
-                applyEvidenceRename(entry.item, result);
-                if (fromRework) {
-                  promotedRework++;
-                  promotedForVerification.push(entry.item);
-                }
-                organizationAudits.push(
-                  `${fromRework ? 'PROMOTE REWORK CORRECTION' : 'ORGANIZE EVIDENCE'}: ${source} moved to ${result.path}; document type ${entry.kind}; strict filename gate and SHA-256 verification passed`
-                );
-              }
-            } catch (error) {
-              throwIfSyncCancelled(controller.signal);
-              organizationFailurePaths.add(scanPathKey(source));
-              const detail = errorDetail(
-                error,
-                'The evidence could not be organized by document type.'
-              );
-              scanResult.rejected.push({
-                filename: entry.item.filename,
-                path: source,
-                ref: entry.item.ref,
-                reason: `${fromRework ? 'Rework promotion' : 'Document-type organization'} failed: ${detail}`
-              });
-              organizationAudits.push(
-                errorAuditAction(
-                  `${fromRework ? 'Rework promotion' : 'Document-type organization'} failed for ${source}.`,
-                  detail
-                )
-              );
-            }
-            updateProcessing(
-              'Organizing Evidence by Document Type',
-              index + 1,
-              organizationMoves.length,
-              entry.item.filename,
-              'files'
-            );
-          },
-          { beforeBatch: () => throwIfSyncCancelled(controller.signal) }
-        );
-        if (organizationAudits.length)
-          warnAuditFailure(await appendAudits(organizationAudits, sourceSystem.id));
-      }
-      if (
-        promotedRework &&
-        !renamedEvidenceNeedsRescan(promotedForVerification, scanResult.evidence)
-      ) {
-        keepScanAfterRenames(scanResult, promotedForVerification, promotedSourcePaths, scanPathKey);
-        trackReworkValidation();
-      } else if (promotedRework) {
-        const earlierRejections = scanResult.rejected,
-          organizedEvidence = scanResult.evidence.filter(
-            item =>
-              !insideOrganizationRework(item.path) &&
-              !insideArchiveTree(item.path) &&
-              !insidePermanentSaarArchive(item.path)
-          );
-        resetScanProgress();
-        updateProcessing(
-          'Verifying Promoted Rework Evidence',
-          0,
-          undefined,
-          `${promotedRework} corrected Rework file${promotedRework === 1 ? ' is' : 's are'} being rediscovered at the canonical destination.`,
-          'files'
-        );
-        scanResult = await scan(
-          scanRoot,
-          scanProgress,
-          controller.signal,
-          [],
-          0,
-          new Map<string, EvidenceHandle>(),
-          [],
-          { value: 0 },
-          [],
-          scanRelative,
-          forceFull,
-          undefined,
-          false,
-          organization,
-          legacyImport
-        );
-        if (!forceFull)
-          scanResult.evidence = distinctByPath([...scanResult.evidence, ...organizedEvidence]);
-        trackReworkValidation();
-        if (scanResult.runId) syncRunIds.push(scanResult.runId);
-        const known = new Set(
-          scanResult.rejected.map(item => scanPathKey(item.path ?? item.filename))
-        );
-        for (const rejection of earlierRejections) {
-          const key = scanPathKey(rejection.path ?? rejection.filename);
-          if (!promotedSourcePaths.has(key) && !known.has(key)) scanResult.rejected.push(rejection);
-        }
-      }
+      const organizationFiling = await fileSyncEvidenceByOrganization({
+        activeSaarCount,
+        activeSaarEvidence,
+        controller,
+        forceFull,
+        h,
+        legacyImport,
+        normalizationCollisionPaths,
+        organization,
+        queueCollision,
+        resetScanProgress,
+        scan,
+        scanProgress,
+        scanRelative,
+        scanResult,
+        scanRoot,
+        sourceSystem,
+        syncKinds,
+        syncRunIds,
+        systemId,
+        trackReworkValidation,
+        updateProcessing
+      });
+      scanResult = organizationFiling.scanResult;
+      const { organizationFailurePaths, promotedRework } = organizationFiling;
       const { collisionCandidates, collisionIdentityScopes } = await reviewSyncCollisions({
         collisionDrafts,
         controller,
