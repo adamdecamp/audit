@@ -29,7 +29,6 @@ import { LastLogonNotice } from './components/LastLogonNotice.tsx';
 import { useLastLogonNotice } from './hooks/useLastLogonNotice.ts';
 import { LegacyWorkspaceRecoveryPanel } from './components/LegacyWorkspaceRecoveryPanel.tsx';
 import { ReadOnlyRecoveryPanel } from './components/ReadOnlyRecoveryPanel.tsx';
-import { DirectoryHeader } from './components/DirectoryHeader.tsx';
 
 import { AccessibleModal } from './components/AccessibleModal.tsx';
 import { ConfirmationCenter } from './components/ConfirmationCenter.tsx';
@@ -38,12 +37,7 @@ import type { SessionChangeSummary } from './components/SessionChangeIndicator.t
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
 import type { RestoreCandidate, RestoreDrillResult } from './components/RecoveryPanel.tsx';
-import {
-  Archived,
-  DirectoryPagination,
-  Status,
-  SyncScopeModal
-} from './components/TrackerViewParts.tsx';
+import { Archived, SyncScopeModal } from './components/TrackerViewParts.tsx';
 import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
 
 import {
@@ -58,14 +52,7 @@ import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { emptyLastLogonRecord } from './application/last-logon-utils.ts';
 import { artifactKindFromFilename, filenameIdentityMatches } from './lib/filename-utils.ts';
 
-import {
-  daysOverdueFor,
-  daysUntilDueFor,
-  directoryStatusFor,
-  exceptionFor,
-  requiredKinds,
-  statusFor
-} from './application/user-status-utils.ts';
+import { directoryStatusFor, requiredKinds, statusFor } from './application/user-status-utils.ts';
 
 import { type NotificationState } from './application/notification-utils.ts';
 import {
@@ -92,12 +79,9 @@ import {
   type AccessMode
 } from './lib/session-utils.ts';
 import {
-  dueSoonLabelFor,
   evidenceKindsFor,
   kindLabelFor,
-  kindLabelsFor,
   registerSystemRequirementPolicies,
-  roleLabelFor,
   requirementAppliesToUser,
   requirementPolicyFor
 } from './domain/user-requirements.ts';
@@ -113,7 +97,6 @@ import { decodeTrackerManifest, stripDemoData } from './application/manifest-ser
 
 import {
   calendarDateIn,
-  calendarDateLabel,
   complianceTimeZoneFor,
   registerSystemTimeZones
 } from './lib/compliance-time-zone.ts';
@@ -121,15 +104,10 @@ import { SystemTimeZoneGate } from './components/TimeZonePrompt.tsx';
 import { OrganizationContactsModal } from './components/OrganizationsModal.tsx';
 import { OrganizationStatusModal } from './components/OrganizationStatusModal.tsx';
 import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requirement-policy.ts';
-import { dashboardStats, issueItemsLabel } from './application/dashboard-stats.ts';
+import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
-import { ComplianceBadge } from './components/ComplianceBadge.tsx';
 import { ShareWithOrganizationsModal } from './components/ShareWithOrganizationsModal.tsx';
-import {
-  complianceFilterAll,
-  complianceLabels,
-  matchesComplianceFilter
-} from './application/user-compliance.ts';
+import { complianceFilterAll, matchesComplianceFilter } from './application/user-compliance.ts';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import { verificationSessionNotice } from './application/storage-verification.ts';
@@ -215,6 +193,8 @@ import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
 import { createWorkspaceSession } from './services/workspace-session.ts';
 import { createRecordEdits } from './services/record-edits.ts';
 import { createReportsRecovery } from './services/reports-recovery.ts';
+import { UserDirectory } from './components/UserDirectory.tsx';
+import { DirectoryStats } from './components/DirectoryStats.tsx';
 const SyncReview = lazy(() =>
     import('./components/SyncReview.tsx').then(module => ({ default: module.SyncReview }))
   ),
@@ -1998,41 +1978,13 @@ export default function Home() {
         onDismiss={() => setProcessing(null)}
         onClearHistory={clearOperationHistory}
       />
-      <section className="stats">
-        <article>
-          <span>Active Users</span>
-          <strong>{stats.activeUsers}</strong>
-          <small>{system ? `In ${system.name}` : 'No System Selected'}</small>
-        </article>
-        <button className="stat-card ok" onClick={() => showCompliance(complianceLabels.compliant)}>
-          <span>Compliant Users</span>
-          <strong>{stats.compliantUsers}</strong>
-          <small>All Required Artifacts Current</small>
-        </button>
-        <button
-          className="stat-card bad"
-          onClick={() => showCompliance(complianceLabels.notCompliant)}
-        >
-          <span>Non-Compliant Users</span>
-          <strong>{stats.nonCompliantUsers}</strong>
-          <small>One or More Missing or Overdue</small>
-        </button>
-        <button className="stat-card due-soon" onClick={() => openMessages('Due Within 30 Days')}>
-          <span>Users {dueSoonLabelFor([effectiveSelected])}</span>
-          <strong>{stats.due.users}</strong>
-          <small>{issueItemsLabel(stats.due, 'due')}</small>
-        </button>
-        <button className="stat-card overdue-card" onClick={() => openMessages('Overdue')}>
-          <span>Users Overdue</span>
-          <strong>{stats.overdue.users}</strong>
-          <small>{issueItemsLabel(stats.overdue, 'overdue')}</small>
-        </button>
-        <button className="stat-card bad" onClick={() => openMessages('Missing')}>
-          <span>Users Missing Items</span>
-          <strong>{stats.missing.users}</strong>
-          <small>{issueItemsLabel(stats.missing, 'missing')}</small>
-        </button>
-      </section>
+      <DirectoryStats
+        effectiveSelected={effectiveSelected}
+        openMessages={openMessages}
+        showCompliance={showCompliance}
+        stats={stats}
+        system={system}
+      />
       {system && (
         <SystemRulesSummary
           systemId={system.id}
@@ -2057,172 +2009,51 @@ export default function Home() {
           </button>
         </section>
       )}
-      <section className="directory" id="user-directory" tabIndex={-1} aria-label="User Directory">
-        <DirectoryHeader
-          title={system?.name}
-          canWrite={canWrite}
-          hasSystem={!!system}
-          hasUsers={!!systemUsers.length}
-          hasVisibleUsers={!!visible.length}
-          query={query}
-          accountFilter={accountFilter}
-          emailFilter={emailFilter}
-          saarFilter={saarFilter}
-          organizationFilter={orgFilter}
-          affiliationFilter={affiliationFilter}
-          roleFilter={roleFilter}
-          privilegedTypeFilter={privTypeFilter}
-          artifactFilter={artifactFilter}
-          statusFilter={statusFilter}
-          complianceFilter={complianceFilter}
-          setComplianceFilter={setComplianceFilter}
-          organizations={orgs}
-          affiliatedOrganizations={affiliatedOrganizations}
-          privilegedTypes={privilegedTypes}
-          artifactKinds={evidenceKindsFor(effectiveSelected)}
-          kindLabels={kindLabelsFor(effectiveSelected)}
-          roleLabels={{
-            General: roleLabelFor('General', effectiveSelected),
-            Privileged: roleLabelFor('Privileged', effectiveSelected)
-          }}
-          dueSoonLabel={dueSoonLabelFor([effectiveSelected])}
-          directoryColumns={systemColumns}
-          visibleColumnKinds={shownColumnKinds}
-          setQuery={setQuery}
-          setAccountFilter={setAccountFilter}
-          setEmailFilter={setEmailFilter}
-          setSaarFilter={setSaarFilter}
-          setOrganizationFilter={setOrgFilter}
-          setAffiliationFilter={setAffiliationFilter}
-          setRoleFilter={setRoleFilter}
-          setPrivilegedTypeFilter={setPrivTypeFilter}
-          setArtifactFilter={setArtifactFilter}
-          setStatusFilter={setStatusFilter}
-          setVisibleColumnKinds={chooseColumns}
-          onFiltersChanged={() => setDirectoryPageIndex(0)}
-          onReset={resetFilters}
-          onSnapshot={() => setModal('share')}
-          onContacts={() => setModal('contacts')}
-          onExport={exportDirectoryCsv}
-          onAdd={() => setModal('add')}
-        />
-        <div className="table-wrap">
-          <DirectoryPagination
-            {...directoryPage}
-            pageSize={directoryRowsPerPage}
-            onPage={setDirectoryPageIndex}
-            onPageSize={changeDirectoryPageSize}
-          />
-          <table className={shownColumns.length > 3 ? 'wide-directory' : ''}>
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Account Status</th>
-                <th>Compliance</th>
-                <th>Organization</th>
-                <th>Role</th>
-                {roleFilter !== 'General' && <th>Privileged User Type</th>}
-                {shownColumns.map(([label, kind]) => (
-                  <th key={kind}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {directoryPage.items.map(u => (
-                <tr key={u.id}>
-                  <td>
-                    <button className="user-link" onClick={() => openUser(u)}>
-                      {u.last}, {u.first} {u.middle}
-                    </button>
-                    <small>
-                      {u.email || (
-                        <span className="status missing">
-                          Official Email Missing · Manual Entry Required
-                        </span>
-                      )}
-                    </small>
-                  </td>
-                  <td>
-                    <span className={`status ${u.disabled ? 'missing' : 'current'}`}>
-                      {u.disabled ? 'Disabled' : 'Active'}
-                    </span>
-                  </td>
-                  <td>
-                    <ComplianceBadge user={u} asOf={directoryAsOf} />
-                  </td>
-                  <td>{u.organization}</td>
-                  <td>
-                    <div className="tags">
-                      {u.roles.map(r => (
-                        <span key={r}>{roleLabelFor(r, u.systemId)}</span>
-                      ))}
-                    </div>
-                  </td>
-                  {roleFilter !== 'General' && (
-                    <td>
-                      {u.privilegedTypes.length ? (
-                        <div className="tags">
-                          {u.privilegedTypes.map(type => (
-                            <span key={type}>{type}</span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span>—</span>
-                      )}
-                    </td>
-                  )}
-                  {shownColumns.map(([, kind]) => {
-                    if (!requirementAppliesToUser(u, kind))
-                      return (
-                        <td key={kind}>
-                          <span className="status not-applicable">N/A</span>
-                        </td>
-                      );
-                    const status = statusFor(u, kind, directoryAsOf),
-                      exception = u.disabled ? undefined : exceptionFor(u, kind, directoryAsOf);
-                    return (
-                      <td key={kind}>
-                        <Status
-                          kind={kind}
-                          value={status}
-                          days={
-                            status === 'Overdue'
-                              ? daysOverdueFor(u, kind, directoryAsOf)
-                              : undefined
-                          }
-                          dueDays={
-                            status === 'Current'
-                              ? daysUntilDueFor(u, kind, directoryAsOf)
-                              : undefined
-                          }
-                        />
-                        {exception && (
-                          <small className="exception-note">
-                            Exception through {calendarDateLabel(exception.expiresOn)}
-                          </small>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!visible.length && (
-            <div className="empty">
-              {system
-                ? 'No users match these filters.'
-                : 'Add an information system in Manage Systems to begin.'}
-            </div>
-          )}
-          <DirectoryPagination
-            {...directoryPage}
-            pageSize={directoryRowsPerPage}
-            onPage={setDirectoryPageIndex}
-            onPageSize={changeDirectoryPageSize}
-          />
-        </div>
-      </section>
+      <UserDirectory
+        accountFilter={accountFilter}
+        affiliatedOrganizations={affiliatedOrganizations}
+        affiliationFilter={affiliationFilter}
+        artifactFilter={artifactFilter}
+        canWrite={canWrite}
+        changeDirectoryPageSize={changeDirectoryPageSize}
+        chooseColumns={chooseColumns}
+        complianceFilter={complianceFilter}
+        directoryAsOf={directoryAsOf}
+        directoryPage={directoryPage}
+        directoryRowsPerPage={directoryRowsPerPage}
+        effectiveSelected={effectiveSelected}
+        emailFilter={emailFilter}
+        exportDirectoryCsv={exportDirectoryCsv}
+        openUser={openUser}
+        orgFilter={orgFilter}
+        orgs={orgs}
+        privTypeFilter={privTypeFilter}
+        privilegedTypes={privilegedTypes}
+        query={query}
+        resetFilters={resetFilters}
+        roleFilter={roleFilter}
+        saarFilter={saarFilter}
+        setAccountFilter={setAccountFilter}
+        setAffiliationFilter={setAffiliationFilter}
+        setArtifactFilter={setArtifactFilter}
+        setComplianceFilter={setComplianceFilter}
+        setDirectoryPageIndex={setDirectoryPageIndex}
+        setEmailFilter={setEmailFilter}
+        setModal={setModal}
+        setOrgFilter={setOrgFilter}
+        setPrivTypeFilter={setPrivTypeFilter}
+        setQuery={setQuery}
+        setRoleFilter={setRoleFilter}
+        setSaarFilter={setSaarFilter}
+        setStatusFilter={setStatusFilter}
+        shownColumnKinds={shownColumnKinds}
+        shownColumns={shownColumns}
+        statusFilter={statusFilter}
+        system={system}
+        systemColumns={systemColumns}
+        systemUsers={systemUsers}
+        visible={visible}
+      />
       {canWrite && syncScopeOpen && (
         <AccessibleModal label="Choose Sync Scope" onClose={() => setSyncScopeOpen(false)}>
           <SyncScopeModal

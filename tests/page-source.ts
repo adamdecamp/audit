@@ -15,6 +15,8 @@ export const pageSourceFiles = [
   '../app/services/renamer-analysis.ts',
   '../app/services/report-presets.ts',
   '../app/components/CleanupPagination.tsx',
+  '../app/components/DirectoryStats.tsx',
+  '../app/components/UserDirectory.tsx',
   '../app/components/SyncReview.tsx',
   '../app/components/DocumentRenamerModal.tsx',
   '../app/components/SystemsModal.tsx',
