@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 
 /** app/page.tsx and the modules and pop-up windows split out of it, which structural tests read as one source. */
 export const pageSourceFiles = [
   '../app/page.tsx',
   '../app/services/storage-session.ts',
+  '../app/services/sync-session.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
   '../app/services/page-helpers.ts',
@@ -24,4 +26,24 @@ export function readPageSource() {
   return pageSourceFiles
     .map(file => readFileSync(new URL(file, import.meta.url), 'utf8'))
     .join('\n');
+}
+
+/**
+ * The source of one named function in the page or a module split out of it, from `async function` or `function`
+ * to its closing brace. Unlike slicing between two names, it still works when the function moves to another file.
+ */
+export function pageFunction(name: string) {
+  for (const file of pageSourceFiles) {
+    const text = readFileSync(new URL(file, import.meta.url), 'utf8');
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    let found: string | undefined;
+    const visit = (node: ts.Node) => {
+      if (found) return;
+      if (ts.isFunctionDeclaration(node) && node.name?.text === name) found = node.getText(source);
+      else ts.forEachChild(node, visit);
+    };
+    visit(source);
+    if (found) return found;
+  }
+  throw new Error(`function ${name} was not found in the page source files`);
 }

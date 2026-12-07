@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 const page = readPageSource();
@@ -32,7 +32,7 @@ test('does not start Sync while restoring, mapping, or selecting a system', () =
     /mappingRestoreStarted\.current=true/,
     'the slice covers the startup mapping restore'
   );
-  const mapping = between('async function mapFolder', 'async function scan');
+  const mapping = [pageFunction('mapFolder'), pageFunction('syncSignatureRequirement')].join('\n');
   const selection = between('async function selectInformationSystem', 'function openUser');
   codeDoesNotMatch(restore, /syncMapped\s*\(/);
   codeDoesNotMatch(mapping, /syncMapped\s*\(/);
@@ -64,10 +64,7 @@ test('starts another scoped Sync with a fresh review result set', () => {
     page.indexOf('async function openSyncScope'),
     page.indexOf('function stopSync')
   );
-  const startSync = page.slice(
-    page.indexOf('async function syncMapped'),
-    page.indexOf('async function sync(forceFull')
-  );
+  const startSync = pageFunction('syncMapped');
   codeDoesNotMatch(openScope, /if\(pendingSync\).*sync-review/);
   codeMatch(openScope, /setModal\(null\);setSyncScopeOpen\(true\)/);
   assert.match(syncUi, /Fresh Result Set/);
@@ -107,10 +104,7 @@ test('passes the validated organization scope to every launcher discovery stage'
 });
 
 test('Daily Sync retains renaming while same-year supporting discovery applies to both modes', () => {
-  const syncFlow = page.slice(
-    page.indexOf('async function syncMapped'),
-    page.indexOf('async function sync(forceFull')
-  );
+  const syncFlow = pageFunction('syncMapped');
   codeMatch(syncFlow, /legacyImport=isLegacyImport\(syncMode\)/);
   codeMatch(
     syncFlow,
