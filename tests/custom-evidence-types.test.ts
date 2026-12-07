@@ -40,7 +40,7 @@ import { registerSystemTimeZones } from '../app/lib/compliance-time-zone.ts';
 import { statusFor } from '../app/application/user-status-utils.ts';
 import { notificationFilenameStandard } from '../app/application/notification-utils.ts';
 import type { UserRecord } from '../app/domain/tracker-models.ts';
-import { codeMatch, codeDoesNotMatch, codeMatchText, codeIndex } from './code-match.ts';
+import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -496,7 +496,7 @@ test('the launcher accepts each system’s custom folders, learns them on every 
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
     page = read('../app/page.tsx');
   assert.equal(
-    codeMatchText(storage, /AllArtifactDirectoryNames\(\)\./g)?.length,
+    storage.match(/AllArtifactDirectoryNames\(\)\./g)?.length,
     3,
     'store, folder recognition, and canonical folder all know custom types'
   );
@@ -823,8 +823,8 @@ test('each system reads its own custom codes, even when another system gives the
   );
   codeDoesNotMatch(
     page.slice(
-      codeIndex(page, 'async function syncMapped('),
-      codeIndex(page, 'async function syncMapped(') + 60000
+      page.indexOf('async function syncMapped('),
+      page.indexOf('async function syncMapped(') + 60000
     ),
     /filenameMatchesKind\(item\.filename,(kind|candidate)\)/,
     'Sync reads every file by the synced system'

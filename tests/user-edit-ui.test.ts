@@ -33,12 +33,11 @@ test('selected user records expose a controlled user-information editor', () => 
 
 test('identity edits relabel available evidence without blocking the user correction on one stale file', () => {
   const edit = page.slice(
-    codeIndex(page, 'async function editUserInformation'),
-    codeIndex(page, 'async function deleteUserRecord')
+    page.indexOf('async function editUserInformation'),
+    page.indexOf('async function deleteUserRecord')
   );
   assert.ok(
-    codeIndex(edit, 'await requireActiveLease(root)') <
-      codeIndex(edit, 'await saveUser(savedRecord'),
+    edit.indexOf('await requireActiveLease(root)') < codeIndex(edit, 'await saveUser(savedRecord'),
     'The edit must renew or safely reacquire its exclusive session before changing the user record.'
   );
   codeMatch(

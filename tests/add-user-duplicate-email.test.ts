@@ -14,7 +14,7 @@ test('Add User refuses an Official Email another user in the system already has,
   );
   assert.ok(check > 0, 'the duplicate check is present');
   assert.ok(
-    check < codeIndex(addUser, 'storeEvidenceArtifact(root,'),
+    check < addUser.indexOf('storeEvidenceArtifact(root,'),
     'it runs before any evidence is stored'
   );
   codeMatch(

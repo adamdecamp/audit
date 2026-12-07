@@ -54,12 +54,12 @@ test('quick views start from the default filters and the less-used filters sit u
     'a view is shown as selected only while it is the only filter'
   );
   const visible = header.slice(
-      codeIndex(header, '<div className="filters">'),
+      header.indexOf('<div className="filters">'),
       codeIndex(header, '{showMore&&')
     ),
     more = header.slice(
       codeIndex(header, '{showMore&&'),
-      codeIndex(header, '<div className="directory-subbar">')
+      header.indexOf('<div className="directory-subbar">')
     );
   for (const label of [
     'Search User Directory',
@@ -67,7 +67,7 @@ test('quick views start from the default filters and the less-used filters sit u
     'Compliance Status Filter',
     'Storage Organization Filter'
   ])
-    assert.ok(codeIncludes(visible, `aria-label="${label}"`), `${label} is always visible`);
+    assert.ok(visible.includes(`aria-label="${label}"`), `${label} is always visible`);
   for (const label of [
     'User Status Filter',
     'Artifact Filter',
@@ -77,7 +77,7 @@ test('quick views start from the default filters and the less-used filters sit u
     'Official Email Filter',
     'Affiliated Organization Filter'
   ])
-    assert.ok(codeIncludes(more, `aria-label="${label}"`), `${label} is under More Filters`);
+    assert.ok(more.includes(`aria-label="${label}"`), `${label} is under More Filters`);
   codeMatch(
     header,
     /const showMore=moreOpen\|\|moreActive>0;/,

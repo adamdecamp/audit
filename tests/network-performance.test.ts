@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readPageSource } from './page-source.ts';
-import { codeMatch, codeDoesNotMatch, codeIndex, codeMatchText } from './code-match.ts';
+import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 const page = readPageSource();
 const storage = fs.readFileSync(
@@ -68,11 +68,8 @@ test('local Complete evidence is never treated as a publication source', () => {
     /File\.Exists\(expectedLocal\) && !IsFinalCompleteLocalEvidencePath\(workspaceRoot, expectedLocal\)/
   );
   assert.ok(
-    codeIndex(
-      recovery,
-      'FindVerifiedSharedEvidence(sharedRoot, item, hashCache, recoveredComplete)'
-    ) <
-      codeIndex(recovery, 'FindVerifiedMovedLocalEvidence(workspaceRoot, item, hashCache, false)'),
+    recovery.indexOf('FindVerifiedSharedEvidence(sharedRoot, item, hashCache, recoveredComplete)') <
+      recovery.indexOf('FindVerifiedMovedLocalEvidence(workspaceRoot, item, hashCache, false)'),
     'Recovery must reconcile a verified shared copy before looking for any movable local source.'
   );
 });
@@ -97,8 +94,8 @@ test('shared Sync indexes are checksum-protected and sharded by organization', (
 
 test('portable Verified Sync uses exact mutation paths before any broad location fallback', () => {
   const apply = page.slice(
-    codeIndex(page, 'async function applyVerifiedSync'),
-    codeIndex(page, 'function resetFilters')
+    page.indexOf('async function applyVerifiedSync'),
+    page.indexOf('function resetFilters')
   );
   codeMatch(
     apply,
@@ -112,11 +109,10 @@ test('launcher discovery reuses one directory enumeration with file metadata', (
   assert.match(storage, /class DirectoryScanEntry[\s\S]*?LastModifiedUnixMs/);
   assert.match(storage, /EnumerateManagedDirectoryEntries[\s\S]*?GetFileSystemInfos/);
   const scan = storage.slice(
-    codeIndex(
-      storage,
+    storage.indexOf(
       'public string ScanWithJournal(string systemId, string ruleSetVersion, bool fullRescan, string organization, bool legacyImport)'
     ),
-    codeIndex(storage, 'public string CommitSyncJournals')
+    storage.indexOf('public string CommitSyncJournals')
   );
   assert.match(scan, /EnumerateDirectoryEntries\(root, current\.Item1\)/);
   assert.match(scan, /directoryEntry\.HasMetadata/);
@@ -129,11 +125,10 @@ test('compression stays in the protected local workspace and deletes its source 
     /if \(!IsLocalWorkspaceRoot\(systemId, root\)\) throw new InvalidOperationException\("Loose PDFs are compressed only in the protected local workspace/
   );
   const compression = storage.slice(
-    codeIndex(
-      storage,
+    storage.indexOf(
       'private string CompressEvidenceFile(string systemId, string root, string source, bool allowManaged, out bool alreadyCompleted)'
     ),
-    codeIndex(storage, 'public string StoreEvidence')
+    storage.indexOf('public string StoreEvidence')
   );
   assert.match(compression, /LocalPerformanceCacheDirectory\(root, "Compression Staging"\)/);
   assert.match(compression, /TryValidateEvidenceFile\(stagedPdf/);
@@ -175,8 +170,8 @@ test('startup uses a protected verified local cache while shared verification ru
 
 test('VPN startup reads only the selected system and reuses its verified manifest', () => {
   const startup = page.slice(
-    codeIndex(page, '// This effect intentionally runs once after hydration'),
-    codeIndex(page, '// Persist only the actively leased system')
+    page.indexOf('// This effect intentionally runs once after hydration'),
+    page.indexOf('// Persist only the actively leased system')
   );
   codeMatch(startup, /const restored=localResult\?\?applyMappings\(await readMappings\(false\)\)/);
   codeMatch(
@@ -211,11 +206,10 @@ test('verified state is marked committed before React can schedule a redundant s
 
 test('routine Archive Preflight stays within Incoming and Rework', () => {
   const preflight = storage.slice(
-    codeIndex(
-      storage,
+    storage.indexOf(
       'public string ProcessReworkRetention(string systemId, string ruleSetVersion, bool forceFull, string organization, bool legacyImport)'
     ),
-    codeIndex(storage, 'public string CommitSyncJournals')
+    storage.indexOf('public string CommitSyncJournals')
   );
   assert.match(preflight, /fastDaily = !forceFull && !legacyImport/);
   assert.match(preflight, /fastDaily && !current\.Item5 && !current\.Item6/);
@@ -231,8 +225,8 @@ test('portable Sync combines preflight and discovery while reusing directory met
   );
   codeMatch(page, /scan\(scanRoot[\s\S]*?legacyImport,portablePipelineScan\)/);
   const pipeline = storage.slice(
-    codeIndex(storage, 'public string RunSyncPipeline'),
-    codeIndex(storage, 'private static bool IsReworkStorageDirectory')
+    storage.indexOf('public string RunSyncPipeline'),
+    storage.indexOf('private static bool IsReworkStorageDirectory')
   );
   assert.match(pipeline, /BeginEnumerationSnapshot/);
   assert.match(pipeline, /ProcessReworkRetention[\s\S]*?ScanWithJournal/);
@@ -279,8 +273,8 @@ test('database snapshots and CSV backups are coalesced but force-flushed before 
   assert.match(storage, /public void Dispose\(\)[\s\S]*?FlushDueBackups\(true\)/);
   assert.match(storage, /public void FinalizePendingBackups\(\)[\s\S]*?FlushDueBackups\(true\)/);
   const shutdownFinalizer = launcher.slice(
-    codeIndex(launcher, 'private void StartBackupFinalization'),
-    codeIndex(launcher, 'private void MarkShutdownReady')
+    launcher.indexOf('private void StartBackupFinalization'),
+    launcher.indexOf('private void MarkShutdownReady')
   );
   assert.match(shutdownFinalizer, /FinalizePendingBackups\(\)/);
   codeDoesNotMatch(shutdownFinalizer, /FinalizeMappedBackups\(\)/);
@@ -330,7 +324,7 @@ test('startup reuses a recently fully verified audit checkpoint; explicit checks
     'async function verifyStorage',
     "updateProcessing('Verifying Restored Database And Audit Chain'"
   ]) {
-    const start = codeIndex(page, explicit);
+    const start = page.indexOf(explicit);
     assert.ok(start >= 0, explicit);
     codeMatch(
       page.slice(start, start + 1500),
@@ -348,16 +342,16 @@ test('Windows change notifications are advisory hints with overflow fallback to 
   assert.match(storage, /CompleteChangeHintScan/);
   assert.match(storage, /PrioritizedDirectories/);
   const pipeline = storage.slice(
-    codeIndex(storage, 'public string RunSyncPipeline'),
-    codeIndex(storage, 'private static bool IsReworkStorageDirectory')
+    storage.indexOf('public string RunSyncPipeline'),
+    storage.indexOf('private static bool IsReworkStorageDirectory')
   );
   codeDoesNotMatch(pipeline, /if\s*\(noHintChanges\)/);
 });
 
 test('manifest refresh uses checksum and metadata before rereading the shared database', () => {
   const reader = storage.slice(
-    codeIndex(storage, 'private string ReadManifestOptimized'),
-    codeIndex(storage, 'public string SaveManifest')
+    storage.indexOf('private string ReadManifestOptimized'),
+    storage.indexOf('public string SaveManifest')
   );
   assert.match(reader, /ReadManifestChecksumHash/);
   assert.match(reader, /cached\.SharedSha256/);
@@ -434,8 +428,8 @@ test('Performance Diagnostics and Release Health are removed with everything tha
   codeDoesNotMatch(policy, /"performance"|"diagnostics"/);
   // The timing logs Performance Diagnostics kept in each Windows profile are deleted when a folder is mapped, in either access mode.
   const cleanup = storage.slice(
-    codeIndex(storage, 'private void RemoveRetiredPerformanceLogs()'),
-    codeIndex(storage, 'private static byte[] ManifestCacheEntropy')
+    storage.indexOf('private void RemoveRetiredPerformanceLogs()'),
+    storage.indexOf('private static byte[] ManifestCacheEntropy')
   );
   assert.match(cleanup, /Path\.Combine\(LocalCacheParent\(\), "performance-cache"\)/);
   assert.match(
@@ -458,8 +452,8 @@ test('Performance Diagnostics and Release Health are removed with everything tha
 
 test('workspace publication streams evidence and appends bounded progress without routine tree walks', () => {
   const publish = storage.slice(
-    codeIndex(storage, 'public string PublishWorkspace'),
-    codeIndex(storage, 'private PublicationEvidence PreparePublicationDestination')
+    storage.indexOf('public string PublishWorkspace'),
+    storage.indexOf('private PublicationEvidence PreparePublicationDestination')
   );
   assert.match(publish, /recoverUnindexedLocalEvidence && Directory\.Exists\(localOrganizations\)/);
   assert.match(publish, /if \(!databaseChangePending && evidenceFastPath\)/);
@@ -478,7 +472,7 @@ test('workspace publication streams evidence and appends bounded progress withou
 });
 
 test('Session Commit preflight is constant-time local metadata and never opens the shared drive', () => {
-  const status = workspaceStatus.slice(codeIndex(workspaceStatus, 'public string WorkspaceStatus'));
+  const status = workspaceStatus.slice(workspaceStatus.indexOf('public string WorkspaceStatus'));
   assert.ok(
     status.length > 0,
     'WorkspaceStatus must be isolated in its local-only storage boundary.'
@@ -504,8 +498,8 @@ test('Session Commit preflight is constant-time local metadata and never opens t
     'The launcher policy must explicitly classify local Session Commit preflight.'
   );
   const serialization = policy.slice(
-    codeIndex(policy, 'StorageActionRequiresSerialization'),
-    codeIndex(policy, 'StorageActionRequiresLease')
+    policy.indexOf('StorageActionRequiresSerialization'),
+    policy.indexOf('StorageActionRequiresLease')
   );
   assert.match(
     serialization,

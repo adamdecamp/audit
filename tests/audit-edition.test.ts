@@ -58,8 +58,8 @@ test('A.U.D.I.T. names itself, with its edition, wherever it introduces itself',
 
 test('deleting a system other than the one in use leaves that session, its lease, and its unpublished work alone', () => {
   const page = readPageSource(),
-    start = codeIndex(page, 'async function deleteInformationSystem('),
-    remove = page.slice(start, codeIndex(page, 'function openUser(', start));
+    start = page.indexOf('async function deleteInformationSystem('),
+    remove = page.slice(start, page.indexOf('function openUser(', start));
   assert.ok(start >= 0);
   const keep = codeIndex(remove, 'if(activeSystemId&&activeSystemId!==systemId)return;');
   assert.ok(keep > 0, 'returns before touching the session');
@@ -194,8 +194,8 @@ test('a chosen folder is only inspected until the app accepts it, so a refusal c
     policy = read('../portable-launcher/LauncherPolicy.cs'),
     page = read('../app/page.tsx');
   const select = program.slice(
-    codeIndex(program, 'if (action == "select" && parts[0] == "POST")'),
-    codeIndex(program, 'else if (action == "select-confirm"')
+    program.indexOf('if (action == "select" && parts[0] == "POST")'),
+    program.indexOf('else if (action == "select-confirm"')
   );
   codeDoesNotMatch(select, /MapForFullSession|MapReadOnly/, 'picking a folder maps nothing');
   assert.match(

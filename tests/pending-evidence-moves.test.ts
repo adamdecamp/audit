@@ -14,7 +14,7 @@ import {
   type PendingEvidenceOperations
 } from '../app/application/pending-evidence-commit.ts';
 import type { Artifact, SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
-import { codeMatch, codeDoesNotMatch, codeIncludes, codeIndex } from './code-match.ts';
+import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 // Synthetic records only; no operational data.
 const user = (
@@ -74,8 +74,8 @@ function operations(overrides: Partial<PendingEvidenceOperations> = {}) {
   const ops: PendingEvidenceOperations = {
     archive: async (owner, artifact) => {
       calls.push(`archive ${artifact.path}`);
-      if (codeIncludes(artifact.filename, 'MISSING')) throw new MissingFile('gone');
-      if (codeIncludes(artifact.filename, 'BUSY')) throw new Error('The shared folder is busy.');
+      if (artifact.filename.includes('MISSING')) throw new MissingFile('gone');
+      if (artifact.filename.includes('BUSY')) throw new Error('The shared folder is busy.');
       return artifact.path!.replace(/\/[^/]+\/([^/]+)$/, '/GOV Archive/2026-11-25/$1');
     },
     relabel: async next => {
@@ -268,8 +268,8 @@ test('a missing file is reported and dropped, a busy folder keeps the request, a
     'a file that did not move keeps its reference'
   );
   assert.ok(
-    result.warnings.some(item => codeIncludes(item, 'gone')) &&
-      result.warnings.some(item => codeIncludes(item, 'busy'))
+    result.warnings.some(item => item.includes('gone')) &&
+      result.warnings.some(item => item.includes('busy'))
   );
   await assert.rejects(
     runPendingEvidenceMoves(

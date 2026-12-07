@@ -11,13 +11,7 @@ import {
 } from '../app/application/organization-share-email.ts';
 import { registerSystemTimeZones } from '../app/lib/compliance-time-zone.ts';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
-import {
-  codeMatch,
-  codeDoesNotMatch,
-  codeMatchText,
-  codeIncludes,
-  codeIndex
-} from './code-match.ts';
+import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 // Synthetic records only; no operational data.
 const system: SystemRecord = {
@@ -119,8 +113,7 @@ test("shared file names and the email date use the information system's calendar
 
 test('the spreadsheet starts with exactly the header the launcher requires before it will attach a CSV', () => {
   const launcher = read('../portable-launcher/Program.cs'),
-    required = codeMatchText(
-      launcher,
+    required = launcher.match(
       /attachmentText\.StartsWith\("((?:[^"\\]|\\.)*)", StringComparison\.Ordinal\)\) throw new InvalidDataException\("The organization CSV attachment/
     );
   assert.ok(required, 'the launcher checks the CSV header');
@@ -158,7 +151,7 @@ test('each organization gets its own Status File with its active and disabled us
   assert.equal(payload.organization, 'GOV');
   assert.equal(payload.generatedAtUtc, '2026-11-26T12:00:00.000Z');
   assert.equal(
-    codeIncludes(JSON.stringify(payload), 'Organizations/'),
+    JSON.stringify(payload).includes('Organizations/'),
     false,
     'no shared-folder paths are included'
   );
@@ -207,11 +200,11 @@ test('Share with Organizations emails each organization the CSV or Status File a
     /plan=organizationEmailPlan\(chosen,contacts,emailPositions\),emailable=plan\.filter\(item=>item\.recipients\.length\)/
   );
   const body = share.slice(
-    codeIndex(share, 'async function emailEach'),
-    codeIndex(share, 'const emailHint')
+    share.indexOf('async function emailEach'),
+    share.indexOf('const emailHint')
   );
   assert.ok(
-    codeIndex(body, 'services.audit(') < codeIndex(body, 'services.draft('),
+    body.indexOf('services.audit(') < body.indexOf('services.draft('),
     'each draft is audited before it opens'
   );
   codeMatch(

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { codeMatch, codeDoesNotMatch, codeIndex, codeMatchAll, codePattern } from './code-match.ts';
+import { codeMatch, codeDoesNotMatch, codeMatchAll, codePattern } from './code-match.ts';
 
 // A screen that announces itself as a modal dialog must keep keyboard focus inside it. AccessibleModal does that
 // itself; every other such screen must use the shared focus trap. Without it, Tab reaches the page behind a
@@ -49,8 +49,8 @@ test('nothing can cover the session lock, and the full-window PDF preview stays 
   const css = readFileSync(new URL('../globals.css', directory), 'utf8');
   // Found by plain text search rather than a pattern built from the selector, so no selector needs escaping.
   const layer = (selector: string) => {
-    const start = codeIndex(css, `${selector}{`),
-      end = start < 0 ? -1 : codeIndex(css, '}', start),
+    const start = css.indexOf(`${selector}{`),
+      end = start < 0 ? -1 : css.indexOf('}', start),
       match = end < 0 ? null : /z-index:(\d+)/.exec(css.slice(start, end));
     assert.ok(match, `${selector} has a layer`);
     return Number(match[1]);
@@ -80,7 +80,7 @@ test('nothing can cover the session lock, and the full-window PDF preview stays 
     '.skip-link'
   ])
     assert.ok(layer(below) < preview, `${below} is below the PDF preview`);
-  const layers = [...codeMatchAll(css, /z-index:(\d+)/g)].map(match => Number(match[1]));
+  const layers = [...css.matchAll(/z-index:(\d+)/g)].map(match => Number(match[1]));
   assert.ok(
     Math.max(...layers) <= layer('.notification-center'),
     'no layer is set above the notification center'

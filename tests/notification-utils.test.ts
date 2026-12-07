@@ -18,13 +18,7 @@ import {
   userAgreementTemplateFilename
 } from '../app/application/notification-utils.ts';
 import { readPageSource } from './page-source.ts';
-import {
-  codeMatch,
-  codeDoesNotMatch,
-  codeIncludes,
-  codeMatchText,
-  codeIndex
-} from './code-match.ts';
+import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 test('creates the approved missing-artifact message', () => {
   const message = notificationBody('Missing', 'DoD Cyber Cert');
@@ -51,7 +45,7 @@ test('adds the official training URL to every actionable DoD Cyber message only'
     );
   for (const state of ['Missing', 'Due Within 30 Days', 'Overdue'] as const)
     assert.equal(
-      codeIncludes(notificationBody(state, 'User Agreement'), dodCyberTrainingUrl),
+      notificationBody(state, 'User Agreement').includes(dodCyberTrainingUrl),
       false,
       state
     );
@@ -64,7 +58,7 @@ test('adds the official CDSE course and free-account note to every Privileged Us
     assert.match(message, /free account is required to complete the training/i, state);
   }
   assert.equal(
-    codeIncludes(notificationBody('Missing', 'DTA Training'), privilegedUserTrainingUrl),
+    notificationBody('Missing', 'DTA Training').includes(privilegedUserTrainingUrl),
     false
   );
 });
@@ -86,7 +80,7 @@ test('prominently adds the appropriate filename instructions to every notificati
   for (const state of ['Missing', 'Due Within 30 Days', 'Overdue'] as const)
     for (const [requirement, format] of expected) {
       const message = notificationBody(state, requirement);
-      assert.ok(codeIncludes(message, `Format: ${format}`), `${state}: ${requirement}`);
+      assert.ok(message.includes(`Format: ${format}`), `${state}: ${requirement}`);
       assert.match(message, /Example: Brown_Jacob_\(LM\)_/);
       assert.match(message, /IMPORTANT â€” REQUIRED FILE NAME/);
       assert.match(
@@ -354,7 +348,7 @@ test('every filename format the notices and the User Guide give passes the appâ€
   const guide = readFileSync(new URL('../app/user-guide/page.tsx', import.meta.url), 'utf8'),
     formats = [
       ...guide
-        .slice(0, codeIndex(guide, '];'))
+        .slice(0, guide.indexOf('];'))
         .matchAll(/'(Last_First_\(ORG\)_[A-Za-z0-9_]+_DDMMMYYYY)'/g)
     ].map(match => match[1]);
   assert.equal(formats.length, 7, 'the guide lists every built-in format');

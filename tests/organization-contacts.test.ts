@@ -14,7 +14,7 @@ import {
   type OrganizationContact
 } from '../app/domain/organization-contacts.ts';
 import { describeSystemEdit } from '../app/application/system-edit.ts';
-import { codeMatch, codeIncludes, codeIndex } from './code-match.ts';
+import { codeMatch, codeIndex } from './code-match.ts';
 
 const issm: OrganizationContact = {
   id: 'c1',
@@ -185,8 +185,7 @@ test('contacts sort by organization, then standard position order, and edits are
     'an empty contact list is not a change'
   );
   assert.equal(
-    codeIncludes(
-      describeSystemEdit(system, { ...system, organizationContacts: [issm] }),
+    describeSystemEdit(system, { ...system, organizationContacts: [issm] }).includes(
       'jordan.lee@example.mil'
     ),
     false,

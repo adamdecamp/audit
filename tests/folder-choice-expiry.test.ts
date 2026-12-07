@@ -7,8 +7,8 @@ import { codeMatch, codeIndex } from './code-match.ts';
 // A chosen folder is held by the launcher for 10 minutes. If a confirmation dialog stays open longer, the final confirm
 // is refused and nothing is mapped, so the open session must stay as it was.
 const page = readPageSource(),
-  start = codeIndex(page, 'async function mapFolder('),
-  mapping = page.slice(start, codeIndex(page, 'async function scan(', start));
+  start = page.indexOf('async function mapFolder('),
+  mapping = page.slice(start, page.indexOf('async function scan(', start));
 
 test('an expired or reused folder choice is refused by the launcher and maps nothing', () => {
   const program = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');

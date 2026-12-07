@@ -256,12 +256,11 @@ test('every view, draft, and archive move reads the system’s own window and re
     'no archive move keeps a fixed five years'
   );
   assert.equal(
-    codeMatchText(launcher, /EvidenceOlderThanYears\(filename, RetentionYearsFor\(systemId\)\)/g)
-      ?.length,
+    launcher.match(/EvidenceOlderThanYears\(filename, RetentionYearsFor\(systemId\)\)/g)?.length,
     2
   );
   assert.match(launcher, /int retentionYears = RetentionYearsFor\(systemId\);/);
-  assert.equal(codeMatchText(launcher, /AddYears\(-retentionYears\)/g)?.length, 2);
+  assert.equal(launcher.match(/AddYears\(-retentionYears\)/g)?.length, 2);
   assert.match(
     validation,
     /internal const int MaxRenewalMonths = 120, MaxDueSoonDays = 180, DefaultRetentionYears = 5, MaxRetentionYears = 50;/

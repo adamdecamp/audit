@@ -175,7 +175,7 @@ test('Color Scheme is in System Tools for everyone and the choice is applied and
     modal = read('../app/components/ColorSchemeModal.tsx');
   const tools = header.slice(
     codeIndex(header, '>System Tools</summary>'),
-    codeIndex(header, '</details>', codeIndex(header, '>System Tools</summary>'))
+    header.indexOf('</details>', codeIndex(header, '>System Tools</summary>'))
   );
   codeMatch(
     tools,

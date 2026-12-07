@@ -6,8 +6,8 @@ import { codeMatch, codeIndex } from './code-match.ts';
 // Map Folder for a system other than the open one used to switch the active system without publishing the open system's
 // workspace or releasing its editor lease, so other operators stayed locked out of it and its changes sat unpublished.
 const page = readPageSource(),
-  start = codeIndex(page, 'async function mapFolder('),
-  mapping = page.slice(start, codeIndex(page, 'async function scan(', start));
+  start = page.indexOf('async function mapFolder('),
+  mapping = page.slice(start, page.indexOf('async function scan(', start));
 
 test('mapping another system’s folder publishes and releases the open system first, like switching systems', () => {
   assert.ok(start >= 0);
@@ -44,8 +44,8 @@ test('the open system is left only after the new folder is confirmed, so a refus
     /await confirmFolder\(\);mappedSystemId=stored\.id;[^}]*setSelected\(stored\.id\)/
   );
   const select = page.slice(
-    codeIndex(page, 'async function selectInformationSystem('),
-    codeIndex(page, 'async function selectInformationSystem(') + 2000
+    page.indexOf('async function selectInformationSystem('),
+    page.indexOf('async function selectInformationSystem(') + 2000
   );
   assert.match(
     select,

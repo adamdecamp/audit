@@ -16,7 +16,7 @@ test('does not start Sync while restoring, mapping, or selecting a system', () =
   const between = (start: string, end: string) => {
     const from = codeIndex(page, start);
     assert.ok(from >= 0, `marker not found: ${start}`);
-    const to = codeIndex(page, end, from);
+    const to = page.indexOf(end, from);
     assert.ok(
       to > from + 200,
       `the code after ${start} was not found, so the check would be vacuous`
@@ -61,12 +61,12 @@ test('offers only entire-system or immediate-organization Sync scope', () => {
 
 test('starts another scoped Sync with a fresh review result set', () => {
   const openScope = page.slice(
-    codeIndex(page, 'async function openSyncScope'),
-    codeIndex(page, 'function stopSync')
+    page.indexOf('async function openSyncScope'),
+    page.indexOf('function stopSync')
   );
   const startSync = page.slice(
-    codeIndex(page, 'async function syncMapped'),
-    codeIndex(page, 'async function sync(forceFull')
+    page.indexOf('async function syncMapped'),
+    page.indexOf('async function sync(forceFull')
   );
   codeDoesNotMatch(openScope, /if\(pendingSync\).*sync-review/);
   codeMatch(openScope, /setModal\(null\);setSyncScopeOpen\(true\)/);
@@ -80,9 +80,7 @@ test('starts another scoped Sync with a fresh review result set', () => {
   codeMatch(startSync, /await commitSyncRuns\(h,prior\.syncRunIds\)/);
   assert.match(startSync, /pendingSyncBySystem\.current\.delete\(systemId\)/);
   assert.match(startSync, /setPendingSync\(null\)/);
-  assert.ok(
-    codeIndex(startSync, 'setPendingSync(null)') < codeIndex(startSync, 'await persistSyncJob')
-  );
+  assert.ok(startSync.indexOf('setPendingSync(null)') < startSync.indexOf('await persistSyncJob'));
   assert.match(page, /tracker:start-another-sync/);
   codeMatch(page, />Start Another Sync<\/button>/);
   codeDoesNotMatch(page, /setSyncText\('Review Matches'\)/);
@@ -110,8 +108,8 @@ test('passes the validated organization scope to every launcher discovery stage'
 
 test('Daily Sync retains renaming while same-year supporting discovery applies to both modes', () => {
   const syncFlow = page.slice(
-    codeIndex(page, 'async function syncMapped'),
-    codeIndex(page, 'async function sync(forceFull')
+    page.indexOf('async function syncMapped'),
+    page.indexOf('async function sync(forceFull')
   );
   codeMatch(syncFlow, /legacyImport=isLegacyImport\(syncMode\)/);
   codeMatch(
@@ -136,12 +134,12 @@ test('Daily Sync retains renaming while same-year supporting discovery applies t
 
 test('launch discovers new local organization folders without starting Sync', () => {
   const startup = page.slice(
-    codeIndex(page, '// This effect intentionally runs once after hydration'),
-    codeIndex(page, '// Persist only the actively leased system')
+    page.indexOf('// This effect intentionally runs once after hydration'),
+    page.indexOf('// Persist only the actively leased system')
   );
   assert.match(startup, /setSyncOrganizations\(await organizationFolderNames\(root\)\)/);
   assert.ok(
-    codeIndex(startup, 'setSyncOrganizations(await organizationFolderNames(root))') <
+    startup.indexOf('setSyncOrganizations(await organizationFolderNames(root))') <
       codeIndex(startup, "if(accessMode==='read-only')")
   );
   codeDoesNotMatch(startup, /syncMapped\s*\(/);

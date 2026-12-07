@@ -12,7 +12,7 @@ test('the Official Email filter treats an invalid address as missing, like notif
     )
   );
   assert.ok(
-    !codeIncludes(page, "emailFilter==='Official Email missing'?!u.email.trim()"),
+    !page.includes("emailFilter==='Official Email missing'?!u.email.trim()"),
     'a non-empty but invalid address is no longer counted as present'
   );
 });

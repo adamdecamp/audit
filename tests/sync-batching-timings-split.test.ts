@@ -150,7 +150,7 @@ test('browser folders still move one file at a time with the same per-file resul
 
 test('Sync organizes and renames through the batch endpoints', () => {
   assert.equal(
-    (codeMatchText(pageAll, /await runEvidenceMoveBatches\(/g) ?? []).length,
+    (pageAll.match(/await runEvidenceMoveBatches\(/g) ?? []).length,
     8,
     'Sync organization, normalization, and Renamer rules; Clean Up Rework, ZIP, and Archive; Unarchive; and Session Commit archives are batched'
   );

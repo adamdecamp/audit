@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
-import { codeDoesNotMatch, codeIncludes, codeMatchAll } from './code-match.ts';
+import { codeDoesNotMatch, codeMatchAll } from './code-match.ts';
 
 // The launcher guards the data, so it should answer only what the application asks for. These tests compare the
 // requests the launcher serves with the requests the client code names, in both directions.
@@ -22,7 +22,7 @@ const launcher = read('portable-launcher/Program.cs'),
 // The page code and the portable start-up code (portable/src) are the only clients.
 const client = [...sources('app/'), ...sources('portable/src/')].join('\n');
 const served = [
-  ...new Set([...codeMatchAll(launcher, /action == "([a-z0-9-]+)"/g)].map(match => match[1]))
+  ...new Set([...launcher.matchAll(/action == "([a-z0-9-]+)"/g)].map(match => match[1]))
 ];
 const named = (action: string) => new RegExp(`['"\`/]${action}['"\`?]`).test(client);
 
@@ -45,14 +45,14 @@ test('every storage request the launcher serves is one the application makes', (
 
 test('every launcher path and storage request the application makes is served', () => {
   const paths = [
-    ...new Set([...codeMatchAll(client, /['"`](\/api\/[a-z-]+)['"`?]/g)].map(match => match[1]))
+    ...new Set([...client.matchAll(/['"`](\/api\/[a-z-]+)['"`?]/g)].map(match => match[1]))
   ].filter(path => path !== '/api/storage');
   assert.ok(
     paths.includes('/api/session-user'),
     'the portable start-up code reads the verified operator'
   );
   assert.deepEqual(
-    paths.filter(path => !codeIncludes(launcher, `"${path}"`)),
+    paths.filter(path => !launcher.includes(`"${path}"`)),
     [],
     'the launcher answers every path the client names'
   );

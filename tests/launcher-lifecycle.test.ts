@@ -84,26 +84,25 @@ test('idle disconnect arms bounded shutdown, reuses final publication, and relea
   assert.match(page, /idle logoff/);
   assert.match(page, /idle shutdown ready/);
   const disconnect = page.slice(
-    codeIndex(page, 'async function disconnectForInactivity'),
-    codeIndex(page, 'async function prepareShutdown')
+    page.indexOf('async function disconnectForInactivity'),
+    page.indexOf('async function prepareShutdown')
   );
   assert.match(disconnect, /error instanceof PortableStorageBusyError/);
   assert.match(disconnect, /before retrying the final verified save/);
-  assert.ok(codeIndex(disconnect, "'/api/logoff'") < codeIndex(disconnect, 'publishForShutdown'));
+  assert.ok(disconnect.indexOf("'/api/logoff'") < disconnect.indexOf('publishForShutdown'));
   assert.ok(
-    codeIndex(disconnect, 'publishForShutdown') < codeIndex(disconnect, 'releaseLeaseForShutdown')
+    disconnect.indexOf('publishForShutdown') < disconnect.indexOf('releaseLeaseForShutdown')
   );
   assert.ok(
-    codeIndex(disconnect, 'releaseLeaseForShutdown') <
-      codeIndex(disconnect, "'/api/shutdown-ready'")
+    disconnect.indexOf('releaseLeaseForShutdown') < disconnect.indexOf("'/api/shutdown-ready'")
   );
   codeDoesNotMatch(disconnect, /finally\{[^}]*releaseLease/);
 });
 
 test('shutdown never interrupts active publication and retains local-first recovery state', () => {
   const wait = page.slice(
-    codeIndex(page, 'async function waitForPortableStorageIdle'),
-    codeIndex(page, 'async function portableRequest')
+    page.indexOf('async function waitForPortableStorageIdle'),
+    page.indexOf('async function portableRequest')
   );
   codeMatch(wait, /Date\.now\(\)-started>=timeoutMs/);
   assert.match(wait, /OperationTimeoutError/);
@@ -113,10 +112,10 @@ test('shutdown never interrupts active publication and retains local-first recov
 
 test('operator logoff arms launcher shutdown before final network publication', () => {
   const logoff = page.slice(
-    codeIndex(page, 'async function logOff()'),
-    codeIndex(page, 'async function reconnect')
+    page.indexOf('async function logOff()'),
+    page.indexOf('async function reconnect')
   );
-  assert.ok(codeIndex(logoff, "'/api/logoff'") < codeIndex(logoff, 'publishForShutdown'));
+  assert.ok(logoff.indexOf("'/api/logoff'") < logoff.indexOf('publishForShutdown'));
   assert.match(logoff, /syncAbort\.current\?\.abort\(\)/);
   assert.match(
     logoff,
@@ -131,8 +130,8 @@ test('operator logoff arms launcher shutdown before final network publication', 
 
 test('shutdown always rechecks protected local status after a manual Session Commit', () => {
   const shutdown = page.slice(
-    codeIndex(page, 'async function publishForShutdown'),
-    codeIndex(page, 'async function releaseLeaseForShutdown')
+    page.indexOf('async function publishForShutdown'),
+    page.indexOf('async function releaseLeaseForShutdown')
   );
   codeMatch(
     shutdown,
@@ -154,19 +153,19 @@ test('shutdown always rechecks protected local status after a manual Session Com
 
 test('launcher finalization never blocks its UI thread or interrupts active storage', () => {
   const request = launcher.slice(
-    codeIndex(launcher, 'private void RequestShutdown'),
-    codeIndex(launcher, 'private void StartBackupFinalization')
+    launcher.indexOf('private void RequestShutdown'),
+    launcher.indexOf('private void StartBackupFinalization')
   );
   codeDoesNotMatch(request, /FinalizeMappedBackups\(\)/);
   const finalizer = launcher.slice(
-    codeIndex(launcher, 'private void StartBackupFinalization'),
-    codeIndex(launcher, 'private void MarkShutdownReady')
+    launcher.indexOf('private void StartBackupFinalization'),
+    launcher.indexOf('private void MarkShutdownReady')
   );
   assert.match(finalizer, /Task\.Run/);
   assert.match(finalizer, /storage\.FinalizePendingBackups\(\)/);
   const lifecycle = launcher.slice(
-    codeIndex(launcher, 'private void EvaluateLifecycle'),
-    codeIndex(launcher, 'private static async Task Respond')
+    launcher.indexOf('private void EvaluateLifecycle'),
+    launcher.indexOf('private static async Task Respond')
   );
   assert.match(
     lifecycle,
@@ -182,8 +181,8 @@ test('launcher finalization never blocks its UI thread or interrupts active stor
   );
   assert.match(lifecycle, /shutdownFinalizationComplete/);
   const exit = launcher.slice(
-    codeIndex(launcher, 'protected override void ExitThreadCore'),
-    codeIndex(launcher, 'internal static class Program')
+    launcher.indexOf('protected override void ExitThreadCore'),
+    launcher.indexOf('internal static class Program')
   );
   assert.match(exit, /Thread\.Sleep\(8000\);Environment\.Exit\(0\)/);
   assert.match(exit, /storage\.Dispose\(false\)/);
@@ -201,8 +200,8 @@ test('long scans and verified updates hold the launcher and browser session acti
   assert.match(launcher, /activeStorageRequests > 0 \|\| longOperationActive/);
   assert.match(launcher, /lastLongOperationHeartbeatUtc >= TimeSpan\.FromMinutes\(5\)/);
   const apply = page.slice(
-    codeIndex(page, 'async function applyVerifiedSync'),
-    codeIndex(page, 'function resetFilters')
+    page.indexOf('async function applyVerifiedSync'),
+    page.indexOf('function resetFilters')
   );
   codeMatch(apply, /syncInProgress\.current=true/);
   assert.match(apply, /startLauncherProtectedOperation\(\)/);
@@ -219,20 +218,20 @@ test('long scans and verified updates hold the launcher and browser session acti
 
 test('Session Commit cannot be disconnected by its independent lease heartbeat', () => {
   const commit = page.slice(
-    codeIndex(page, 'async function commitSession'),
-    codeIndex(page, 'async function logOff')
+    page.indexOf('async function commitSession'),
+    page.indexOf('async function logOff')
   );
   const leaseEffect = page.slice(
     codeIndex(page, 'const protectedOperationActive='),
-    codeIndex(page, '// This effect intentionally runs once after hydration')
+    page.indexOf('// This effect intentionally runs once after hydration')
   );
   const storage = readFileSync(
     new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
     'utf8'
   );
   const renew = storage.slice(
-    codeIndex(storage, 'public bool RenewLease'),
-    codeIndex(storage, 'public bool OwnsLease')
+    storage.indexOf('public bool RenewLease'),
+    storage.indexOf('public bool OwnsLease')
   );
   codeMatch(
     commit,
@@ -284,8 +283,8 @@ test('Session Commit cannot be disconnected by its independent lease heartbeat',
     'Authorized storage operations must refresh local lease liveness before becoming idle.'
   );
   const owns = storage.slice(
-    codeIndex(storage, 'public bool OwnsLease'),
-    codeIndex(storage, 'public void ReleaseLease')
+    storage.indexOf('public bool OwnsLease'),
+    storage.indexOf('public void ReleaseLease')
   );
   assert.match(
     owns,
@@ -296,20 +295,20 @@ test('Session Commit cannot be disconnected by its independent lease heartbeat',
 
 test('evidence that fails canonical folder routing cannot enter database matching', () => {
   const sync = page.slice(
-    codeIndex(page, 'async function syncMapped'),
-    codeIndex(page, 'async function sync(forceFull')
+    page.indexOf('async function syncMapped'),
+    page.indexOf('async function sync(forceFull')
   );
   assert.match(sync, /organizationFailurePaths\.add\(scanPathKey\(source\)\)/);
   assert.match(sync, /!organizationFailurePaths\.has\(scanPathKey\(item\.path\)\)/);
   assert.ok(
-    codeIndex(sync, 'organizationFailurePaths.add') < codeIndex(sync, 'const activeEvidence=')
+    sync.indexOf('organizationFailurePaths.add') < codeIndex(sync, 'const activeEvidence=')
   );
 });
 
 test('same-year supporting evidence can propose a missing-SAAR user in either Sync mode', () => {
   const sync = page.slice(
-    codeIndex(page, 'async function syncMapped'),
-    codeIndex(page, 'async function sync(forceFull')
+    page.indexOf('async function syncMapped'),
+    page.indexOf('async function sync(forceFull')
   );
   codeMatch(
     sync,
@@ -320,15 +319,15 @@ test('same-year supporting evidence can propose a missing-SAAR user in either Sy
 
 test('a live heartbeat cancels only a pending browser-closed shutdown', () => {
   const presence = launcher.slice(
-    codeIndex(launcher, 'private void RecordPresence()'),
-    codeIndex(launcher, 'private void BeginStorageRequest()')
+    launcher.indexOf('private void RecordPresence()'),
+    launcher.indexOf('private void BeginStorageRequest()')
   );
   assert.match(presence, /shutdownReason == "browser-closed"/);
   assert.match(presence, /shutdownRequestedUtc = null/);
   codeDoesNotMatch(presence, /operator-logoff|operator-exit|"idle"/);
   const storage = launcher.slice(
-    codeIndex(launcher, 'private void BeginStorageRequest()'),
-    codeIndex(launcher, 'private void SetBackupClean')
+    launcher.indexOf('private void BeginStorageRequest()'),
+    launcher.indexOf('private void SetBackupClean')
   );
   codeDoesNotMatch(storage, /shutdownRequestedUtc = null/);
 });
@@ -340,8 +339,8 @@ test('lease loss stops active work and preserves the current Sync review', () =>
     /renewOrReacquireLease\(root,sessionId\)\.then\(result=>\{if\(!result\.acquired\)\{if\(protectedOperationActive\(systemId\)\)return;syncAbort\.current\?\.abort\(\)/
   );
   const apply = page.slice(
-    codeIndex(page, 'async function applyVerifiedSync'),
-    codeIndex(page, 'function resetFilters')
+    page.indexOf('async function applyVerifiedSync'),
+    page.indexOf('function resetFilters')
   );
   codeMatch(apply, /if\(error instanceof SessionLeaseLostError\)throw error/g);
   codeMatch(apply, /pendingSyncBySystem\.current\.set\(failedSystemId,pendingSync\)/);
@@ -354,8 +353,8 @@ test('lease loss stops active work and preserves the current Sync review', () =>
 
 test('a recoverable verified Sync error preserves review and cleanup actions', () => {
   const apply = page.slice(
-    codeIndex(page, 'async function applyVerifiedSync'),
-    codeIndex(page, 'function resetFilters')
+    page.indexOf('async function applyVerifiedSync'),
+    page.indexOf('function resetFilters')
   );
   codeMatch(
     apply,
@@ -368,8 +367,8 @@ test('a recoverable verified Sync error preserves review and cleanup actions', (
 
 test('selected updates retain exact paths through optional PDF compression', () => {
   const apply = page.slice(
-    codeIndex(page, 'async function applyVerifiedSync'),
-    codeIndex(page, 'function resetFilters')
+    page.indexOf('async function applyVerifiedSync'),
+    page.indexOf('function resetFilters')
   );
   codeMatch(workflowTypes, /type SyncCandidate=\{[^}]*path:string/);
   assert.match(apply, /compressionResults\.get\(scanPathKey\(match\.path\)\)/);
@@ -379,8 +378,8 @@ test('selected updates retain exact paths through optional PDF compression', () 
 test('reconnection reuses a verified Full Access manifest and waits for a Read-Only refresh before activation', () => {
   assert.match(page, /async function readManifestAfterStorageSettles/);
   const reconnect = page.slice(
-    codeIndex(page, 'async function reconnect'),
-    codeIndex(page, 'async function openRestore')
+    page.indexOf('async function reconnect'),
+    page.indexOf('async function openRestore')
   );
   codeMatch(
     reconnect,
@@ -395,8 +394,8 @@ test('reconnection reuses a verified Full Access manifest and waits for a Read-O
 
 test('Outlook completion auditing always includes the mapped endpoint system', () => {
   const outlook = launcher.slice(
-    codeIndex(launcher, 'private string OpenOutlookDraft'),
-    codeIndex(launcher, 'internal static string OutlookHtmlBody')
+    launcher.indexOf('private string OpenOutlookDraft'),
+    launcher.indexOf('internal static string OutlookHtmlBody')
   );
   assert.match(outlook, /requestedAuditSystemIds\.Concat\(new\[\] \{ systemId \}\)\.Distinct/);
   assert.match(outlook, /RecordOutlookOutcome\(auditSystemIds/);
@@ -416,12 +415,12 @@ test('manual PDF receipt verification is read-only and does not wait behind stor
 
 test('successful disable and delete operations keep missing evidence in the audit trail without creating false failure reports', () => {
   const deleteUser = page.slice(
-    codeIndex(page, 'async function deleteUserRecord'),
-    codeIndex(page, 'async function openEvidence')
+    page.indexOf('async function deleteUserRecord'),
+    page.indexOf('async function openEvidence')
   );
   const userModal = page.slice(
-    codeIndex(page, 'function UserModal'),
-    codeIndex(page, 'function MessageAutomation')
+    page.indexOf('function UserModal'),
+    page.indexOf('function MessageAutomation')
   );
   const userSubmit = userModal.slice(
     codeIndex(userModal, ' async function submit(){'),

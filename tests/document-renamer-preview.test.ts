@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readPageSource } from './page-source.ts';
-import { codeMatch, codeDoesNotMatch, codeMatchText, codeIndex } from './code-match.ts';
+import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 const page = readPageSource();
 const operatorHeader = readFileSync(
@@ -280,10 +280,7 @@ test('Document Renamer automatically applies unique high-confidence names and ve
 
 test('Sync applies the shared Document Renamer analysis to changed noncanonical PDFs', () => {
   const shared =
-    codeMatchText(
-      page,
-      /async function analyzeRenamerPdf[\s\S]*?function DocumentRenamerModal/
-    )?.[0] ?? '';
+    page.match(/async function analyzeRenamerPdf[\s\S]*?function DocumentRenamerModal/)?.[0] ?? '';
   const sync =
     codeMatchText(page, /const syncRenamerCandidates=[\s\S]*?const saarReads=/)?.[0] ?? '';
   const manual =
@@ -309,9 +306,9 @@ test('the manual Document Renamer button is removed while both Sync modes retain
       new URL('../app/components/OperatorDashboardHeader.tsx', import.meta.url),
       'utf8'
     ),
-    toolbarStart = codeIndex(header, '<section className="toolbar">');
+    toolbarStart = header.indexOf('<section className="toolbar">');
   assert.ok(toolbarStart >= 0, 'the toolbar is rendered by OperatorDashboardHeader');
-  const toolbar = header.slice(toolbarStart, codeIndex(header, '</section>', toolbarStart));
+  const toolbar = header.slice(toolbarStart, header.indexOf('</section>', toolbarStart));
   assert.ok(
     toolbar.length > 500 &&
       /Information System/.test(toolbar) &&
@@ -347,8 +344,8 @@ test('paperwork draft preparation is recorded in the User Record and cleared by 
 
 test('individual User Record drafts include all actionable requirements and prior-contact count', () => {
   const userModal = page.slice(
-    codeIndex(page, 'function UserModal('),
-    codeIndex(page, 'function MessageAutomation(')
+    page.indexOf('function UserModal('),
+    page.indexOf('function MessageAutomation(')
   );
   assert.match(userModal, /Previously Drafted Emails For Current Requirements/);
   assert.match(userModal, /Prepare Outlook Draft/);

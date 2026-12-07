@@ -157,7 +157,7 @@ test('Compliance Snapshot emails each organization from its own stored, audited 
   );
   // The draft is queued only after the report copy is stored and both audit entries are written.
   const store = codeIndex(page, 'const stored=await storeComplianceReport(root,filename,bytes)'),
-    audit = codeIndex(page, 'PREPARE ORGANIZATION COMPLIANCE EMAIL'),
+    audit = page.indexOf('PREPARE ORGANIZATION COMPLIANCE EMAIL'),
     draft = codeIndex(page, 'organizationServices.draft(systemId,{to:scope.recipients.join');
   assert.ok(store > 0 && store < audit && audit < draft);
   codeMatch(page, /reportFilename:stored\.filename,reportSha256:stored\.sha256/);
