@@ -6,6 +6,7 @@ export const pageSourceFiles = [
   '../app/page.tsx',
   '../app/services/storage-session.ts',
   '../app/services/sync-session.ts',
+  '../app/services/sync-collisions.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
@@ -58,7 +59,7 @@ export function pageFunction(name: string) {
 }
 
 /** The stage functions syncMapped calls, in the order it runs them. Each stage moved out of syncMapped is added here. */
-export const syncStages: readonly string[] = [];
+export const syncStages: readonly string[] = ['reviewSyncCollisions'];
 
 /**
  * syncMapped followed by its stage functions in run order, so tests of the Sync flow see all of it wherever each

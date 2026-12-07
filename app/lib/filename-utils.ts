@@ -1,4 +1,5 @@
 import { normalizePrivilegedType } from './privileged-type-utils.ts';
+import { oneLineText } from './error-utils.ts';
 
 export const agreementArtifactKind = 'User Agreement';
 export const artifactKinds = [
@@ -1054,6 +1055,10 @@ export function canonicalValidatedSaarFilename(
 }
 export const identityKey = (last: string, first: string) =>
   `${clean(last).toUpperCase()}\u0000${clean(first).toUpperCase()}`;
+/** identityKey within one organization, so the same name in two organizations stays two people. */
+export function identityOrganizationKey(last: string, first: string, organization: string) {
+  return `${identityKey(last, first)}\u0000${oneLineText(organization).toUpperCase()}`;
+}
 export function filenameIdentityMatches(filename: string, user: { last: string; first: string }) {
   const identity = identityFromFilename(filename);
   return (
