@@ -11,6 +11,7 @@ export const pageSourceFiles = [
   '../app/services/reports-recovery.ts',
   '../app/services/page-actions.ts',
   '../app/services/page-effects.ts',
+  '../app/services/directory-view.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
   '../app/services/page-helpers.ts',

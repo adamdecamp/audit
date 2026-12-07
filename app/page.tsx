@@ -40,17 +40,12 @@ import type { RestoreCandidate, RestoreDrillResult } from './components/Recovery
 import { SyncScopeModal } from './components/TrackerViewParts.tsx';
 import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
 
-import {
-  normalizeAffiliatedOrganizations,
-  userMatchesDirectoryQuery
-} from './lib/affiliated-organization-utils.ts';
+import { normalizeAffiliatedOrganizations } from './lib/affiliated-organization-utils.ts';
 import { sha256Hex } from './application/backup-utils.ts';
 
 import { csvRows } from './application/csv-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { artifactKindFromFilename } from './lib/filename-utils.ts';
-
-import { directoryStatusFor, requiredKinds, statusFor } from './application/user-status-utils.ts';
 
 import { type NotificationState } from './application/notification-utils.ts';
 import {
@@ -59,15 +54,13 @@ import {
   paginateItems
 } from './lib/pagination-utils.ts';
 import { startPortablePresenceHeartbeat } from './lib/portable-request-utils.ts';
-import { normalizePrivilegedTypes, privilegedTypeMatches } from './lib/privileged-type-utils.ts';
+import { normalizePrivilegedTypes } from './lib/privileged-type-utils.ts';
 import { saarReadFromFields } from './application/saar-read-result.ts';
 import { createSyncDigests } from './application/sync-file-digests.ts';
 import { accessModeCanWrite, automaticSaveAllowed, type AccessMode } from './lib/session-utils.ts';
 import {
-  evidenceKindsFor,
   kindLabelFor,
   registerSystemRequirementPolicies,
-  requirementAppliesToUser,
   requirementPolicyFor
 } from './domain/user-requirements.ts';
 import { applicationVersion, complianceRuleSetVersion } from './lib/version.ts';
@@ -75,10 +68,10 @@ import { type ReconciliationIssue } from './application/workflow-utils.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracker-models.ts';
 
 import { registerSystemTimeZones } from './lib/compliance-time-zone.ts';
-import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requirement-policy.ts';
+import { signatureRequiredKindsUnder } from './domain/requirement-policy.ts';
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
-import { complianceFilterAll, matchesComplianceFilter } from './application/user-compliance.ts';
+import { complianceFilterAll } from './application/user-compliance.ts';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import type {
@@ -124,7 +117,7 @@ import {
 } from './services/storage-session.ts';
 import { persistSyncJob, readSyncJob, warnAuditFailure } from './services/system-storage.ts';
 import { hashEvidencePdf, readSaar } from './services/evidence-storage.ts';
-import { outlookRequest, uid, validEmail } from './services/page-helpers.ts';
+import { outlookRequest, uid } from './services/page-helpers.ts';
 import { type ReportPreset } from './services/report-presets.ts';
 import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
 import { createWorkspaceSession } from './services/workspace-session.ts';
@@ -141,6 +134,12 @@ import {
   saveWorkspaceInBackground,
   refreshSessionChangeSummary
 } from './services/page-effects.ts';
+import {
+  availableDirectoryFilters,
+  filterDirectoryUsers,
+  directorySystemColumns,
+  shownDirectoryColumns
+} from './services/directory-view.ts';
 const RecoveryCenterLayer = lazy(() =>
   import('./components/OperationalPanels.tsx').then(module => ({
     default: module.RecoveryCenterLayer
@@ -598,30 +597,17 @@ export default function Home() {
     signal: AbortSignal
   ) =>
     syncDigests.current.find(item)?.pdfSha256 ?? hashEvidencePdf(item.ref, item.filename, signal);
-  // Filters are remembered across systems; one the selected system does not offer (another system's organization or
-  // evidence type) counts as "All" here, so the Directory never empties under a filter its lists cannot show.
-  const orgFilter =
-      orgFilterChoice === 'All organizations' || orgs.includes(orgFilterChoice)
-        ? orgFilterChoice
-        : 'All organizations',
-    affiliationFilter =
-      affiliationFilterChoice === 'All affiliated organizations' ||
-      affiliatedOrganizations.some(
-        value =>
-          value.localeCompare(affiliationFilterChoice, undefined, { sensitivity: 'accent' }) === 0
-      )
-        ? affiliationFilterChoice
-        : 'All affiliated organizations',
-    privTypeFilter =
-      privTypeFilterChoice === 'All privileged user types' ||
-      privilegedTypes.some(type => privilegedTypeMatches(type, privTypeFilterChoice))
-        ? privTypeFilterChoice
-        : 'All privileged user types',
-    artifactFilter =
-      artifactFilterChoice === 'All artifacts' ||
-      evidenceKindsFor(effectiveSelected).includes(artifactFilterChoice)
-        ? artifactFilterChoice
-        : 'All artifacts';
+  const { orgFilter, affiliationFilter, privTypeFilter, artifactFilter } =
+    availableDirectoryFilters({
+      orgFilterChoice,
+      affiliationFilterChoice,
+      privTypeFilterChoice,
+      artifactFilterChoice,
+      orgs,
+      affiliatedOrganizations,
+      privilegedTypes,
+      effectiveSelected
+    });
   const recoveryRoot = rootFor(effectiveSelected),
     recoveryRequest =
       recoveryRoot && isPortableRoot(recoveryRoot)
@@ -695,76 +681,41 @@ export default function Home() {
   useEffect(() => {
     trackerWindow().__activeSystemId = effectiveSelected;
   }, [effectiveSelected]);
-  const visible = useMemo(() => {
-    const asOf = new Date();
-    return users
-      .filter(u => u.systemId === effectiveSelected && !systemsById.get(u.systemId)?.archived)
-      .filter(
-        u =>
-          accountFilter === 'All users' ||
-          (accountFilter === 'Disabled users' ? u.disabled : !u.disabled)
-      )
-      .filter(
-        u =>
-          emailFilter === 'All email statuses' ||
-          (emailFilter === 'Official Email missing'
-            ? !validEmail(u.email.trim())
-            : validEmail(u.email.trim()))
-      )
-      .filter(
-        u =>
-          saarFilter === 'All SAAR statuses' ||
-          (saarFilter === 'SAAR missing'
-            ? statusFor(u, 'SAAR', asOf) === 'Missing'
-            : statusFor(u, 'SAAR', asOf) !== 'Missing')
-      )
-      .filter(u => orgFilter === 'All organizations' || u.organization === orgFilter)
-      .filter(
-        u =>
-          affiliationFilter === 'All affiliated organizations' ||
-          u.affiliatedOrganizations.some(
-            value =>
-              value.localeCompare(affiliationFilter, undefined, { sensitivity: 'accent' }) === 0
-          )
-      )
-      .filter(u => roleFilter === 'All roles' || u.roles.includes(roleFilter))
-      .filter(
-        u =>
-          privTypeFilter === 'All privileged user types' ||
-          u.privilegedTypes.some(type => privilegedTypeMatches(type, privTypeFilter))
-      )
-      .filter(u => matchesComplianceFilter(u, complianceFilter, asOf))
-      .filter(u => userMatchesDirectoryQuery(u, query))
-      .filter(u => {
-        const required = requiredKinds(u),
-          kinds =
-            artifactFilter === 'All artifacts'
-              ? required
-              : required.includes(artifactFilter)
-                ? [artifactFilter]
-                : [];
-        return (
-          kinds.length > 0 &&
-          (statusFilter === 'All statuses' ||
-            kinds.some(k => directoryStatusFor(u, k, asOf) === statusFilter))
-        );
-      });
-  }, [
-    users,
-    systemsById,
-    effectiveSelected,
-    accountFilter,
-    emailFilter,
-    saarFilter,
-    orgFilter,
-    affiliationFilter,
-    roleFilter,
-    privTypeFilter,
-    query,
-    statusFilter,
-    artifactFilter,
-    complianceFilter
-  ]);
+  const visible = useMemo(
+    () =>
+      filterDirectoryUsers({
+        accountFilter,
+        affiliationFilter,
+        artifactFilter,
+        complianceFilter,
+        effectiveSelected,
+        emailFilter,
+        orgFilter,
+        privTypeFilter,
+        query,
+        roleFilter,
+        saarFilter,
+        statusFilter,
+        systemsById,
+        users
+      }),
+    [
+      users,
+      systemsById,
+      effectiveSelected,
+      accountFilter,
+      emailFilter,
+      saarFilter,
+      orgFilter,
+      affiliationFilter,
+      roleFilter,
+      privTypeFilter,
+      query,
+      statusFilter,
+      artifactFilter,
+      complianceFilter
+    ]
+  );
   // A system's custom evidence types get their own columns. They show unless hidden here, so they never load hidden from saved preferences.
   const customColumns = useMemo(
       () =>
@@ -774,21 +725,11 @@ export default function Home() {
       [effectiveSelected, systemsById]
     ),
     [hiddenCustomColumns, setHiddenCustomColumns] = useState<string[]>([]);
-  const systemColumns = useMemo(() => {
-      const policy = systemsById.get(effectiveSelected)?.requirementPolicy;
-      return [
-        ...directoryColumns.map(
-          ([label, kind]) =>
-            [
-              policy && kindLabelUnder(policy, kind) !== kind
-                ? kindLabelUnder(policy, kind)
-                : label,
-              kind
-            ] as const
-        ),
-        ...customColumns
-      ];
-    }, [customColumns, effectiveSelected, systemsById]),
+  const systemColumns = useMemo(
+      () =>
+        directorySystemColumns({ customColumns, directoryColumns, effectiveSelected, systemsById }),
+      [customColumns, effectiveSelected, systemsById]
+    ),
     shownColumnKinds = useMemo(
       () => [
         ...visibleColumnKinds,
@@ -801,12 +742,10 @@ export default function Home() {
     setVisibleColumnKinds(kinds.filter(kind => !custom.includes(kind)));
     setHiddenCustomColumns(custom.filter(kind => !kinds.includes(kind)));
   };
-  const shownColumns = useMemo(() => {
-    const selectedColumns = systemColumns.filter(([, kind]) => shownColumnKinds.includes(kind));
-    return visible.length
-      ? selectedColumns.filter(([, kind]) => visible.some(u => requirementAppliesToUser(u, kind)))
-      : selectedColumns;
-  }, [visible, systemColumns, shownColumnKinds]);
+  const shownColumns = useMemo(
+    () => shownDirectoryColumns({ shownColumnKinds, systemColumns, visible }),
+    [visible, systemColumns, shownColumnKinds]
+  );
   const directoryPage = useMemo(
     () => paginateItems(visible, directoryPageIndex, directoryPageSize(directoryRowsPerPage)),
     [visible, directoryPageIndex, directoryRowsPerPage]

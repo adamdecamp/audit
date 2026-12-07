@@ -25,10 +25,14 @@ test('a remembered Directory filter the selected system does not offer counts as
     page,
     /orgFilter:orgFilterChoice,affiliationFilter:affiliationFilterChoice,roleFilter,privTypeFilter:privTypeFilterChoice/
   );
-  // The effective values are defined after the option lists and before the Directory filters use them.
+  // The effective values are worked out after the option lists and before the Directory filters use them.
+  const effective = codeIndex(
+    page,
+    'const{orgFilter,affiliationFilter,privTypeFilter,artifactFilter}=availableDirectoryFilters('
+  );
   assert.ok(
-    codeIndex(page, 'const orgFilter=') > codeIndex(page, 'privilegedTypes=useMemo(') &&
-      codeIndex(page, 'const orgFilter=') < codeIndex(page, 'const visible=useMemo(')
+    effective > codeIndex(page, 'privilegedTypes=useMemo(') &&
+      effective < codeIndex(page, 'const visible=useMemo(')
   );
   codeMatch(
     page,
