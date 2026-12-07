@@ -44,6 +44,6 @@ These rules and the size ceilings are enforced by `tests/architecture-boundaries
 - Do not add a dependency when a small pure function is sufficient.
 - Do not change authentication, authorization, record schemas, or migration versions without explicit approval.
 - Manifest changes require a versioned migration plus decoder tests.
-- Add behavioral tests for success, rejection, boundary values, interruption, and recovery. A render-only or source-text assertion is not sufficient evidence for critical behavior.
+- Add behavioral tests for success, rejection, boundary values, interruption, and recovery. A render-only or source-text assertion is not sufficient evidence for critical behavior. Source is formatted with Prettier (`pnpm format`); a source-text check uses `tests/code-match.ts`, so it holds whatever the layout.
 - Real SAARs or operational PII never enter test fixtures; use the sanitized compatibility corpus under `tests/fixtures/saar`.
-- Strict TypeScript, ESLint, regression, property/fuzz, launcher integration, network-chaos, and Playwright gates are required. Run `pnpm verify:build`, the production build, the Playwright workflows, the launcher and network fault tests, and the dependency audit before release.
+- Strict TypeScript, ESLint, Prettier, regression, property/fuzz, launcher integration, network-chaos, and Playwright gates are required. Run `pnpm verify:build`, the production build, the Playwright workflows, the launcher and network fault tests, and the dependency audit before release.
