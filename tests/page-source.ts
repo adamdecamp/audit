@@ -8,6 +8,7 @@ export const pageSourceFiles = [
   '../app/services/sync-session.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
+  '../app/services/reports-recovery.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
   '../app/services/page-helpers.ts',
