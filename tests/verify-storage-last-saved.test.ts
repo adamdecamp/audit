@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { laterTimestamp } from '../app/lib/session-utils.ts';
 import { codeMatch } from './code-match.ts';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+import { readPageSource } from './page-source.ts';
+
+const page = readPageSource();
 
 test('Verify Storage keeps the newer local save time instead of the older shared copy', () => {
   const localSave = '2026-11-30T22:20:06.000Z',

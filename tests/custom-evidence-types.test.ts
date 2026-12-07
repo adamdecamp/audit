@@ -42,6 +42,8 @@ import { notificationFilenameStandard } from '../app/application/notification-ut
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const badge = { name: 'Badge Training', code: 'Badge_Training' },
@@ -437,7 +439,7 @@ test('one filename code means one type in every system', () => {
     ),
     [{ name: 'Charlie', types: [badge] }]
   );
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     modal = read('../app/components/SystemsModal.tsx');
   codeMatch(
     page,
@@ -494,7 +496,7 @@ test('a clash already saved on two workstations never blocks other edits, but a 
 test('the launcher accepts each system’s custom folders, learns them on every read, and creates only built-in folders up front', () => {
   const storage = read('../portable-launcher/PortableStorage.cs'),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
-    page = read('../app/page.tsx');
+    page = readPageSource();
   assert.equal(
     storage.match(/AllArtifactDirectoryNames\(\)\./g)?.length,
     3,
@@ -611,7 +613,7 @@ test('a new custom code that is part of a built-in name is refused, but a saved 
     'policy' in policyFromDraft(draftFromPolicy(decodeRequirementPolicy(legacy)!)),
     'its saved type does not block other edits'
   );
-  const page = read('../app/page.tsx');
+  const page = readPageSource();
   codeMatch(
     page,
     /filter\(type=>!savedCodes\.has\(`\$\{type\.name\}\\u0001\$\{type\.code\}`\)\)\.map\(type=>customCodeInsideBuiltInName\(type\.code\)\)\.find\(Boolean\);if\(codeProblem\)throw new Error\(codeProblem\)/
@@ -635,7 +637,7 @@ test('Notices and Daily Sync use only the types the systems in scope know', () =
     /scopeKinds=evidenceKindsForSystems\(sys==='all'\?systems\.filter\(s=>!s\.archived\)\.map\(s=>s\.id\):\[sys\]\),availableKinds=availableNotificationKinds\(state,scopeKinds\),selectedKind=notificationKindForState\(state,kind,scopeKinds\)/
   );
   codeMatch(notices, /setKind\(current=>notificationKindForState\(next,current,scopeKinds\)\)/);
-  const page = read('../app/page.tsx');
+  const page = readPageSource();
   codeMatch(
     page,
     /const syncKinds=evidenceKindsUnder\(sourceSystem\?\.requirementPolicy\?\?defaultRequirementPolicy\);/
@@ -815,7 +817,7 @@ test('each system reads its own custom codes, even when another system gives the
     ]
   );
   registerSystemRequirementPolicies([]);
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     modal = read('../app/components/SystemsModal.tsx');
   codeMatch(
     page,
@@ -869,7 +871,7 @@ test('Sync and the Document Renamer judge a loose PDF’s name by the system’s
   assert.equal(looksLikeEvidenceFilename(file), false);
   assert.equal(looksLikeEvidenceFilename(file, 'sys-c'), true);
   registerSystemRequirementPolicies([]);
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     renamer = read('../app/services/renamer-analysis.ts'),
     modal = read('../app/components/DocumentRenamerModal.tsx');
   codeMatch(page, /looksLikeEvidenceFilename\(rejected\.filename,systemId\)/);
@@ -935,7 +937,7 @@ test('removing a saved custom type is confirmed first, with how many users have 
     'a system with no saved types removes nothing'
   );
   const modal = read('../app/components/SystemsModal.tsx'),
-    page = read('../app/page.tsx'),
+    page = readPageSource(),
     editor = read('../app/components/RequirementPolicyEditor.tsx');
   codeMatch(
     modal,

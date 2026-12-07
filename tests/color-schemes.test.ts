@@ -17,6 +17,8 @@ import {
 } from '../app/lib/color-schemes.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const globals = read('../app/globals.css'),
   css = `${globals}\n${read('../app/user-guide/user-guide.css')}`;
@@ -171,7 +173,7 @@ test('a custom color, a saved choice, and applying a scheme are all safe', () =>
 
 test('Color Scheme is in System Tools for everyone and the choice is applied and kept like Dark Mode', () => {
   const header = read('../app/components/OperatorDashboardHeader.tsx'),
-    page = read('../app/page.tsx'),
+    page = readPageSource(),
     modal = read('../app/components/ColorSchemeModal.tsx');
   const tools = header.slice(
     codeIndex(header, '>System Tools</summary>'),

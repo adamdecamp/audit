@@ -10,6 +10,8 @@ import { newPendingEvidenceMove } from '../app/domain/pending-evidence-moves.ts'
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('a change description fits the 500 characters the browser and the launcher accept', () => {
@@ -32,7 +34,7 @@ test('a change description fits the 500 characters the browser and the launcher 
 
 test('every change that can carry operator text or long names is fitted to the limit', () => {
   const addUser = read('app/components/AddUser.tsx'),
-    page = read('app/page.tsx'),
+    page = readPageSource(),
     commit = read('app/application/pending-evidence-commit.ts');
   codeMatch(
     addUser,

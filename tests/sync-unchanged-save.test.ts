@@ -6,8 +6,10 @@ import { recordsFingerprint } from '../app/application/last-results.ts';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const hash = async (text: string) => createHash('sha256').update(text).digest('hex');
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+const page = readPageSource();
 const storage = readFileSync(
   new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
   'utf8'

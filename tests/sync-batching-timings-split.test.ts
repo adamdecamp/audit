@@ -26,6 +26,7 @@ import {
 } from './code-match.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+// page.tsx alone, for the checks about what it imports and still defines itself.
 const page = read('../app/page.tsx'),
   pageAll = readPageSource(),
   session = read('../app/services/storage-session.ts'),
@@ -155,24 +156,24 @@ test('Sync organizes and renames through the batch endpoints', () => {
     'Sync organization, normalization, and Renamer rules; Clean Up Rework, ZIP, and Archive; Unarchive; and Session Commit archives are batched'
   );
   codeMatch(
-    page,
+    pageAll,
     /organizeEvidenceBatch\(h,batch\.map\(entry=>\(\{candidate:entry\.item,folder:entry\.folder\}\)\),signal\)/
   );
   codeMatch(
-    page,
+    pageAll,
     /normalizeEvidenceDateBatch\(h,batch\.map\(entry=>\(\{candidate:entry\.item,target:entry\.target\}\)\),signal\)/
   );
   codeMatch(
-    page,
+    pageAll,
     /normalizeEvidenceDateBatch\(h,batch\.map\(item=>\(\{candidate:item,target:plan\.targets\.get\(item\.id\)!\}\)\),signal\)/
   );
   assert.equal(
-    (codeMatchText(page, /beforeBatch:\(\)=>throwIfSyncCancelled\(controller\.signal\)/g) ?? [])
+    (codeMatchText(pageAll, /beforeBatch:\(\)=>throwIfSyncCancelled\(controller\.signal\)/g) ?? [])
       .length,
     3
   );
   codeDoesNotMatch(
-    page,
+    pageAll,
     /withStorageMutationTimeout\(`\$\{fromRework\?'Promoting corrected':'Organizing'\}/
   );
   codeMatch(evidence, /portableRequest\(root,'organize-batch',\{method:'POST'/);
@@ -210,7 +211,10 @@ test('Clean Up, Unarchive, and Session Commit archive files in batches through o
   ])
     assert.ok(codeIncludes(pageAll, helper), helper);
   codeDoesNotMatch(pageAll, /portableRequest\(root,`unarchive\?path=/);
-  codeDoesNotMatch(page, /withStorageMutationTimeout\(`Marking \$\{candidate\.filename\} REWORK`/);
+  codeDoesNotMatch(
+    pageAll,
+    /withStorageMutationTimeout\(`Marking \$\{candidate\.filename\} REWORK`/
+  );
   codeMatch(evidence, /portableRequest\(root,'evidence-batch',\{method:'POST'/);
   codeMatch(
     evidence,

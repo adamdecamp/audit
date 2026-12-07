@@ -30,6 +30,8 @@ import { archiveRetentionDisposition } from '../app/application/workflow-utils.t
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const saar = { kind: 'SAAR', audience: 'All Users' } as const;
@@ -246,7 +248,7 @@ test('every view, draft, and archive move reads the system’s own window and re
   const launcher = read('../portable-launcher/PortableStorage.cs'),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
     browser = read('../app/services/evidence-storage.ts'),
-    page = read('../app/page.tsx'),
+    page = readPageSource(),
     header = read('../app/components/DirectoryHeader.tsx'),
     messages = read('../app/components/MessageAutomation.tsx'),
     rules = read('../app/domain/compliance-rules.ts');

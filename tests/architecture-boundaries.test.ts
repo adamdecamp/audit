@@ -170,3 +170,17 @@ test('architectural size budgets prevent silent monolith growth', () => {
     assert.ok(lines <= 300, `${file} is ${lines} lines; keep the launcher capability focused.`);
   }
 });
+
+test('tests read the page through readPageSource, so moving code out of page.tsx keeps them valid', () => {
+  // These read page.tsx alone on purpose: its size, what it imports, and what it still defines itself.
+  const pageOnly = [
+    'page-source.ts',
+    'sync-batching-timings-split.test.ts',
+    'ui-modularization.test.ts'
+  ];
+  const direct = sourceFiles(join(root, 'tests'))
+    .filter(path => /app\/page\.tsx'/.test(readFileSync(path, 'utf8')))
+    .map(path => relative(join(root, 'tests'), path).split(sep).join('/'))
+    .filter(name => !pageOnly.includes(name));
+  assert.deepEqual(direct, [], 'read the page with readPageSource() from tests/page-source.ts');
+});
