@@ -15,8 +15,7 @@ export const syncRejectionTimedOut = (item: Pick<ScanRejection, 'reason'>) =>
   );
 export const baseKinds: string[] = [...baseRequirementKinds];
 export const uid = () => crypto.randomUUID();
-export const validEmail = (value: string) =>
-  value.length <= 254 && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
+export { validEmail } from '../lib/email-utils.ts';
 export const outlookRequest = (systemId: string) => {
   const root = rootFor(systemId);
   return root && isPortableRoot(root)

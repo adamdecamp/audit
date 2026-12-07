@@ -5,7 +5,7 @@ import { matchesComplianceFilter } from '../application/user-compliance.ts';
 import { privilegedTypeMatches } from '../lib/privileged-type-utils.ts';
 import { evidenceKindsFor, requirementAppliesToUser } from '../domain/user-requirements.ts';
 import { userMatchesDirectoryQuery } from '../lib/affiliated-organization-utils.ts';
-import { validEmail } from './page-helpers.ts';
+import { validEmail } from '../lib/email-utils.ts';
 
 // The User Directory's derived view: which users it lists and which evidence columns it shows. The page memoizes each one with its dependency list.
 
@@ -106,14 +106,7 @@ export function filterDirectoryUsers(context: DirectoryFilterInput) {
 /** What directorySystemColumns uses from the page. */
 export type DirectorySystemColumnsInput = {
   customColumns: (readonly [string, string])[];
-  directoryColumns: readonly [
-    readonly ['SAAR', 'SAAR'],
-    readonly ['DoD Cyber', 'DoD Cyber Cert'],
-    readonly ['User Agreement', 'User Agreement'],
-    readonly ['8140 Memo', '8140 Cert Memo'],
-    readonly ['PRIV Training', 'Privileged User Training Cert'],
-    readonly ['DTA Training', 'DTA Training']
-  ];
+  directoryColumns: readonly (readonly [string, string])[];
   effectiveSelected: string;
   systemsById: Map<string, SystemRecord>;
 };
