@@ -13,24 +13,11 @@ const syncUi = `${page}\n${syncScopeComponent}`;
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
 
 test('does not start Sync while restoring, mapping, or selecting a system', () => {
-  const between = (start: string, end: string) => {
-    const from = codeIndex(page, start);
-    assert.ok(from >= 0, `marker not found: ${start}`);
-    const to = page.indexOf(end, from);
-    assert.ok(
-      to > from + 200,
-      `the code after ${start} was not found, so the check would be vacuous`
-    );
-    return page.slice(from, to);
-  };
-  const restore = between(
-    '||mappingRestoreStarted.current)return;',
-    '// Persist only the actively leased system'
-  );
+  const restore = pageFunction('restoreMappedWorkspace');
   codeMatch(
     restore,
     /mappingRestoreStarted\.current=true/,
-    'the slice covers the startup mapping restore'
+    'the function is the startup mapping restore'
   );
   const mapping = [pageFunction('mapFolder'), pageFunction('syncSignatureRequirement')].join('\n');
   const selection = [
@@ -128,10 +115,7 @@ test('Daily Sync retains renaming while same-year supporting discovery applies t
 });
 
 test('launch discovers new local organization folders without starting Sync', () => {
-  const startup = page.slice(
-    page.indexOf('// This effect intentionally runs once after hydration'),
-    page.indexOf('// Persist only the actively leased system')
-  );
+  const startup = pageFunction('restoreMappedWorkspace');
   assert.match(startup, /setSyncOrganizations\(await organizationFolderNames\(root\)\)/);
   assert.ok(
     startup.indexOf('setSyncOrganizations(await organizationFolderNames(root))') <

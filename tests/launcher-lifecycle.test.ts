@@ -206,10 +206,7 @@ test('long scans and verified updates hold the launcher and browser session acti
 
 test('Session Commit cannot be disconnected by its independent lease heartbeat', () => {
   const commit = pageFunction('commitSession');
-  const leaseEffect = page.slice(
-    codeIndex(page, 'const protectedOperationActive='),
-    page.indexOf('// This effect intentionally runs once after hydration')
-  );
+  const leaseEffect = pageFunction('trackSessionActivity');
   const storage = readFileSync(
     new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
     'utf8'

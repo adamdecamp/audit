@@ -166,10 +166,7 @@ test('startup uses a protected verified local cache while shared verification ru
 });
 
 test('VPN startup reads only the selected system and reuses its verified manifest', () => {
-  const startup = page.slice(
-    page.indexOf('// This effect intentionally runs once after hydration'),
-    page.indexOf('// Persist only the actively leased system')
-  );
+  const startup = pageFunction('restoreMappedWorkspace');
   codeMatch(startup, /const restored=localResult\?\?applyMappings\(await readMappings\(false\)\)/);
   codeMatch(
     startup,
