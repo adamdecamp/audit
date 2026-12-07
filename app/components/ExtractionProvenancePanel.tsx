@@ -1,4 +1,4 @@
-import type {UserExtractionProvenance} from '../domain/tracker-models';
+import type {UserExtractionProvenance} from '../domain/tracker-models.ts';
 
 const labels:Record<keyof UserExtractionProvenance,string>={identity:'Name',organization:'Storage Organization',officialEmail:'Official Email',designation:'Designation',accountType:'Account Type'};
 

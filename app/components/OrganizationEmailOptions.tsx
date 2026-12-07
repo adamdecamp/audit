@@ -1,7 +1,7 @@
 'use client';
 
-import {contactPositionChoices,type OrganizationContact} from '../domain/organization-contacts';
-import {organizationEmailRecipientLimit,type OrganizationEmailPlan} from '../application/organization-report-email';
+import {contactPositionChoices,type OrganizationContact} from '../domain/organization-contacts.ts';
+import {organizationEmailRecipientLimit,type OrganizationEmailPlan} from '../application/organization-report-email.ts';
 
 /** Compliance Snapshot option that prepares one Outlook draft per organization, addressed to its Organization Contacts. */
 export function OrganizationEmailOptions({enabled,available,onEnabled,contacts,positions,onPositions,plan}:{enabled:boolean;available:boolean;onEnabled:(value:boolean)=>void;contacts:readonly OrganizationContact[];positions:string[];onPositions:(value:string[])=>void;plan:readonly OrganizationEmailPlan[]}){

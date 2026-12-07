@@ -1,16 +1,16 @@
 'use client';
 
 import {useState} from 'react';
-import type {ProcessingStatus} from './ProcessingPanel';
-import {runEvidenceMoveBatches,unarchiveSummary} from '../application/evidence-move-batch';
-import {errorAuditAction,errorDetail} from '../lib/error-utils';
-import {paginateItems} from '../lib/pagination-utils';
-import type {SystemRecord} from '../domain/tracker-models';
-import type {StorageRoot,UnarchiveCandidate} from '../application/tracker-workflow-types';
-import {appendAudits,isPortableRoot,portableRequest,reportOperationalError,requireActiveLease,writeErrorReport} from '../services/storage-session';
-import {warnAuditFailure} from '../services/system-storage';
-import {unarchiveEvidenceBatch} from '../services/evidence-storage';
-import {CleanupPagination} from './CleanupPagination';
+import type {ProcessingStatus} from './ProcessingPanel.tsx';
+import {runEvidenceMoveBatches,unarchiveSummary} from '../application/evidence-move-batch.ts';
+import {errorAuditAction,errorDetail} from '../lib/error-utils.ts';
+import {paginateItems} from '../lib/pagination-utils.ts';
+import type {SystemRecord} from '../domain/tracker-models.ts';
+import type {StorageRoot,UnarchiveCandidate} from '../application/tracker-workflow-types.ts';
+import {appendAudits,isPortableRoot,portableRequest,reportOperationalError,requireActiveLease,writeErrorReport} from '../services/storage-session.ts';
+import {warnAuditFailure} from '../services/system-storage.ts';
+import {unarchiveEvidenceBatch} from '../services/evidence-storage.ts';
+import {CleanupPagination} from './CleanupPagination.tsx';
 
 export function EvidenceUnarchiveModal({system,root,onProcessing}:{system:SystemRecord;root:StorageRoot;onProcessing:(status:ProcessingStatus)=>void}){
  const[items,setItems]=useState<UnarchiveCandidate[]>([]),[page,setPage]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState('');

@@ -1,7 +1,7 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import Home from '../../app/page';
-import Guide from '../../app/user-guide/page';
+import Home from '../../app/page.tsx';
+import Guide from '../../app/user-guide/page.tsx';
 import '../../app/globals.css';
 import '../../app/user-guide/user-guide.css';
 

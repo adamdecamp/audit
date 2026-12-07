@@ -1,11 +1,11 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import type {SystemRecord} from '../domain/tracker-models';
-import type {AccessMode} from '../lib/session-utils';
-import {SessionChangeIndicator,type SessionChangeSummary} from './SessionChangeIndicator';
-import {isOfflineSnapshotSystem} from '../application/offline-snapshot';
-import {editionLabel} from '../lib/app-edition';
+import type {SystemRecord} from '../domain/tracker-models.ts';
+import type {AccessMode} from '../lib/session-utils.ts';
+import {SessionChangeIndicator,type SessionChangeSummary} from './SessionChangeIndicator.tsx';
+import {isOfflineSnapshotSystem} from '../application/offline-snapshot.ts';
+import {editionLabel} from '../lib/app-edition.ts';
 
 type Props={
  dark:boolean;

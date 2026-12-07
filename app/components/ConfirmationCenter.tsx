@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {AccessibleModal} from './AccessibleModal';
+import {AccessibleModal} from './AccessibleModal.tsx';
 
 type ConfirmationRequest={title:string;summary:string;items?:string[];confirmLabel?:string;danger?:boolean};
 type PendingConfirmation=ConfirmationRequest&{resolve:(value:boolean)=>void};
