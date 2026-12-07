@@ -184,7 +184,7 @@ test('Color Scheme is in System Tools for everyone and the choice is applied and
     /<button onClick=\{\(\)=>runMenuAction\(props\.onColorScheme\)\}>Color Scheme<\/button>/,
     'available in every access mode'
   );
-  codeMatch(page, /ColorSchemeModal=lazy\(\(\)=>import\('\.\/components\/ColorSchemeModal\.tsx'\)/);
+  codeMatch(page, /ColorSchemeModal=lazy\(\(\)=>import\('\.\/ColorSchemeModal\.tsx'\)/);
   codeMatch(
     page,
     /\{modal==='colors'&&<Suspense fallback=\{null\}><ColorSchemeModal choice=\{colorScheme\} onChoose=\{setColorScheme\}\/><\/Suspense>\}/

@@ -17,6 +17,7 @@ export const pageSourceFiles = [
   '../app/components/CleanupPagination.tsx',
   '../app/components/DirectoryStats.tsx',
   '../app/components/UserDirectory.tsx',
+  '../app/components/PageModals.tsx',
   '../app/components/SyncReview.tsx',
   '../app/components/DocumentRenamerModal.tsx',
   '../app/components/SystemsModal.tsx',
