@@ -12,8 +12,10 @@ import {
 } from '../app/application/renamed-evidence.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const page = read('../app/page.tsx'),
+const page = readPageSource(),
   storage = read('../portable-launcher/PortableStorage.cs');
 const syntheticPdf = async () => {
   const document = await PDFDocument.create();

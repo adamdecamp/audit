@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { codeMatch, codeIndex } from './code-match.ts';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+import { readPageSource } from './page-source.ts';
+
+const page = readPageSource();
 
 test('a remembered Directory filter the selected system does not offer counts as All', () => {
   codeMatch(page, /\[orgFilterChoice,setOrgFilter\]=useState\('All organizations'\)/);

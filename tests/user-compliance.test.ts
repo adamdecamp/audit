@@ -14,6 +14,8 @@ import type { OutlookIntakeResult } from '../app/infrastructure/outlook-intake-c
 import type { Artifact, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 const user = (
   id: string,
@@ -70,7 +72,7 @@ test('one compliance rule: every required item current, due soon still counts, d
 });
 
 test('the User Directory shows a Compliance column, filters by it, and the dashboard tiles open that filter', () => {
-  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8'),
+  const page = readPageSource(),
     header = readFileSync(
       new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
       'utf8'
@@ -108,7 +110,7 @@ test('the snapshot names say what each one produces', () => {
       new URL('../app/components/OrganizationStatusModal.tsx', import.meta.url),
       'utf8'
     ),
-    page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+    page = readPageSource();
   codeMatch(header, /onClick=\{props\.onSnapshot\}>Share with Organizations<\/button>/);
   assert.match(
     readFileSync(

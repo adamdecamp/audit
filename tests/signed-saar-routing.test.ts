@@ -19,6 +19,8 @@ import type { OrganizationContact } from '../app/domain/organization-contacts.ts
 import type { SaarFormFields } from '../app/lib/saar-form-utils.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const sha = 'ab'.repeat(32);
 const fields = (signedFieldNames: string[]) => ({ signedFieldNames }) as unknown as SaarFormFields;
 
@@ -212,7 +214,7 @@ test('saved completed SAARs decode strictly, and an older review without them ha
 
 test('Daily Sync offers completed SAARs and the launcher attaches only the exact checked file', () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     review = read('../app/components/SyncReview.tsx'),
     panel = read('../app/components/CompletedSaarsPanel.tsx'),
     program = read('../portable-launcher/Program.cs');

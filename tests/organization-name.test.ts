@@ -4,6 +4,8 @@ import test from 'node:test';
 import { existingOrganizationName } from '../app/lib/organization-name.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('a typed storage organization keeps the spelling of an existing organization', () => {
@@ -17,7 +19,7 @@ test('a typed storage organization keeps the spelling of an existing organizatio
 test('Add User and Edit User Information save the existing organization spelling', () => {
   const addUser = read('../app/components/AddUser.tsx'),
     userModal = read('../app/components/UserModal.tsx'),
-    page = read('../app/page.tsx');
+    page = readPageSource();
   codeMatch(
     addUser,
     /user:UserRecord=\{\.\.\.u,organization:existingOrganizationName\(u\.organization,organizations\)\};/
@@ -39,7 +41,7 @@ test('Add User stores evidence under the existing organization spelling', () => 
 
 test("Sync saves a reviewed new user's organization with an existing organization's spelling", () => {
   codeMatch(
-    read('../app/page.tsx'),
+    readPageSource(),
     /newDiscoveries\.map\(item=>approvedNewUserRecord\(item\.record,pendingSync\.users\.map\(user=>user\.organization\)\)\)/
   );
   codeMatch(

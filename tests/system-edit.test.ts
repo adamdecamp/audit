@@ -6,10 +6,11 @@ import {
   systemEditAuditEntries,
   systemEditIsUnchanged
 } from '../app/application/system-edit.ts';
-import { readFileSync } from 'node:fs';
 import { decodeRequirementPolicy } from '../app/domain/requirement-policy.ts';
 import type { SystemRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
+
+import { readPageSource } from './page-source.ts';
 
 const base: SystemRecord = {
   id: 's1',
@@ -98,7 +99,7 @@ test('a long system edit is audited in several entries under the launcher’s 50
     .join('; ');
   assert.equal(joined, full, 'every change is recorded, in order, and none is split');
   codeMatch(
-    readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8'),
+    readPageSource(),
     /warnAuditFailure\(await appendAudits\(systemEditAuditEntries\(previous,updated\),updated\.id\)\)/
   );
 });

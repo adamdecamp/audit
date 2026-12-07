@@ -13,6 +13,8 @@ import { registerSystemTimeZones } from '../app/lib/compliance-time-zone.ts';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 const system: SystemRecord = {
   id: 's1',
@@ -97,7 +99,7 @@ test("shared file names and the email date use the information system's calendar
   } finally {
     registerSystemTimeZones([]);
   }
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     report = read('../app/components/ComplianceReportModal.tsx');
   codeMatch(
     page,

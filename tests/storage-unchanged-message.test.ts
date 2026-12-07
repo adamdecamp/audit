@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { codeMatch } from './code-match.ts';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+import { readPageSource } from './page-source.ts';
+
+const page = readPageSource();
 
 test('a save with nothing new does not suggest that saved changes were published', () => {
   // A later no-op save replaced "Changes are saved locally" while changes still awaited Commit Session.

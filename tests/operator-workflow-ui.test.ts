@@ -5,7 +5,7 @@ import test from 'node:test';
 import { readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
-const page = readFileSync('app/page.tsx', 'utf8');
+const page = readPageSource();
 // The page plus the pop-up windows split out of it, where the confirmations now live.
 const pageAndWindows = readPageSource();
 const operatorHeader = readFileSync('app/components/OperatorDashboardHeader.tsx', 'utf8');

@@ -25,6 +25,8 @@ import { rollbackManifestV11ToV10 } from '../app/application/data-migrations.ts'
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const general = { roles: ['General'], privilegedTypes: [] },
@@ -424,7 +426,7 @@ test('the database carries the policy: decoded strictly, rolled back cleanly, va
   const service = read('../app/application/manifest-service.ts'),
     storage = read('../portable-launcher/PortableStorage.cs'),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
-    page = read('../app/page.tsx'),
+    page = readPageSource(),
     modal = read('../app/components/SystemsModal.tsx');
   codeMatch(
     service,

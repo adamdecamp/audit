@@ -16,6 +16,8 @@ import { registerSystemTimeZones } from '../app/lib/compliance-time-zone.ts';
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 registerSystemTimeZones([{ id: 's1', timeZone: 'UTC' }]);
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -234,7 +236,7 @@ test('a document that had already expired counts as not compliant even where the
 });
 
 test('the dashboard chart follows the directory filters and history is recorded only when the app may save', () => {
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     chart = read('../app/components/ComplianceTrendChart.tsx');
   codeMatch(
     page,

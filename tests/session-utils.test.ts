@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
 import {
   accessModeCanWrite,
   automaticSaveAllowed,
@@ -11,6 +10,8 @@ import {
   storageWorkInProgress
 } from '../app/lib/session-utils.ts';
 import { codeMatch } from './code-match.ts';
+
+import { readPageSource } from './page-source.ts';
 
 test('never expires the operator session while Sync is active', () => {
   const started = Date.UTC(2026, 7, 27, 12);
@@ -84,7 +85,7 @@ test('a long process never leaves the session idle when it finishes', () => {
 });
 
 test('the dashboard applies the processing rule to the idle check without changing lease renewal', () => {
-  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+  const page = readPageSource();
   codeMatch(
     page,
     /idleBusy=idleClockBusy\(protectedWork,processingRunning\.current,activePortableStorageRequests\.size\);lastActivity\.current=idleActivityTime\(lastActivity\.current,idleBusy,Date\.now\(\)\);if\(sessionIdleExpired\(Date\.now\(\),lastActivity\.current,idleBusy,idleTimeoutMs\)\)/

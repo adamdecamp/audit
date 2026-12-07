@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { readOnlyRecoveryFor } from '../app/application/read-only-recovery.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+import { readPageSource } from './page-source.ts';
+
+const page = readPageSource();
 const panel = readFileSync(
   new URL('../app/components/ReadOnlyRecoveryPanel.tsx', import.meta.url),
   'utf8'

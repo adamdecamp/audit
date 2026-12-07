@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { csvCompliance, filteredDirectoryCsvRows } from '../app/application/csv-utils.ts';
 import { dashboardStats } from '../app/application/dashboard-stats.ts';
 import type { Artifact, SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
+
+import { readPageSource } from './page-source.ts';
 
 // Synthetic records only; no operational data.
 const system: SystemRecord = {
@@ -169,7 +170,7 @@ test('requirements a user does not have say Not required, disabled users are mar
 test('formula-like values are neutralized and the page names the file by organization', () => {
   const [, row] = parse(filteredDirectoryCsvRows([user('f', '=Formula', [])], system, asOf).csv);
   assert.equal(row[1], "'=Formula");
-  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+  const page = readPageSource();
   codeMatch(page, /filteredDirectoryCsvRows\(visible,system,asOf\)/);
   codeMatch(
     page,

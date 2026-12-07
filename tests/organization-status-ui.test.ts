@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { organizationStatusTrustNote } from '../app/application/organization-status-package.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+import { readPageSource } from './page-source.ts';
+
+const page = readPageSource();
 const statusModal = readFileSync(
   new URL('../app/components/OrganizationStatusModal.tsx', import.meta.url),
   'utf8'

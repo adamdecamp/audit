@@ -26,6 +26,8 @@ import { userNextSteps } from '../app/application/user-next-steps.ts';
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const saar = { kind: 'SAAR', audience: 'All Users' } as const;
@@ -208,7 +210,7 @@ test('the editor stores only names that differ, and refuses a name another type 
 });
 
 test('screens show the names while stored values, files, and the audit log keep the built-in names', () => {
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     header = read('../app/components/DirectoryHeader.tsx'),
     modal = read('../app/components/UserModal.tsx'),
     messages = read('../app/components/MessageAutomation.tsx'),

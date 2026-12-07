@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { decodeWorkspaceStatusResponse } from '../app/infrastructure/portable-contracts.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+import { readPageSource } from './page-source.ts';
+
+const page = readPageSource();
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
 const launcherSession = readFileSync(
   new URL('../app/infrastructure/launcher-session-client.ts', import.meta.url),

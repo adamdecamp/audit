@@ -181,7 +181,7 @@ test('the dashboard shows the selected system’s own rules up front, with an ed
     'Every 18 months',
     'Every 3 years'
   ]);
-  const page = read('../app/page.tsx');
+  const page = readPageSource();
   codeMatch(
     page,
     /\{system&&<SystemRulesSummary systemId=\{system\.id\} systemName=\{system\.name\} canEdit=\{canWrite&&!snapshotView\} onEdit=\{\(\)=>setModal\('systems'\)\}\/>\}\r?\n <ComplianceTrendChart/,
@@ -192,7 +192,7 @@ test('the dashboard shows the selected system’s own rules up front, with an ed
 test('a chosen folder is only inspected until the app accepts it, so a refusal changes nothing', () => {
   const program = read('../portable-launcher/Program.cs'),
     policy = read('../portable-launcher/LauncherPolicy.cs'),
-    page = read('../app/page.tsx');
+    page = readPageSource();
   const select = program.slice(
     program.indexOf('if (action == "select" && parts[0] == "POST")'),
     program.indexOf('else if (action == "select-confirm"')

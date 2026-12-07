@@ -20,6 +20,8 @@ import type { PendingSync } from '../app/application/tracker-workflow-types.ts';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const hash = async (text: string) => createHash('sha256').update(text).digest('hex');
 const root = { kind: 'portable' as const, systemId: 'storage-1', name: 'Mapped' };
 const ref = (path: string) => ({
@@ -265,7 +267,7 @@ test('reading saved results discards invalid or expired copies from the launcher
 });
 
 test('the page saves, restores, and clears last results at each Sync and Reconciliation step', () => {
-  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+  const page = readPageSource();
   codeMatch(
     page,
     /setPendingSync\(review\);rememberSyncReview\(sourceSystem\.id,review,baseSystems,baseUsers\);/,

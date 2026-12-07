@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import {
   SaveGenerations,
   staleSyncReviewMessage,
@@ -8,7 +7,9 @@ import {
 } from '../app/application/sync-review-guard.ts';
 import { codeMatch } from './code-match.ts';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+import { readPageSource } from './page-source.ts';
+
+const page = readPageSource();
 
 test('a Sync review stays applicable only until the next save for its system', () => {
   const generations = new SaveGenerations();

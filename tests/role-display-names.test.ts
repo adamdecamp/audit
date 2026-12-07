@@ -18,6 +18,8 @@ import { syncNewUserReviewText } from '../app/application/sync-review-utils.ts';
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const saar = { kind: 'SAAR', audience: 'All Users' } as const;
@@ -93,7 +95,7 @@ test('each system shows its own role names, and the editor stores only names tha
 });
 
 test('screens show role names while stored roles, SAAR markers, and the audit log keep the built-in names', () => {
-  const page = read('../app/page.tsx'),
+  const page = readPageSource(),
     header = read('../app/components/DirectoryHeader.tsx'),
     modal = read('../app/components/UserModal.tsx'),
     addUser = read('../app/components/AddUser.tsx'),

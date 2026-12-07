@@ -4,11 +4,13 @@ import fs from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { codeMatch } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const storage = fs.readFileSync(
   new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
   'utf8'
 );
-const page = fs.readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+const page = readPageSource();
 const build = fs.readFileSync(new URL('../scripts/build-portable.ps1', import.meta.url), 'utf8');
 
 test('release keeps the bounded network-performance architecture enabled', () => {

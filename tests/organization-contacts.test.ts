@@ -16,6 +16,8 @@ import {
 import { describeSystemEdit } from '../app/application/system-edit.ts';
 import { codeMatch, codeIndex } from './code-match.ts';
 
+import { readPageSource } from './page-source.ts';
+
 const issm: OrganizationContact = {
   id: 'c1',
   organization: 'GOV',
@@ -194,7 +196,7 @@ test('contacts sort by organization, then standard position order, and edits are
 });
 
 test('contacts are edited in Manage Organizations and saved through the audited system edit', () => {
-  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8'),
+  const page = readPageSource(),
     panel = readFileSync(
       new URL('../app/components/OrganizationContacts.tsx', import.meta.url),
       'utf8'
@@ -225,7 +227,7 @@ test('contacts are edited in Manage Organizations and saved through the audited 
 });
 
 test('Organization Contacts open directly from the User Directory and the User Administration menu, including read-only sessions', () => {
-  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8'),
+  const page = readPageSource(),
     directory = readFileSync(
       new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
       'utf8'
