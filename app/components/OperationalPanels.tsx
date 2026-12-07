@@ -1,7 +1,7 @@
-import type {AuditEntry} from '../audit-utils';
-import type {ReconciliationIssue} from '../workflow-utils';
+import type {AuditEntry} from '../lib/audit-utils';
+import type {ReconciliationIssue} from '../application/workflow-utils';
 import type {OperatorDirectoryEntry} from '../infrastructure/portable-contracts';
-import type {CatalogRecoveryStatus,RecoveryCenterController,RecoveryStatus} from './useRecoveryCenter';
+import type {CatalogRecoveryStatus,RecoveryCenterController,RecoveryStatus} from '../hooks/useRecoveryCenter';
 import {AccessibleModal} from './AccessibleModal';
 
 type AuditView={healthy:boolean;entries:number;files:number;legacyFiles:number;firstTimestamp?:string;lastTimestamp?:string;headHash:string;recent:AuditEntry[]};

@@ -1,8 +1,8 @@
 import assert from'node:assert/strict';
 import{readFileSync}from'node:fs';
 import{test}from'node:test';
-import{compareApplicationVersions,currentManifestVersion,migrateAuditEntryPayload,migrateBackupPayload,migrateManifestPayload,migrateSyncIndexPayload,rollbackManifestV6ToV5,rollbackManifestV7ToV6,rollbackManifestV8ToV7,rollbackManifestV9ToV8,rollbackManifestV10ToV9}from'../app/data-migrations.ts';
-import{applicationVersion}from'../app/version.ts';
+import{compareApplicationVersions,currentManifestVersion,migrateAuditEntryPayload,migrateBackupPayload,migrateManifestPayload,migrateSyncIndexPayload,rollbackManifestV6ToV5,rollbackManifestV7ToV6,rollbackManifestV8ToV7,rollbackManifestV9ToV8,rollbackManifestV10ToV9}from'../app/application/data-migrations.ts';
+import{applicationVersion}from'../app/lib/version.ts';
 
 const fixture=(name:string)=>JSON.parse(readFileSync(new URL(`./fixtures/migrations/${name}`,import.meta.url),'utf8')) as unknown;
 const current=(value:Record<string,unknown>)=>({version:currentManifestVersion,minimumApplicationVersion:applicationVersion,lastWriterVersion:applicationVersion,...value});

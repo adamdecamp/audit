@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {InputError} from '../app/input-error.ts';
+import {InputError} from '../app/lib/input-error.ts';
 import {readPageSource} from './page-source.ts';
 
 // A typing mistake in Edit User Information (such as an invalid email) used to be reported as an operational failure:

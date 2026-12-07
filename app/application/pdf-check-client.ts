@@ -1,5 +1,5 @@
 import {errorFromPdfCheck,runPdfCheck,type EvidenceCheck,type PdfCheckResponse,type PdfCheckWork} from './pdf-check-handler.ts';
-import type {SaarFormFields} from './saar-form-utils.ts';
+import type {SaarFormFields} from '../lib/saar-form-utils.ts';
 
 /**
  * Runs CPU-heavy PDF checks (evidence validation, SAAR form fields) in background workers so the page
@@ -45,7 +45,7 @@ function failSlot(slot:Slot){
 
 function createSlot():Slot|undefined{
  try{
-  const worker=new Worker(new URL('./workers/pdf-check.worker.ts',import.meta.url),{type:'module'}),slot:Slot={worker,busy:false};
+  const worker=new Worker(new URL('../workers/pdf-check.worker.ts',import.meta.url),{type:'module'}),slot:Slot={worker,busy:false};
   worker.onmessage=(event:MessageEvent<PdfCheckResponse>)=>{const response=event.data,request=pending.get(response.id);if(!request)return;anyWorkerAnswered=true;pending.delete(response.id);request.cleanup();release(slot);if(response.ok)request.resolve(response.value);else request.reject(errorFromPdfCheck(response))};
   worker.onerror=event=>{event.preventDefault();failSlot(slot)};
   slots.push(slot);return slot;

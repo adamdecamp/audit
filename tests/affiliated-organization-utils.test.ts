@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {derivedAffiliatedOrganizations,govEmailAffiliations,normalizeAffiliatedOrganizations,parseAffiliatedOrganizations,userMatchesDirectoryQuery,withSaarDesignationAffiliation} from '../app/affiliated-organization-utils.ts';
+import {derivedAffiliatedOrganizations,govEmailAffiliations,normalizeAffiliatedOrganizations,parseAffiliatedOrganizations,userMatchesDirectoryQuery,withSaarDesignationAffiliation} from '../app/lib/affiliated-organization-utils.ts';
 
 const user={last:'Brown',first:'Jacob',email:'jacob@example.mil',organization:'GOV',affiliatedOrganizations:['Agency One','Prime Contractor','Subcontractor Blue'],privilegedUsernames:['jbrown_dev'],privilegedTypes:['DEV']};
 

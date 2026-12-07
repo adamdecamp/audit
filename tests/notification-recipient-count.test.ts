@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {notificationRecipientBatches} from '../app/workflow-utils.ts';
+import {notificationRecipientBatches} from '../app/application/workflow-utils.ts';
 
 test('the notification recipient count matches the batches when addresses differ only in case',()=>{
  const source=readFileSync(new URL('../app/components/MessageAutomation.tsx',import.meta.url),'utf8');

@@ -1,7 +1,7 @@
 'use client';
 
 import {useRef,useState,type DragEvent} from 'react';
-import {acceptsEvidenceExtension} from '../evidence-validation';
+import {acceptsEvidenceExtension} from '../application/evidence-validation';
 import {notify} from './NotificationCenter';
 
 const evidenceAccept='.pdf,.zip,application/pdf,application/zip,application/x-zip-compressed';

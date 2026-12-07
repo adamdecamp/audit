@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {calendarDateYearsLater,exceptionMaximumYears} from '../app/compliance-time-zone.ts';
+import {calendarDateYearsLater,exceptionMaximumYears} from '../app/lib/compliance-time-zone.ts';
 
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
 

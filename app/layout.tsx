@@ -1,4 +1,4 @@
-import type{Metadata}from'next';import{Suspense}from'react';import'./globals.css';import{applicationVersion}from'./version';
+import type{Metadata}from'next';import{Suspense}from'react';import'./globals.css';import{applicationVersion}from'./lib/version';
 const iconVersion=encodeURIComponent(applicationVersion);
 export const metadata:Metadata={title:'A.U.D.I.T. — Automated User Data Integration and Tracking',description:'NIST SP 800-53-aligned automated user data integration and tracking',icons:{icon:[{url:`/audit-icon.png?v=${iconVersion}`,type:'image/png',sizes:'512x512'},{url:`/favicon.ico?v=${iconVersion}`,type:'image/x-icon'}],shortcut:{url:`/favicon.ico?v=${iconVersion}`},apple:{url:`/audit-icon.png?v=${iconVersion}`}},robots:{index:false,follow:false}};
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body><Suspense fallback={<main><div className="empty">Loading A.U.D.I.T.…</div></main>}>{children}</Suspense></body></html>}

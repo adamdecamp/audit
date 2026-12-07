@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {PDFDocument} from 'pdf-lib';
-import {createThrottledValue} from '../app/throttled-value.ts';
-import {pageProgressIntervalMs,liveProgressIntervalMs,urgentProcessingChange} from '../app/components/useProcessingStatus.ts';
-import {handlePdfCheckRequest,type PdfCheckRequest} from '../app/pdf-check-handler.ts';
-import {sha256Bytes} from '../app/backup-utils.ts';
+import {createThrottledValue} from '../app/lib/throttled-value.ts';
+import {pageProgressIntervalMs,liveProgressIntervalMs,urgentProcessingChange} from '../app/hooks/useProcessingStatus.ts';
+import {handlePdfCheckRequest,type PdfCheckRequest} from '../app/application/pdf-check-handler.ts';
+import {sha256Bytes} from '../app/application/backup-utils.ts';
 import type {ProcessingStatus} from '../app/components/ProcessingPanel.tsx';
 import {readPageSource} from './page-source.ts';
 
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
 const syntheticPdf=async()=>{const document=await PDFDocument.create();document.addPage([200,200]);return document.save()};
 /** A separate copy of the client module, so each test starts with its own worker pool. */
-const freshClient=(tag:string)=>import(`../app/pdf-check-client.ts?${tag}`) as Promise<typeof import('../app/pdf-check-client.ts')>;
+const freshClient=(tag:string)=>import(`../app/application/pdf-check-client.ts?${tag}`) as Promise<typeof import('../app/application/pdf-check-client.ts')>;
 const damaged=new TextEncoder().encode('%PDF-1.7 not a real pdf');
 
 function fakeClock(){
@@ -41,7 +41,7 @@ test('a new stage, completion, failure, or dismissal is urgent; only per-item co
 });
 
 test('the page shows progress through the live panel, so per-file updates redraw only that panel',()=>{
- const page=readPageSource(),hook=read('../app/components/useProcessingStatus.ts'),live=read('../app/components/LiveProcessingStatus.tsx');
+ const page=readPageSource(),hook=read('../app/hooks/useProcessingStatus.ts'),live=read('../app/components/LiveProcessingStatus.tsx');
  assert.match(page,/<LiveProcessingStatus source=\{processingLive\} history=\{operationHistory\} onDismiss=\{\(\)=>setProcessing\(null\)\} onClearHistory=\{clearOperationHistory\}\/>/);
  assert.doesNotMatch(page,/<ProcessingPanel status=\{processing\}/);
  assert.match(live,/useSyncExternalStore\(source\.subscribe,source\.get,source\.get\)/);
@@ -116,13 +116,13 @@ test('when a worker cannot start, checks fall back to the page thread with the s
 });
 
 test('the worker ships as its own same-origin script, which the launcher security policy allows',()=>{
- const client=read('../app/pdf-check-client.ts'),saar=read('../app/application/saar-reader.ts'),page=readPageSource(),recheck=read('../app/application/evidence-recheck.ts');
- assert.match(client,/new Worker\(new URL\('\.\/workers\/pdf-check\.worker\.ts',import\.meta\.url\),\{type:'module'\}\)/);
+ const client=read('../app/application/pdf-check-client.ts'),saar=read('../app/application/saar-reader.ts'),page=readPageSource(),recheck=read('../app/application/evidence-recheck.ts');
+ assert.match(client,/new Worker\(new URL\('\.\.\/workers\/pdf-check\.worker\.ts',import\.meta\.url\),\{type:'module'\}\)/);
  assert.doesNotMatch(client,/\?worker&inline/);
- const pdfText=read('../app/pdf-text.ts');
+ const pdfText=read('../app/lib/pdf-text.ts');
  assert.match(pdfText,/import PdfWorker from 'pdfjs-dist\/legacy\/build\/pdf\.worker\.min\.mjs\?worker';/,'the text-extraction worker must not be an inline blob: worker, which the launcher policy blocks');
  assert.doesNotMatch(pdfText,/\?worker&inline/);
  assert.match(saar,/readSaarFieldsOffThread\(bytes,signal\)/);
- assert.match(page,/const readSaarFormFields=async\(bytes:Uint8Array\)=>\(await import\('\.\/pdf-check-client'\)\)\.readSaarFieldsOffThread\(bytes\);/);
+ assert.match(page,/const readSaarFormFields=async\(bytes:Uint8Array\)=>\(await import\('\.\.\/application\/pdf-check-client'\)\)\.readSaarFieldsOffThread\(bytes\);/);
  assert.match(recheck,/checkEvidenceOffThread\(loaded\.bytes,filename,withoutReworkMarker\(filename\),path,rootName,operationSignal,\{signatureRequiredFor,readSaarFields\}\)/);
 });

@@ -1,6 +1,6 @@
-import {canonicalArtifactKind} from './filename-utils.ts';
-import {dayNumberOfUtcDate,fallbackTimeZone,localDayNumber} from './compliance-time-zone.ts';
-import {defaultRequirementPolicy,dueSoonDaysUnder,renewalMonthsUnder,type RequirementPolicy} from './domain/requirement-policy.ts';
+import {canonicalArtifactKind} from '../lib/filename-utils.ts';
+import {dayNumberOfUtcDate,fallbackTimeZone,localDayNumber} from '../lib/compliance-time-zone.ts';
+import {defaultRequirementPolicy,dueSoonDaysUnder,renewalMonthsUnder,type RequirementPolicy} from './requirement-policy.ts';
 
 /** The kinds the built-in rules renew every year. A system's own policy may set other periods. */
 export const annualRevalidationKinds=[

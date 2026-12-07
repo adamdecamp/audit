@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {latestReportingDate,registerSystemTimeZones} from '../app/compliance-time-zone.ts';
+import {latestReportingDate,registerSystemTimeZones} from '../app/lib/compliance-time-zone.ts';
 
 // 2026-12-01 20:00 UTC is already 2 DEC in Guam and still 1 DEC in Honolulu.
 const now=new Date('2026-12-01T20:00:00Z');

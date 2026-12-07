@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {accessChangeOverrideAllowed,manualAddEvidenceGate,missingOfficialEmailUpdate,officialEmailUpdate,reactivationEvidenceRequirementSatisfied,updatedSaarRequirementSatisfied} from '../app/user-update-utils.ts';
+import {accessChangeOverrideAllowed,manualAddEvidenceGate,missingOfficialEmailUpdate,officialEmailUpdate,reactivationEvidenceRequirementSatisfied,updatedSaarRequirementSatisfied} from '../app/lib/user-update-utils.ts';
 
 const input={statusChange:false,modifyingPrivileges:false,hasUpdatedSaar:false,overrideSelected:false,overrideComment:''};
 

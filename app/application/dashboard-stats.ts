@@ -1,5 +1,5 @@
 import type {UserRecord} from '../domain/tracker-models.ts';
-import {isDueWithin30Days,requiredKinds,statusFor} from '../user-status-utils.ts';
+import {isDueWithin30Days,requiredKinds,statusFor} from './user-status-utils.ts';
 import {userIsCompliant} from './user-compliance.ts';
 
 /** People affected and how many of their required items are in this state. */

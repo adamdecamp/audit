@@ -1,7 +1,7 @@
 // Compliance report presets and organization service lists. Moved unchanged from app/page.tsx.
-import type {OrganizationServices} from './components/organization-services';
-import {decodeJsonResponse} from './infrastructure/runtime-decoders';
-import {decodeOperationReceipt} from './infrastructure/portable-contracts';
+import type {OrganizationServices} from '../components/organization-services';
+import {decodeJsonResponse} from '../infrastructure/runtime-decoders';
+import {decodeOperationReceipt} from '../infrastructure/portable-contracts';
 import {appendAudit,isPortableRoot,portableRequest,reportOperationalError,rootFor} from './storage-session';
 import {warnAuditFailure} from './system-storage';
 import {createOrganizationFolder,organizationFolderNames} from './evidence-storage';

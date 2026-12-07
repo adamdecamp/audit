@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizePrivilegedType,normalizePrivilegedTypes,privilegedTypeMatches} from '../app/privileged-type-utils.ts';
+import {normalizePrivilegedType,normalizePrivilegedTypes,privilegedTypeMatches} from '../app/lib/privileged-type-utils.ts';
 
 test('normalizes privileged account types without regard to case or leading underscores',()=>{
  assert.equal(normalizePrivilegedType('_dev'),'DEV');

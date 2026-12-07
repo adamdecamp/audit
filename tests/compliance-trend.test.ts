@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {complianceOn,decodeComplianceLog,recordCompliance,complianceLogLimit} from '../app/domain/compliance-log.ts';
 import {complianceTrend,recordComplianceHistory,trendRanges} from '../app/application/compliance-trend.ts';
-import {registerSystemTimeZones} from '../app/compliance-time-zone.ts';
+import {registerSystemTimeZones} from '../app/lib/compliance-time-zone.ts';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
 
 // Synthetic records only; no operational data.

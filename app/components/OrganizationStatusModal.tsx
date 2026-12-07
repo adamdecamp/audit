@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import type {SystemRecord,UserRecord} from '../domain/tracker-models';
-import {createEncryptedOrganizationStatusPackage,createOrganizationStatusPackage} from '../organization-status-package';
+import {createEncryptedOrganizationStatusPackage,createOrganizationStatusPackage} from '../application/organization-status-package';
 import {organizationContactEmails} from '../application/organization-report-email';
 import {organizationStatusEmail,organizationStatusFilename,organizationStatusPayload} from '../application/organization-share-email';
 import type {OrganizationServices} from './organization-services';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {calendarDateIn,instantOnCalendarDay} from '../app/compliance-time-zone.ts';
+import {calendarDateIn,instantOnCalendarDay} from '../app/lib/compliance-time-zone.ts';
 
 test('the reporting date falls on that same day in every system time zone',()=>{
  for(const zone of ['Pacific/Kiritimati','Pacific/Auckland','Pacific/Guam','Asia/Tokyo','UTC','America/New_York','America/Phoenix','Pacific/Honolulu','Pacific/Pago_Pago']){

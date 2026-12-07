@@ -5,7 +5,7 @@ import test from 'node:test';
 // An action for a system whose folder is not mapped yet used to be dropped from the audit log while being reported as
 // written. It is now held and written to that system's log once its folder is mapped.
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
-const session=read('../app/storage-session.ts'),storage=read('../app/system-storage.ts');
+const session=read('../app/services/storage-session.ts'),storage=read('../app/services/system-storage.ts');
 
 test('an audit action for a system without a mapped folder is held, not dropped',()=>{
  assert.match(session,/export const pendingAudits:\{systemId:string;action:string;atUtc:string\}\[\]=\[\];/);

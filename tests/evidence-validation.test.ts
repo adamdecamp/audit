@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {zipSync} from 'fflate';
-import {acceptsEvidenceExtension,inspectEvidenceBytes} from '../app/evidence-validation.ts';
+import {acceptsEvidenceExtension,inspectEvidenceBytes} from '../app/application/evidence-validation.ts';
 
 const pdf=new TextEncoder().encode('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
 const encryptedPdf=new TextEncoder().encode('%PDF-1.4\n1 0 obj\n<< /Encrypt 2 0 R >>\nendobj\ntrailer\n<<>>\n%%EOF\n');

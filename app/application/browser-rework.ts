@@ -1,9 +1,9 @@
 import {acceptsEvidenceExtension,evidenceFileLimit,inspectEvidenceBytes} from './evidence-validation';
 import {sha256Bytes} from './backup-utils';
-import {throwIfSyncCancelled} from './sync-utils';
+import {throwIfSyncCancelled} from '../lib/sync-utils';
 import {organizationCleanupDirectory} from './document-renamer-utils';
-import {oneLineText as oneLine} from './error-utils';
-import {withReworkMarker} from './rework-marker';
+import {oneLineText as oneLine} from '../lib/error-utils';
+import {withReworkMarker} from '../lib/rework-marker';
 import type {BrowserFileRef,ReworkCandidate} from './tracker-workflow-types';
 
 /** Browser-mode (mapped folder through the File System Access API) Rework and cleanup file operations. */

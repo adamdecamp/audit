@@ -3,8 +3,8 @@
 import {useEffect,useRef,useState} from 'react';
 import type {SystemRecord,UserRecord} from '../domain/tracker-models';
 import type {OrganizationContact} from '../domain/organization-contacts';
-import {validOrganizationFolderName} from '../document-renamer-utils';
-import {oneLineText as oneLine} from '../error-utils';
+import {validOrganizationFolderName} from '../application/document-renamer-utils';
+import {oneLineText as oneLine} from '../lib/error-utils';
 import {OrganizationContacts} from './OrganizationContacts';
 import {useMarkSaved} from './AccessibleModal';
 import type {OrganizationServices} from './organization-services';

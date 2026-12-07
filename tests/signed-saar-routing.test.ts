@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {completedSaarAuditAction,completedSaarBlockOf,completedSaarEmail,completedSaarOrganizations,completedSaarRecipients,completedSaarRecipientsIn,completedSaarsInScan,decodeCompletedSaars,defaultCompletedSaarOrganization,saarFullySigned,signedSaarBlocks,type CompletedSaar} from '../app/application/signed-saar-routing.ts';
 import type {OrganizationContact} from '../app/domain/organization-contacts.ts';
-import type {SaarFormFields} from '../app/saar-form-utils.ts';
+import type {SaarFormFields} from '../app/lib/saar-form-utils.ts';
 
 const sha='ab'.repeat(32);
 const fields=(signedFieldNames:string[])=>({signedFieldNames}) as unknown as SaarFormFields;

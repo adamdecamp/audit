@@ -1,5 +1,5 @@
-import {portableFetch} from '../portable-request-utils.ts';
-import type {AccessMode} from '../session-utils.ts';
+import {portableFetch} from '../lib/portable-request-utils.ts';
+import type {AccessMode} from '../lib/session-utils.ts';
 import {decodeLauncherControlResponse,type LauncherControlResponse} from './portable-contracts.ts';
 import {decodeJsonResponse} from './runtime-decoders.ts';
 

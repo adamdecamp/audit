@@ -3,13 +3,13 @@
 import {useState} from 'react';
 import type {ProcessingStatus} from './ProcessingPanel';
 import {runEvidenceMoveBatches,unarchiveSummary} from '../application/evidence-move-batch';
-import {errorAuditAction,errorDetail} from '../error-utils';
-import {paginateItems} from '../pagination-utils';
+import {errorAuditAction,errorDetail} from '../lib/error-utils';
+import {paginateItems} from '../lib/pagination-utils';
 import type {SystemRecord} from '../domain/tracker-models';
-import type {StorageRoot,UnarchiveCandidate} from '../tracker-workflow-types';
-import {appendAudits,isPortableRoot,portableRequest,reportOperationalError,requireActiveLease,writeErrorReport} from '../storage-session';
-import {warnAuditFailure} from '../system-storage';
-import {unarchiveEvidenceBatch} from '../evidence-storage';
+import type {StorageRoot,UnarchiveCandidate} from '../application/tracker-workflow-types';
+import {appendAudits,isPortableRoot,portableRequest,reportOperationalError,requireActiveLease,writeErrorReport} from '../services/storage-session';
+import {warnAuditFailure} from '../services/system-storage';
+import {unarchiveEvidenceBatch} from '../services/evidence-storage';
 import {CleanupPagination} from './CleanupPagination';
 
 export function EvidenceUnarchiveModal({system,root,onProcessing}:{system:SystemRecord;root:StorageRoot;onProcessing:(status:ProcessingStatus)=>void}){

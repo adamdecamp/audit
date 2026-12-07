@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {calendarDateIn,complianceTimeZoneFor,dayNumberOfCalendarDate,fallbackTimeZone,isValidTimeZone,registerSystemTimeZones,timeZoneLabel,timeZoneOptions} from '../app/compliance-time-zone.ts';
-import {activeComplianceException} from '../app/workflow-utils.ts';
+import {calendarDateIn,complianceTimeZoneFor,dayNumberOfCalendarDate,fallbackTimeZone,isValidTimeZone,registerSystemTimeZones,timeZoneLabel,timeZoneOptions} from '../app/lib/compliance-time-zone.ts';
+import {activeComplianceException} from '../app/application/workflow-utils.ts';
 import type {ComplianceException} from '../app/domain/tracker-models.ts';
 
 test('accepts IANA zones and rejects anything else',()=>{
@@ -56,7 +56,7 @@ test('cached date formatting gives the same calendar days as a fresh formatter, 
  for(let round=0;round<3;round++)for(const at of moments)for(const zone of zones){assert.equal(calendarDateIn(at,zone),fresh(at,zone),`${at.toISOString()} in ${zone}`);assert.equal(calendarDateIn(at,zone),fresh(at,zone))}
  assert.equal(calendarDateIn(moments[0],'Not/AZone'),fresh(moments[0],'UTC'),'an unknown zone still falls back to UTC');
  assert.equal(isValidTimeZone('Not/AZone'),false);assert.equal(isValidTimeZone('America/Denver'),true);
- const source=readFileSync(new URL('../app/compliance-time-zone.ts',import.meta.url),'utf8');
+ const source=readFileSync(new URL('../app/lib/compliance-time-zone.ts',import.meta.url),'utf8');
  assert.equal((source.match(/new Intl\.DateTimeFormat\('en-US',\{timeZone,year:'numeric'/g)??[]).length,1,'the date formatter is built in one cached place');
  const started=performance.now(),at=new Date('2026-11-27T12:00:00Z');for(let index=0;index<20000;index++)calendarDateIn(at,zones[index%zones.length]);
  assert.ok(performance.now()-started<1000,'twenty thousand status dates take well under a second');

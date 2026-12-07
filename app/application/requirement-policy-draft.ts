@@ -1,6 +1,6 @@
-import {artifactKinds,type CustomEvidenceType} from '../filename-utils.ts';
+import {artifactKinds,type CustomEvidenceType} from '../lib/filename-utils.ts';
 import {customCodeInsideBuiltInName,customTypeProblem,decodeRequirementPolicy,defaultDueSoonDays,defaultNoticeClosing,defaultNoticeGreeting,maxClosingLength,maxGreetingLength,maxInstructionLength,noticeTextShape,typeLabelShape,type NoticeWording,defaultRequirementPolicy,defaultRetentionYears,dueSoonDaysUnder,maxCustomTypes,maxDueSoonDays,maxRenewalMonths,maxRetentionYears,retentionYearsUnder,type EvidenceRequirement,type RequirementAudience,type RequirementPolicy} from '../domain/requirement-policy.ts';
-import {parsePrivilegedTypes} from '../privileged-type-utils.ts';
+import {parsePrivilegedTypes} from '../lib/privileged-type-utils.ts';
 
 export type RequirementChoice='Not Required'|RequirementAudience;
 export const requirementChoices:readonly RequirementChoice[]=['Not Required','All Users','Privileged Users'];

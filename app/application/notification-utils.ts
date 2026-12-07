@@ -1,5 +1,5 @@
-import {defaultNoticeClosing,defaultNoticeGreeting,defaultRequirementPolicy,dueSoonDaysUnder,dueSoonLabel,kindLabelUnder,sameRequirementPolicy,signatureRequiredKindsUnder,type RequirementPolicy} from './domain/requirement-policy.ts';
-import {artifactKinds,evidenceFilenameCode} from './filename-utils.ts';
+import {defaultNoticeClosing,defaultNoticeGreeting,defaultRequirementPolicy,dueSoonDaysUnder,dueSoonLabel,kindLabelUnder,sameRequirementPolicy,signatureRequiredKindsUnder,type RequirementPolicy} from '../domain/requirement-policy.ts';
+import {artifactKinds,evidenceFilenameCode} from '../lib/filename-utils.ts';
 
 /** 'Due Within 30 Days' is the stored key of the Due Soon state; its text follows each system's window. */
 export type NotificationState='Missing'|'Due Within 30 Days'|'Overdue';

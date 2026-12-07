@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {backupFilename,buildBackupSnapshot,buildCompressedBackupSnapshot,checksumFilename,checksumFromText,compressedBackupFilename,sha256Hex,verifyStoredBackupSnapshot} from '../app/backup-utils.ts';
+import {backupFilename,buildBackupSnapshot,buildCompressedBackupSnapshot,checksumFilename,checksumFromText,compressedBackupFilename,sha256Hex,verifyStoredBackupSnapshot} from '../app/application/backup-utils.ts';
 
 const database={
  version:4,

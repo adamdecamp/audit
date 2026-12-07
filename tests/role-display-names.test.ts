@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {decodeRequirementPolicy,defaultRequirementPolicy,describeRequirementPolicyChange,roleLabelUnder,sameRequirementPolicy,type RequirementPolicy} from '../app/domain/requirement-policy.ts';
 import {draftFromPolicy,policyFromDraft} from '../app/application/requirement-policy-draft.ts';
-import {registerSystemRequirementPolicies,roleLabelFor} from '../app/user-requirements.ts';
-import {syncNewUserReviewText} from '../app/sync-review-utils.ts';
+import {registerSystemRequirementPolicies,roleLabelFor} from '../app/domain/user-requirements.ts';
+import {syncNewUserReviewText} from '../app/application/sync-review-utils.ts';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
 
 // Synthetic records only; no operational data.
@@ -38,7 +38,7 @@ test('each system shows its own role names, and the editor stores only names tha
 });
 
 test('screens show role names while stored roles, SAAR markers, and the audit log keep the built-in names',()=>{
- const page=read('../app/page.tsx'),header=read('../app/components/DirectoryHeader.tsx'),modal=read('../app/components/UserModal.tsx'),addUser=read('../app/components/AddUser.tsx'),csv=read('../app/csv-utils.ts'),validation=read('../portable-launcher/PortableManifestValidation.cs');
+ const page=read('../app/page.tsx'),header=read('../app/components/DirectoryHeader.tsx'),modal=read('../app/components/UserModal.tsx'),addUser=read('../app/components/AddUser.tsx'),csv=read('../app/application/csv-utils.ts'),validation=read('../portable-launcher/PortableManifestValidation.cs');
  assert.match(page,/\{u\.roles\.map\(r=><span key=\{r\}>\{roleLabelFor\(r,u\.systemId\)\}<\/span>\)\}/);
  assert.match(header,/<option value="General">\{props\.roleLabels\?\.General\?\?'General'\}<\/option><option value="Privileged">\{props\.roleLabels\?\.Privileged\?\?'Privileged'\}<\/option>/,'the filter value stays the stored role');
  assert.match(modal,/<option value="General">\{roleLabelFor\('General',draft\.systemId\)\}<\/option>/);

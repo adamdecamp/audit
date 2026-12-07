@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {laterTimestamp} from '../app/session-utils.ts';
+import {laterTimestamp} from '../app/lib/session-utils.ts';
 
 const page=readFileSync(new URL('../app/page.tsx',import.meta.url),'utf8');
 

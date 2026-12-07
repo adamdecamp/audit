@@ -1,4 +1,4 @@
-import type {SaarFormFields} from '../saar-form-utils.ts';
+import type {SaarFormFields} from '../lib/saar-form-utils.ts';
 
 /**
  * What the content check learned about one file while it held the file's bytes: its hashes and, for a SAAR, its form

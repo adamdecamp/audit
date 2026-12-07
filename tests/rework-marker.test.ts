@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {hasReworkMarker,withReworkMarker,withoutReworkMarker} from '../app/rework-marker.ts';
-import {organizationCleanupDirectory} from '../app/document-renamer-utils.ts';
+import {hasReworkMarker,withReworkMarker,withoutReworkMarker} from '../app/lib/rework-marker.ts';
+import {organizationCleanupDirectory} from '../app/application/document-renamer-utils.ts';
 import {readPageSource} from './page-source.ts';
 
 const page=readPageSource();
 const storage=readFileSync(new URL('../portable-launcher/PortableStorage.cs',import.meta.url),'utf8');
 const marker=readFileSync(new URL('../portable-launcher/PortableReworkMarker.cs',import.meta.url),'utf8');
-const browserRework=readFileSync(new URL('../app/browser-rework.ts',import.meta.url),'utf8');
+const browserRework=readFileSync(new URL('../app/application/browser-rework.ts',import.meta.url),'utf8');
 
 test('the REWORK marker is recognized on names and paths, added once, and removed for validation',()=>{
  assert.equal(hasReworkMarker('REWORK_Doe_Jane_(ORG)_SAAR_01JAN2026.pdf'),true);

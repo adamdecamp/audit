@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {defaultRequirementPolicy,type RequirementPolicy} from '../app/domain/requirement-policy.ts';
-import {digitalSignatureNotice,individualNotificationBody,notificationBody,notificationWordingFor,signedDocumentsNotice} from '../app/notification-utils.ts';
+import {digitalSignatureNotice,individualNotificationBody,notificationBody,notificationWordingFor,signedDocumentsNotice} from '../app/application/notification-utils.ts';
 
 const signing=(kinds:string[],extra:Partial<RequirementPolicy>={}):RequirementPolicy=>({...defaultRequirementPolicy,...extra,requirements:defaultRequirementPolicy.requirements.map(requirement=>kinds.includes(requirement.kind)?{...requirement,signatureRequired:true as const}:requirement)});
 

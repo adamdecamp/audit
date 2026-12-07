@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {annualRevalidationNotice,availableNotificationKinds,digitalSignatureNotice,dodCyberTrainingUrl,individualNotificationBody,notificationBody,notificationKindForState,notificationTemplateFor,notificationUsesUserAgreementTemplate,outlookDraftSubject,privilegedUserTrainingUrl,qualificationMemoNotice,qualificationMemoTemplatePattern,userAgreementTemplateFilename} from '../app/notification-utils.ts';
+import {annualRevalidationNotice,availableNotificationKinds,digitalSignatureNotice,dodCyberTrainingUrl,individualNotificationBody,notificationBody,notificationKindForState,notificationTemplateFor,notificationUsesUserAgreementTemplate,outlookDraftSubject,privilegedUserTrainingUrl,qualificationMemoNotice,qualificationMemoTemplatePattern,userAgreementTemplateFilename} from '../app/application/notification-utils.ts';
 import {readPageSource} from './page-source.ts';
 
 test('creates the approved missing-artifact message',()=>{
@@ -170,8 +170,8 @@ test('every Outlook draft subject uses Tag — System — Topic — Detail',()=>
 });
 
 test('every filename format the notices and the User Guide give passes the app’s own storage check',async()=>{
- const {notificationFilenameStandard}=await import('../app/notification-utils.ts');
- const {canonicalEvidenceFilename,evidenceFilenamePassesStorageGate}=await import('../app/filename-utils.ts');
+ const {notificationFilenameStandard}=await import('../app/application/notification-utils.ts');
+ const {canonicalEvidenceFilename,evidenceFilenamePassesStorageGate}=await import('../app/lib/filename-utils.ts');
  const passes=(name:string,where:string)=>{assert.ok(evidenceFilenamePassesStorageGate(name,'LM'),`${where}: ${name} would be flagged for renaming as ${canonicalEvidenceFilename(name,'LM')}`)};
  for(const requirement of['SAAR','DoD Cyber Cert','User Agreement','8140 Cert Memo','Privileged User Training Cert','DTA Training']){
   const {format,example}=notificationFilenameStandard(requirement);

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument} from 'pdf-lib';
-import {createExecutiveSummaryPdf} from '../app/executive-summary.ts';
-import {applicationVersion} from '../app/version.ts';
+import {createExecutiveSummaryPdf} from '../app/application/executive-summary.ts';
+import {applicationVersion} from '../app/lib/version.ts';
 
 test('generates a single-page executive capability summary',async()=>{
  const bytes=await createExecutiveSummaryPdf({version:'1.2.3',ruleSetVersion:'test-rules',generatedAtUtc:'2026-08-26T12:00:00.000Z'}),pdf=await PDFDocument.load(bytes);

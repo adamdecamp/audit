@@ -1,4 +1,4 @@
-import type {RenamerQueuePayload,SavedRenamerItem} from '../tracker-workflow-types.ts';
+import type {RenamerQueuePayload,SavedRenamerItem} from './tracker-workflow-types.ts';
 
 const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const bounded=(value:unknown,max:number):value is string=>typeof value==='string'&&value.length<=max&&!/[\r\n\0]/.test(value);

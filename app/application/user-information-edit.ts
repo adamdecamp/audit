@@ -1,5 +1,5 @@
-import {errorDetail,oneLineText} from '../error-utils.ts';
-import {canonicalArtifactKind,canonicalManualEvidenceFilename,disabledSaarFilename,preserveEvidenceExtension,saarLabelFromFilename} from '../filename-utils.ts';
+import {errorDetail,oneLineText} from '../lib/error-utils.ts';
+import {canonicalArtifactKind,canonicalManualEvidenceFilename,disabledSaarFilename,preserveEvidenceExtension,saarLabelFromFilename} from '../lib/filename-utils.ts';
 import type {Artifact,UserRecord} from '../domain/tracker-models.ts';
 
 export type BestEffortFailure<T>={item:T;reason:string};

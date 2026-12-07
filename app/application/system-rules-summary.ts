@@ -1,5 +1,5 @@
 import {defaultRequirementPolicy,dueSoonDaysUnder,retentionYearsUnder,sameRequirementPolicy,type EvidenceRequirement} from '../domain/requirement-policy.ts';
-import {kindLabelFor,requirementPolicyFor,roleLabelFor} from '../user-requirements.ts';
+import {kindLabelFor,requirementPolicyFor,roleLabelFor} from '../domain/user-requirements.ts';
 
 export type SystemRuleLine={kind:string;label:string;who:string;renewal:string};
 export type SystemRulesSummary={

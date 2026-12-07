@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {detailedErrorMessage,errorAuditAction,errorDetail,isMissingEvidenceError} from '../app/error-utils.ts';
+import {detailedErrorMessage,errorAuditAction,errorDetail,isMissingEvidenceError} from '../app/lib/error-utils.ts';
 
 test('formats bounded single-line error details for display and audit',()=>{
  const detail=errorDetail(new TypeError('first line\nsecond line'));

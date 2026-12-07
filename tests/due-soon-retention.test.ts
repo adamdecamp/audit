@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {decodeRequirementPolicy,defaultRequirementPolicy,describeRequirementPolicyChange,dueSoonLabel,sameRequirementPolicy,type RequirementPolicy} from '../app/domain/requirement-policy.ts';
-import {dueSoonLabelFor,registerSystemRequirementPolicies,retentionYearsFor,sharedDueSoonDays} from '../app/user-requirements.ts';
-import {registerSystemTimeZones} from '../app/compliance-time-zone.ts';
-import {directoryStatusFor,isDueWithin30Days} from '../app/user-status-utils.ts';
-import {annualRevalidationNotice,individualNotificationBody,mixedRevalidationNotice,notificationBody,notificationStateLabel,notificationWordingFor,revalidationNoticeFor} from '../app/notification-utils.ts';
-import {archiveRetentionDisposition} from '../app/workflow-utils.ts';
+import {dueSoonLabelFor,registerSystemRequirementPolicies,retentionYearsFor,sharedDueSoonDays} from '../app/domain/user-requirements.ts';
+import {registerSystemTimeZones} from '../app/lib/compliance-time-zone.ts';
+import {directoryStatusFor,isDueWithin30Days} from '../app/application/user-status-utils.ts';
+import {annualRevalidationNotice,individualNotificationBody,mixedRevalidationNotice,notificationBody,notificationStateLabel,notificationWordingFor,revalidationNoticeFor} from '../app/application/notification-utils.ts';
+import {archiveRetentionDisposition} from '../app/application/workflow-utils.ts';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
 
 // Synthetic records only; no operational data.
@@ -78,7 +78,7 @@ test('archived evidence moves to Superseded after the system’s retention perio
 });
 
 test('every view, draft, and archive move reads the system’s own window and retention',()=>{
- const launcher=read('../portable-launcher/PortableStorage.cs'),validation=read('../portable-launcher/PortableManifestValidation.cs'),browser=read('../app/evidence-storage.ts'),page=read('../app/page.tsx'),header=read('../app/components/DirectoryHeader.tsx'),messages=read('../app/components/MessageAutomation.tsx'),rules=read('../app/compliance-rules.ts');
+ const launcher=read('../portable-launcher/PortableStorage.cs'),validation=read('../portable-launcher/PortableManifestValidation.cs'),browser=read('../app/services/evidence-storage.ts'),page=read('../app/page.tsx'),header=read('../app/components/DirectoryHeader.tsx'),messages=read('../app/components/MessageAutomation.tsx'),rules=read('../app/domain/compliance-rules.ts');
  assert.doesNotMatch(launcher,/AddYears\(-5\)|EvidenceOlderThanYears\(filename, 5\)/,'no archive move keeps a fixed five years');
  assert.equal(launcher.match(/EvidenceOlderThanYears\(filename, RetentionYearsFor\(systemId\)\)/g)?.length,2);
  assert.match(launcher,/int retentionYears = RetentionYearsFor\(systemId\);/);

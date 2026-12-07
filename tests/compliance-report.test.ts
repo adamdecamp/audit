@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PDFDocument} from 'pdf-lib';
 import {readFileSync} from 'node:fs';
-import {createComplianceSnapshotPdf,summarizeCompliance,type ComplianceReportInput} from '../app/compliance-report.ts';
+import {createComplianceSnapshotPdf,summarizeCompliance,type ComplianceReportInput} from '../app/application/compliance-report.ts';
 
 const input:ComplianceReportInput={
  reportId:'RPT-TEST-001',generatedAtUtc:'2026-08-26T12:00:00.000Z',operator:'DOMAIN\\operator',applicationVersion:'1.0.0',ruleSetVersion:'2026.08.26-1',reportingDate:'2026-08-26',recordStatus:'All',selectedSystems:['System Alpha'],selectedOrganizations:['GOV'],
@@ -43,7 +43,7 @@ test('generates a readable multi-section PDF',async()=>{
 });
 
 test('report breakdowns use the names the systems in scope share, and the built-in names when they differ',async()=>{
- const {registerSystemRequirementPolicies,sharedLabelsFor}=await import('../app/user-requirements.ts');
+ const {registerSystemRequirementPolicies,sharedLabelsFor}=await import('../app/domain/user-requirements.ts');
  const {defaultRequirementPolicy}=await import('../app/domain/requirement-policy.ts');
  const renamed={...defaultRequirementPolicy,typeLabels:[{kind:'DoD Cyber Cert',label:'Cyber Awareness'}],roleLabels:{General:'Standard',Privileged:'Admin'}};
  registerSystemRequirementPolicies([{id:'s1',requirementPolicy:renamed},{id:'s2',requirementPolicy:renamed},{id:'s3'}]);
@@ -57,7 +57,7 @@ test('report breakdowns use the names the systems in scope share, and the built-
  assert.deepEqual(summarizeCompliance(input).byRole.map(row=>row.label).sort(),['General','Privileged'],'no labels means the built-in names');
  registerSystemRequirementPolicies([]);
  const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
- assert.match(read('../app/compliance-report.ts'),/\{label:`\$\{input\.roleLabels\?\.General\?\?'General'\} Users`/);
+ assert.match(read('../app/application/compliance-report.ts'),/\{label:`\$\{input\.roleLabels\?\.General\?\?'General'\} Users`/);
  assert.match(read('../app/components/ComplianceReportModal.tsx'),/\.\.\.sharedLabelsFor\(reportUsers\.map\(user=>user\.systemId\),requirements\.map\(row=>row\.artifact\)\)\}/);
  const review=read('../app/components/SyncReview.tsx');
  assert.match(review,/const shownKind=\(kind:string\)=>kindLabelFor\(kind,pending\.systemId\);/);

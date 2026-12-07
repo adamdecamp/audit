@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useRef,useState} from 'react';
-import {emptyLastLogonRecord} from '../last-logon-utils.ts';
+import {emptyLastLogonRecord} from '../application/last-logon-utils.ts';
 import type {LastLogonRecord} from '../infrastructure/portable-contracts.ts';
 
 type NamedSystem={id:string;name:string};

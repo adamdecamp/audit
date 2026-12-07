@@ -1,11 +1,11 @@
 // Document Renamer PDF discovery and analysis, used by Sync and the Document Renamer window. Moved unchanged from app/page.tsx.
-import {analyzeDocumentText,applySaarFormFallback,buildTrackerFilename,documentNeedsFilenameNormalization,organizationFromFolderPath} from './document-renamer-utils';
-import {errorDetail} from './error-utils';
-import {inspectEvidenceBytes} from './evidence-validation';
-import {withReadRetry} from './operation-timeout';
-import {throwIfSyncCancelled} from './sync-utils';
-import type {RecognitionAlias,UserRecord} from './domain/tracker-models';
-import type {BrowserFileRef,DirectoryWithEntries,RenamerReadResult,ScannedEvidence,StorageRoot} from './tracker-workflow-types';
+import {analyzeDocumentText,applySaarFormFallback,buildTrackerFilename,documentNeedsFilenameNormalization,organizationFromFolderPath} from '../application/document-renamer-utils';
+import {errorDetail} from '../lib/error-utils';
+import {inspectEvidenceBytes} from '../application/evidence-validation';
+import {withReadRetry} from '../lib/operation-timeout';
+import {throwIfSyncCancelled} from '../lib/sync-utils';
+import type {RecognitionAlias,UserRecord} from '../domain/tracker-models';
+import type {BrowserFileRef,DirectoryWithEntries,RenamerReadResult,ScannedEvidence,StorageRoot} from '../application/tracker-workflow-types';
 import {isPortableRoot} from './storage-session';
 import {renamerCandidateLimit} from './system-storage';
 import {evidenceFile,extractPdfText,managedEvidenceDirectory,readSaarFormFields,refreshEvidenceLocations} from './evidence-storage';

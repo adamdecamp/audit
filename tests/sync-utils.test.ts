@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSyncIndex,isSyncCancellation,readSyncIndex,syncIndexEntryMatches,syncIndexKey,throwIfSyncCancelled,unpackPortableScan,type SyncIndexEntry} from '../app/sync-utils.ts';
+import {createSyncIndex,isSyncCancellation,readSyncIndex,syncIndexEntryMatches,syncIndexKey,throwIfSyncCancelled,unpackPortableScan,type SyncIndexEntry} from '../app/lib/sync-utils.ts';
 
 test('allows an active Sync and throws a recognizable cancellation after Stop Sync',()=>{
  const controller=new AbortController();

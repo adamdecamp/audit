@@ -1,4 +1,4 @@
-import {validManifestArtifactPath} from '../manifest-validation.ts';
+import {validManifestArtifactPath} from '../lib/manifest-validation.ts';
 
 /**
  * Manifest v9: file moves that a record change asked for, waiting for Session Commit.

@@ -5,8 +5,8 @@
  * followed before policies existed. Evidence types are the built-in ones; the SAAR stays required for every user
  * and never expires, because account state, reactivation, and Sync matching are all read from it.
  */
-import {artifactKinds,artifactStorageFolder,builtInArtifactKindFromFilename,builtInFilenameNames,builtInNameWordRuns,canonicalArtifactKind,customCodeTokens,type CustomEvidenceType} from '../filename-utils.ts';
-import {normalizePrivilegedTypes,privilegedTypeMatches,validPrivilegedType} from '../privileged-type-utils.ts';
+import {artifactKinds,artifactStorageFolder,builtInArtifactKindFromFilename,builtInFilenameNames,builtInNameWordRuns,canonicalArtifactKind,customCodeTokens,type CustomEvidenceType} from '../lib/filename-utils.ts';
+import {normalizePrivilegedTypes,privilegedTypeMatches,validPrivilegedType} from '../lib/privileged-type-utils.ts';
 
 export type RequirementAudience='All Users'|'Privileged Users';
 export const requirementAudiences:readonly RequirementAudience[]=['All Users','Privileged Users'];

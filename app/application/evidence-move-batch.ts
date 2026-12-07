@@ -1,4 +1,4 @@
-import {SessionLeaseLostError} from '../portable-request-utils.ts';
+import {SessionLeaseLostError} from '../lib/portable-request-utils.ts';
 
 /**
  * Sync organizes and renames files in batches of this many per launcher request. A batch

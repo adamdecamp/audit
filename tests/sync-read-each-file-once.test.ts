@@ -3,9 +3,9 @@ import test from 'node:test';
 import {PDFDocument} from 'pdf-lib';
 import {saarReadFromFields} from '../app/application/saar-read-result.ts';
 import {createSyncDigests} from '../app/application/sync-file-digests.ts';
-import {sha256Bytes} from '../app/backup-utils.ts';
-import {runPdfCheck,type EvidenceCheck} from '../app/pdf-check-handler.ts';
-import type {SaarFormFields} from '../app/saar-form-utils.ts';
+import {sha256Bytes} from '../app/application/backup-utils.ts';
+import {runPdfCheck,type EvidenceCheck} from '../app/application/pdf-check-handler.ts';
+import type {SaarFormFields} from '../app/lib/saar-form-utils.ts';
 import {readPageSource} from './page-source.ts';
 
 const saar='Doe_Jane_(GOV)_GEN_SAAR_01JAN2026.pdf';

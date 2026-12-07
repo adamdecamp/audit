@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {addUserBlockers} from '../app/user-update-utils.ts';
-import {notificationSummary} from '../app/notification-summary.ts';
+import {addUserBlockers} from '../app/lib/user-update-utils.ts';
+import {notificationSummary} from '../app/lib/notification-summary.ts';
 import {readPageSource} from './page-source.ts';
 
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');

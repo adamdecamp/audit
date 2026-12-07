@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {UserRecord} from '../app/domain/tracker-models.ts';
-import {newestArtifactFor,statusFor} from '../app/user-status-utils.ts';
+import {newestArtifactFor,statusFor} from '../app/application/user-status-utils.ts';
 
 const user=(overrides:Partial<UserRecord>={}):UserRecord=>({
  id:'user-1',systemId:'system-1',organization:'GOV',affiliatedOrganizations:[],last:'Ramey',first:'Edward',middle:'',email:'edward@example.mil',disabled:false,roles:['General'],privilegedUsernames:[],privilegedTypes:[],artifacts:[],...overrides,

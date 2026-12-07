@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {accessModeCanWrite,automaticSaveAllowed,idleActivityTime,idleClockBusy,idleTimeoutMs,sessionIdleExpired,storageWorkInProgress} from '../app/session-utils.ts';
+import {accessModeCanWrite,automaticSaveAllowed,idleActivityTime,idleClockBusy,idleTimeoutMs,sessionIdleExpired,storageWorkInProgress} from '../app/lib/session-utils.ts';
 
 test('never expires the operator session while Sync is active',()=>{
  const started=Date.UTC(2026,7,27,12);

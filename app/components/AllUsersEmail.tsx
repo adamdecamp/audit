@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {decodeJsonResponse} from '../infrastructure/runtime-decoders';
 import {decodeOperationReceipt} from '../infrastructure/portable-contracts';
 import {activeUsersWithoutEmail,allUsersEmailBatches,allUsersEmailBody,allUsersEmailDetailLimit,allUsersEmailMessageLimit,allUsersEmailRequest,allUsersEmailSubject,allUsersEmailTags,allUsersEmailTopicLimit} from '../application/all-users-email';
-import type {OutlookDraftSubjectTag} from '../notification-utils';
+import type {OutlookDraftSubjectTag} from '../application/notification-utils';
 import type {SystemRecord,UserRecord} from '../domain/tracker-models';
 
 type DraftRequest=(action:'outlook-draft',init?:RequestInit)=>Promise<Response>;

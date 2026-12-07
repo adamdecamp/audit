@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {parsePrivilegedUsernames,privilegedTypesFromUsernames} from '../app/privileged-type-utils.ts';
+import {parsePrivilegedUsernames,privilegedTypesFromUsernames} from '../app/lib/privileged-type-utils.ts';
 
 test('privileged usernames are listed once each, ignoring case as Windows does',()=>{
  assert.deepEqual(parsePrivilegedUsernames('JDOE_SA, jdoe_sa, jdoe_dba'),['JDOE_SA','jdoe_dba'],'the first spelling is kept');
