@@ -146,6 +146,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/sync-review-stage.ts', 16_500],
     ['services/sync-apply-discoveries.ts', 6_500],
     ['services/sync-apply-moves.ts', 6_500],
+    ['services/sync-apply-users.ts', 8_000],
     ['services/workspace-session.ts', 50_000],
     ['services/record-edits.ts', 30_000],
     ['services/reports-recovery.ts', 26_000],

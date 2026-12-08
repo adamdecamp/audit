@@ -16,6 +16,7 @@ export const pageSourceFiles = [
   '../app/services/sync-review-stage.ts',
   '../app/services/sync-apply-discoveries.ts',
   '../app/services/sync-apply-moves.ts',
+  '../app/services/sync-apply-users.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
@@ -82,7 +83,8 @@ export const syncStages: readonly string[] = [
 /** The stage functions applyVerifiedSync calls, in the order it calls them. A new stage is added here. */
 export const applyStages: readonly string[] = [
   'applyDiscoveriesAndCollisions',
-  'moveVerifiedSyncEvidence'
+  'moveVerifiedSyncEvidence',
+  'updateVerifiedSyncUsers'
 ];
 
 /**
