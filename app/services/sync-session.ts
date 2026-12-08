@@ -7,7 +7,6 @@ import {
   type DirectoryWithEntries,
   type EvidenceHandle,
   type PendingSync,
-  type PortableFileRef,
   type ScanRejection,
   type ScannedEvidence,
   type StorageHealth,
@@ -45,8 +44,7 @@ import {
   isSyncCancellation,
   syncIndexEntryMatches,
   syncIndexKey,
-  throwIfSyncCancelled,
-  unpackPortableScan
+  throwIfSyncCancelled
 } from '../lib/sync-utils.ts';
 import { type SyncMode, isLegacyImport, syncModeLabel } from '../lib/sync-mode-utils.ts';
 import {
@@ -89,19 +87,16 @@ import {
   organizationArtifactDirectory,
   organizationIncomingDirectory,
   persistSyncJob,
-  portableFile,
   readBrowserSyncIndex,
   readManifest,
   warnAuditFailure,
   writeBrowserSyncIndex
 } from './system-storage.ts';
-import { createEvidenceRechecker } from '../application/evidence-recheck.ts';
 import { createSyncJob, type SyncJobCheckpoint } from '../application/sync-job-state.ts';
 import type { createSyncDigests } from '../application/sync-file-digests.ts';
 import type { ProcessingStatus } from '../components/ProcessingPanel.tsx';
 import { defaultRequirementPolicy, evidenceKindsUnder } from '../domain/requirement-policy.ts';
 import {
-  insideArchiveTree,
   normalizeFilenameOrganization,
   organizationFromFolderPath
 } from '../application/document-renamer-utils.ts';
@@ -127,6 +122,7 @@ import { updateVerifiedSyncUsers } from './sync-apply-users.ts';
 import { verifyVerifiedSyncProvenance } from './sync-apply-provenance.ts';
 import { buildVerifiedSyncRecords } from './sync-apply-records.ts';
 import { findVerifiedSyncRemaining } from './sync-apply-remaining.ts';
+import { scanPortableRoot } from './sync-scan-portable.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
 export const activeSyncJobs = new Map<string, SyncJobCheckpoint>();
@@ -310,157 +306,22 @@ export function createSyncSession(context: SyncSessionContext) {
         'Routine Sync requires the portable app local workspace. Select Full Rescan to scan a mapped folder.'
       );
     if (isPortableRoot(dir)) {
-      const query = `scan?rules=${encodeURIComponent(evidenceValidationCacheVersion)}&full=${forceFull ? '1' : '0'}&legacy=${legacyImport ? '1' : '0'}${organization ? `&organization=${encodeURIComponent(organization)}` : ''}`,
-        raw = portablePayload ?? (await (await portableRequest(dir, query, { signal })).json()),
-        payload = unpackPortableScan<{
-          name: string;
-          path: string;
-          size?: number;
-          lastModifiedUnixMs?: number;
-          accepted?: boolean;
-          error?: string;
-          unchanged?: boolean;
-          encryptedPdf?: boolean;
-          externalSharedAddition?: boolean;
-        }>(raw),
-        items = payload.items,
-        runId = payload.runId;
-      throwIfSyncCancelled(signal);
-      let unchanged = 0,
-        validated = 0,
-        ignored = 0;
-      onProgress?.(0, items.length);
-      // Start the browser content checks in Sync order; the rechecker reads several files at once and the loop below still records results in order.
-      const recheck = createEvidenceRechecker(dir.name, signal),
-        entries = items.map(item => {
-          const cleanName = oneLine(item.name),
-            cleanPath = String(item.path)
-              .replace(/[\r\n\u0000]/g, '')
-              .trim(),
-            ref: PortableFileRef = {
-              kind: 'portable',
-              systemId: dir.systemId,
-              path: cleanPath,
-              name: cleanName
-            },
-            check =
-              !insideArchiveTree(cleanPath) &&
-              !insidePermanentSaarArchive(cleanPath) &&
-              acceptsEvidenceExtension(cleanName) &&
-              !!cleanPath &&
-              cleanPath.length <= 32767 &&
-              item.accepted !== false &&
-              !(item.unchanged && !item.encryptedPdf)
-                ? recheck(
-                    operationSignal => portableFile(ref, operationSignal),
-                    cleanName,
-                    cleanPath,
-                    syncSignatureRequirement(dir.systemId, cleanName, cleanPath),
-                    filenameMatchesKind(withoutReworkMarker(cleanName), 'SAAR')
-                  )
-                : undefined;
-          check?.catch(() => undefined);
-          return { item, cleanName, cleanPath, ref, check };
-        });
-      for (const { item, cleanName, cleanPath, ref, check } of entries) {
-        throwIfSyncCancelled(signal);
-        const supportedEvidence = acceptsEvidenceExtension(cleanName),
-          historicalSaar =
-            insidePermanentSaarArchive(cleanPath) && filenameMatchesKind(cleanName, 'SAAR');
-        counter.value++;
-        try {
-          if (insideArchiveTree(cleanPath) || insidePermanentSaarArchive(cleanPath)) continue;
-          if (!supportedEvidence) {
-            ignored++;
-            continue;
-          }
-          if (item.unchanged && !item.encryptedPdf) unchanged++;
-          else validated++;
-          if (!cleanPath || cleanPath.length > 32767) {
-            rejected.push({
-              filename: cleanName,
-              reason: 'The evidence path is invalid or too long.'
-            });
-            continue;
-          }
-          if (item.accepted === false || !acceptsEvidenceExtension(cleanName)) {
-            rejected.push({
-              filename: cleanName,
-              reason: oneLine(
-                item.error ?? 'Only PDF evidence or a ZIP containing one PDF is accepted.'
-              ),
-              path: cleanPath,
-              ref,
-              unchanged: !!item.unchanged
-            });
-            continue;
-          }
-          if ((item.unchanged && !item.encryptedPdf) || historicalSaar) {
-            found.push(cleanName);
-            evidence.push({
-              id: cleanPath,
-              path: cleanPath,
-              filename: withoutReworkMarker(cleanName),
-              ref,
-              size: item.size,
-              lastModifiedUnixMs: item.lastModifiedUnixMs,
-              unchanged: !!item.unchanged,
-              encryptedPdf: !!item.encryptedPdf,
-              externalSharedAddition: !!item.externalSharedAddition
-            });
-            if (!handles.has(cleanName)) handles.set(cleanName, ref);
-            continue;
-          }
-          try {
-            if (!check) throw new Error('The evidence file was not checked.');
-            const result = await check;
-            throwIfSyncCancelled(signal);
-            syncDigests.current.record(cleanPath, {
-              size: item.size ?? result.file.size,
-              lastModifiedUnixMs: item.lastModifiedUnixMs ?? result.file.lastModified,
-              containerSha256: result.containerSha256,
-              pdfSha256: result.pdfSha256,
-              encryptedPdf: result.encryptedPdf,
-              pdfName: result.pdfName,
-              saarFields: result.saarFields
-            });
-            found.push(cleanName);
-            evidence.push({
-              id: cleanPath,
-              path: cleanPath,
-              filename: withoutReworkMarker(cleanName),
-              ref,
-              size: item.size ?? result.file.size,
-              lastModifiedUnixMs: item.lastModifiedUnixMs ?? result.file.lastModified,
-              unchanged: false,
-              encryptedPdf: result.encryptedPdf,
-              externalSharedAddition: !!item.externalSharedAddition
-            });
-            if (!handles.has(cleanName)) handles.set(cleanName, ref);
-          } catch (error) {
-            throwIfSyncCancelled(signal);
-            rejected.push({
-              filename: cleanName,
-              reason: error instanceof Error ? error.message : 'The evidence file is unreadable.',
-              path: cleanPath,
-              ref
-            });
-          }
-        } finally {
-          onProgress?.(counter.value, items.length, cleanName);
-        }
-      }
-      return {
-        files: found,
-        handles,
-        rejected,
-        scanned: counter.value,
+      return await scanPortableRoot({
+        counter,
+        dir,
         evidence,
-        unchanged,
-        validated,
-        ignored,
-        runId
-      };
+        forceFull,
+        found,
+        handles,
+        legacyImport,
+        onProgress,
+        organization,
+        portablePayload,
+        rejected,
+        signal,
+        syncDigests,
+        syncSignatureRequirement
+      });
     }
     const ownsCache = !browserCache;
     if (!browserCache)
