@@ -8,6 +8,7 @@ export const pageSourceFiles = [
   '../app/services/sync-session.ts',
   '../app/services/sync-collisions.ts',
   '../app/services/sync-organization-moves.ts',
+  '../app/services/sync-saar-preparation.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
@@ -61,6 +62,7 @@ export function pageFunction(name: string) {
 
 /** The stage functions syncMapped calls. Each stage moved out of syncMapped is added here. */
 export const syncStages: readonly string[] = [
+  'prepareSyncSaars',
   'fileSyncEvidenceByOrganization',
   'reviewSyncCollisions'
 ];

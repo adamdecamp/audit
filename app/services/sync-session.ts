@@ -86,7 +86,6 @@ import {
   canRecoverNewUserSaarFromForm,
   canonicalArtifactKind,
   canonicalEvidenceFilename,
-  canonicalValidatedSaarFilename,
   disabledSaarFilename,
   evidenceFilenamePassesStorageGate,
   fileTokens,
@@ -128,7 +127,6 @@ import {
   proposedNewUserArtifacts,
   reactivationSaarEligibility,
   removePreflightArchivedArtifacts,
-  requiresSaarFormClassification,
   saarAccountMetadata,
   saarAccountMetadataChanged,
   sameYearSupportingEvidenceEligible,
@@ -154,7 +152,6 @@ import {
   readManifest,
   renamerCandidateLimit,
   renamerReadConcurrency,
-  saarReadConcurrency,
   scanPathKey,
   warnAuditFailure,
   withStorageMutationTimeout,
@@ -186,10 +183,6 @@ import {
   saarExtractionProvenance
 } from '../application/extraction-provenance.ts';
 import { indexEvidenceByIdentity, matchingEvidenceForUser } from '../lib/evidence-match-utils.ts';
-import {
-  keepScanAfterRenames,
-  renamedEvidenceNeedsRescan
-} from '../application/renamed-evidence.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 import {
   newestArtifactFor,
@@ -212,6 +205,7 @@ import { withReadRetry } from '../lib/operation-timeout.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
 import { identityOrganizationKey } from '../lib/filename-utils.ts';
 import { reviewSyncCollisions } from './sync-collisions.ts';
+import { prepareSyncSaars } from './sync-saar-preparation.ts';
 import { fileSyncEvidenceByOrganization } from './sync-organization-moves.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
@@ -1475,196 +1469,34 @@ export function createSyncSession(context: SyncSessionContext) {
           { beforeBatch: () => throwIfSyncCancelled(controller.signal) }
         );
       }
-      const saarReads = new Map<string, SaarReadResult>(),
-        saarPreparations = legacyImport
-          ? scanResult.evidence
-              .filter(
-                item =>
-                  !insidePermanentSaarArchive(item.path) &&
-                  !normalizationCollisionPaths.has(scanPathKey(item.path)) &&
-                  filenameMatchesKind(item.filename, 'SAAR') &&
-                  !validateNewUserSaarFilename(item.filename).valid
-              )
-              .map(item => {
-                const identity = identityFromFilename(item.filename),
-                  folderOrganization = organizationFromFolderPath(item.path, h.name, identity),
-                  validation = validateNewUserSaarFilename(item.filename, {
-                    organization: folderOrganization
-                  });
-                return { item, folderOrganization, validation };
-              })
-          : [],
-        formSaarPreparations = saarPreparations.filter(
-          entry =>
-            !entry.validation.valid &&
-            canRecoverNewUserSaarFromForm(entry.item.filename, {
-              organization: entry.folderOrganization
-            })
-        );
-      if (formSaarPreparations.length) {
-        updateProcessing(
-          'Reading New-User SAAR Identity And Date Fields',
-          0,
-          formSaarPreparations.length,
-          `Reading fillable fields from up to ${saarReadConcurrency} SAARs at a time. Official Email text recovery is deferred until a new-user record is selected.`,
-          'SAARs'
-        );
-        const reads = await mapWithConcurrency(
-          formSaarPreparations,
-          saarReadConcurrency,
-          async entry => ({
-            entry,
-            read: await readSaarOnce(entry.item, controller.signal, false)
-          }),
-          {
-            signal: controller.signal,
-            onCompleted: (completed, total, index) =>
-              updateProcessing(
-                'Reading New-User SAAR Identity And Date Fields',
-                completed,
-                total,
-                `Completed ${completed} of ${total}: ${formSaarPreparations[index].item.filename}`,
-                'SAARs'
-              )
-          }
-        );
-        for (const { entry, read } of reads) saarReads.set(entry.item.id, read);
-      }
-      for (const entry of saarPreparations) {
-        throwIfSyncCancelled(controller.signal);
-        const item = entry.item,
-          previousPath = item.path,
-          read = saarReads.get(item.id),
-          accountActionDate = read && saarAccountDate(read),
-          disabled = read?.disabledBySigned === true,
-          validation = entry.validation.valid
-            ? entry.validation
-            : validateNewUserSaarFilename(item.filename, {
-                identity: read?.identity,
-                organization: entry.folderOrganization || read?.organization,
-                accountActionDate,
-                allowDisabled: disabled
-              });
-        if (!validation.valid) continue;
-        const dateSource = parseDate(item.filename)
-            ? 'filename'
-            : 'signed Part IV account-action date',
-          authoritative = {
-            ...validation,
-            organization: entry.folderOrganization || validation.organization
-          },
-          target = canonicalValidatedSaarFilename(
-            item.filename,
-            authoritative,
-            accountActionDate,
-            disabled
-          );
-        if (!target || target.toUpperCase() === item.filename.toUpperCase()) continue;
-        try {
-          const result = await withStorageMutationTimeout(
-            `Normalizing new-user SAAR ${item.filename}`,
-            () => normalizeEvidenceDate(h, item, target),
-            controller.signal
-          );
-          if (result.collisionPath)
-            queueCollision('Filename Normalization', item, result.collisionPath, target);
-          else {
-            normalizedSourcePaths.add(scanPathKey(previousPath));
-            renamedDuringSync++;
-            renamedForVerification.push(item);
-            normalizationAudits.push(
-              `NORMALIZE NEW-USER SAAR: ${previousPath} renamed to ${result.path}; identity ${authoritative.identity.last}, ${authoritative.identity.first}; organization ${authoritative.organization}; role ${authoritative.role}; account status ${disabled ? 'Disabled' : 'Active'}; date ${dateSource}`
-            );
-            applyEvidenceRename(item, result);
-          }
-        } catch (error) {
-          throwIfSyncCancelled(controller.signal);
-          const detail = errorDetail(error, 'The SAAR filename could not be normalized.');
-          normalizationFailures.push({
-            filename: item.filename,
-            path: previousPath,
-            ref: item.ref,
-            reason: `SAAR normalization failed: ${detail}`
-          });
-          normalizationAudits.push(
-            errorAuditAction(`New-user SAAR normalization failed for ${previousPath}.`, detail)
-          );
-          console.warn(`New-user SAAR normalization failed for ${previousPath}`, error);
-        }
-      }
-      if (normalizationAudits.length)
-        warnAuditFailure(await appendAudits(normalizationAudits, sourceSystem.id));
-      if (
-        renamedDuringSync &&
-        !renamedEvidenceNeedsRescan(renamedForVerification, scanResult.evidence)
-      ) {
-        keepScanAfterRenames(
-          scanResult,
-          renamedForVerification,
-          normalizedSourcePaths,
-          scanPathKey
-        );
-        trackReworkValidation(scanResult);
-      } else if (renamedDuringSync) {
-        const earlierRejections = scanResult.rejected;
-        resetScanProgress();
-        updateProcessing(
-          'Verifying Normalized Evidence',
-          0,
-          undefined,
-          `${renamedDuringSync} renamed file${renamedDuringSync === 1 ? '' : 's'} will be checked in one incremental pass.`,
-          'files'
-        );
-        scanResult = await scan(
-          scanRoot,
-          scanProgress,
-          controller.signal,
-          [],
-          0,
-          new Map<string, EvidenceHandle>(),
-          [],
-          { value: 0 },
-          [],
-          scanRelative,
-          forceFull,
-          undefined,
-          false,
-          organization,
-          legacyImport
-        );
-        trackReworkValidation(scanResult);
-        if (scanResult.runId) syncRunIds.push(scanResult.runId);
-        const known = new Set(
-          scanResult.rejected.map(item => scanPathKey(item.path ?? item.filename))
-        );
-        for (const rejection of earlierRejections) {
-          const key = scanPathKey(rejection.path ?? rejection.filename);
-          if (!normalizedSourcePaths.has(key) && !known.has(key))
-            scanResult.rejected.push(rejection);
-        }
-      }
-      if (normalizationFailures.length) {
-        const known = new Set(
-          scanResult.rejected.map(item => scanPathKey(item.path ?? item.filename))
-        );
-        for (const failure of normalizationFailures)
-          if (!known.has(scanPathKey(failure.path ?? failure.filename)))
-            scanResult.rejected.push(failure);
-      }
-      const activeSaarEvidence = scanResult.evidence.filter(
-          item =>
-            !item.encryptedPdf &&
-            !insidePermanentSaarArchive(item.path) &&
-            requiresSaarFormClassification(item.filename) &&
-            (legacyImport || !item.unchanged || insideOrganizationRework(item.path)) &&
-            (!insideOrganizationRework(item.path) ||
-              evidenceFilenamePassesStorageGate(
-                item.filename,
-                organizationFromFolderPath(item.path, h.name, identityFromFilename(item.filename)),
-                systemId
-              ))
-        ),
-        activeSaarCount = activeSaarEvidence.length;
+      const saarPreparation = await prepareSyncSaars({
+        controller,
+        forceFull,
+        h,
+        legacyImport,
+        normalizationAudits,
+        normalizationCollisionPaths,
+        normalizationFailures,
+        normalizedSourcePaths,
+        organization,
+        queueCollision,
+        readSaarOnce,
+        renamedDuringSync,
+        renamedForVerification,
+        resetScanProgress,
+        scan,
+        scanProgress,
+        scanRelative,
+        scanResult,
+        scanRoot,
+        sourceSystem,
+        syncRunIds,
+        systemId,
+        trackReworkValidation,
+        updateProcessing
+      });
+      scanResult = saarPreparation.scanResult;
+      const { activeSaarCount, activeSaarEvidence, saarReads } = saarPreparation;
       const organizationFiling = await fileSyncEvidenceByOrganization({
         activeSaarCount,
         activeSaarEvidence,
