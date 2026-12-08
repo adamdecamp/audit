@@ -77,17 +77,30 @@ export const syncStages: readonly string[] = [
   'presentSyncReview'
 ];
 
+/** The stage functions applyVerifiedSync calls, in the order it calls them. A new stage is added here. */
+export const applyStages: readonly string[] = [];
+
 /**
- * syncMapped with each stage function's source placed where syncMapped calls it, so tests of the Sync flow see all
+ * A function with each of its stage functions' source placed where it calls that stage, so tests of the flow see all
  * of it in run order wherever each stage lives.
  */
-export function syncFlowSource() {
-  let flow = pageFunction('syncMapped');
-  for (const stage of syncStages) {
+export function flowSource(name: string, stages: readonly string[]) {
+  let flow = pageFunction(name);
+  for (const stage of stages) {
     const call = flow.indexOf(`${stage}({`);
-    if (call < 0) throw new Error(`syncMapped does not call ${stage}`);
+    if (call < 0) throw new Error(`${name} does not call ${stage}`);
     const lineStart = flow.lastIndexOf('\n', call) + 1;
     flow = `${flow.slice(0, lineStart)}${pageFunction(stage)}\n${flow.slice(lineStart)}`;
   }
   return flow;
+}
+
+/** syncMapped with its stages in run order. */
+export function syncFlowSource() {
+  return flowSource('syncMapped', syncStages);
+}
+
+/** applyVerifiedSync with its stages in run order. */
+export function applyFlowSource() {
+  return flowSource('applyVerifiedSync', applyStages);
 }
