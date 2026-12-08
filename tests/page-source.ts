@@ -6,13 +6,13 @@ export const pageSourceFiles = [
   '../app/page.tsx',
   '../app/services/storage-session.ts',
   '../app/services/sync-session.ts',
-  '../app/services/sync-collisions.ts',
-  '../app/services/sync-organization-moves.ts',
   '../app/services/sync-renames.ts',
   '../app/services/sync-saar-preparation.ts',
-  '../app/services/sync-new-users.ts',
-  '../app/services/sync-matching.ts',
+  '../app/services/sync-organization-moves.ts',
+  '../app/services/sync-collisions.ts',
   '../app/services/sync-identity.ts',
+  '../app/services/sync-matching.ts',
+  '../app/services/sync-new-users.ts',
   '../app/services/sync-review-stage.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
@@ -65,7 +65,7 @@ export function pageFunction(name: string) {
   throw new Error(`function ${name} was not found in the page source files`);
 }
 
-/** The stage functions syncMapped calls. Each stage moved out of syncMapped is added here. */
+/** The stage functions syncMapped calls, in the order it calls them. A new stage is added here. */
 export const syncStages: readonly string[] = [
   'renameSyncEvidence',
   'prepareSyncSaars',
