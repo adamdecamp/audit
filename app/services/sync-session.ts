@@ -24,7 +24,6 @@ import {
   type ReworkRetentionResult,
   browserOrganizationScope,
   browserRootControlFilename,
-  insideActiveOrganizationFolder,
   insideOrganizationIncoming,
   insideOrganizationRework,
   insidePermanentSaarArchive,
@@ -58,8 +57,6 @@ import {
 } from '../application/evidence-validation.ts';
 import {
   canonicalArtifactKind,
-  evidenceFilenamePassesStorageGate,
-  filenameIdentityMatches,
   filenameMatchesKind,
   identityFromFilename,
   identityKey,
@@ -83,8 +80,6 @@ import {
 } from '../application/workflow-utils.ts';
 import {
   distinctByPath,
-  retainUnfinishedCleanup,
-  selectLoosePdfCleanupCandidates,
   selectSupersededEvidence,
   shouldReopenCleanupReview,
   supersedingEvidenceApproval
@@ -131,6 +126,7 @@ import { moveVerifiedSyncEvidence } from './sync-apply-moves.ts';
 import { updateVerifiedSyncUsers } from './sync-apply-users.ts';
 import { verifyVerifiedSyncProvenance } from './sync-apply-provenance.ts';
 import { buildVerifiedSyncRecords } from './sync-apply-records.ts';
+import { findVerifiedSyncRemaining } from './sync-apply-remaining.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
 export const activeSyncJobs = new Map<string, SyncJobCheckpoint>();
@@ -1528,88 +1524,37 @@ export function createSyncSession(context: SyncSessionContext) {
           ? `${newDiscoveries.length} newly ingested user record${newDiscoveries.length === 1 ? '' : 's'} and ${appliedExistingMatchCount} operator-confirmed existing profile match${appliedExistingMatchCount === 1 ? '' : 'es'} will be checked against the scanned evidence.`
           : undefined
       );
-      const failures = [
-          ...(journalFailure ? [journalFailure] : []),
-          ...matchedDiscoveryFailures,
-          ...provenanceFailures,
-          ...collisionFailures,
-          ...reworkFailures,
-          ...compressionFailures,
-          ...archiveFailures
-        ],
-        remainingEvidence = currentEvidence,
-        refreshedActiveEvidence = remainingEvidence.filter(
-          item =>
-            !insideOrganizationRework(item.path) &&
-            !insideArchiveTree(item.path) &&
-            !insidePermanentSaarArchive(item.path) &&
-            evidenceFilenamePassesStorageGate(
-              item.filename,
-              organizationFromFolderPath(
-                item.path,
-                pendingSync.handle.name,
-                identityFromFilename(item.filename)
-              ),
-              pendingSync.systemId
-            )
-        ),
-        remainingCollisions = retainUnfinishedCleanup(
-          pendingSync.collisionCandidates,
-          collisionResolvedIds
-        ),
-        remainingRework = retainUnfinishedCleanup(pendingSync.reworkCandidates, reworkedIds),
-        unfinishedArchives = retainUnfinishedCleanup(pendingSync.archiveCandidates, archivedIds)
-          .filter(
-            candidate =>
-              !candidate.requiresCandidateId || approved.has(candidate.requiresCandidateId)
-          )
-          .map(candidate => ({ ...candidate, requiresCandidateId: undefined })),
-        detectedArchives = duplicateArchiveCandidates(
-          nextUsers,
-          refreshedActiveEvidence,
-          [],
-          pendingSync.handle.name
-        ),
-        remainingArchives = distinctByPath([...unfinishedArchives, ...detectedArchives]),
-        excludedCleanupPaths = [
-          ...remainingArchives.map(candidate => candidate.path),
-          ...remainingRework.map(candidate => candidate.path),
-          ...remainingCollisions.flatMap(candidate => [
-            candidate.incoming.path,
-            candidate.existing.path
-          ])
-        ],
-        excludedCleanupKeys = new Set(
-          excludedCleanupPaths.map(path => path.replaceAll('\\', '/').toUpperCase())
-        ),
-        unfinishedZips = retainUnfinishedCleanup(pendingSync.zipCandidates, compressedIds).filter(
-          candidate => !excludedCleanupKeys.has(candidate.path.replaceAll('\\', '/').toUpperCase())
-        ),
-        detectedZips = selectLoosePdfCleanupCandidates(
-          refreshedActiveEvidence,
-          nextUsers,
-          (item, user) =>
-            filenameIdentityMatches(item.filename, user) &&
-            requiredKinds(user).some(kind =>
-              filenameMatchesKind(item.filename, kind, user.systemId)
-            ),
-          excludedCleanupPaths,
-          item => insideActiveOrganizationFolder(item.path, pendingSync.handle.name)
-        ).map(item => ({
-          id: `zip:${item.id}`,
-          filename: item.filename,
-          path: item.path,
-          ref: item.ref
-        })),
-        remainingZips = distinctByPath([...unfinishedZips, ...detectedZips]),
-        remainingCount =
-          remainingArchives.length +
-          remainingZips.length +
-          remainingRework.length +
-          remainingCollisions.length,
-        remainingUpdateCount = remainingCandidates.length + remainingNewUsers.length,
-        remainingReviewCount = remainingCount + remainingUpdateCount,
-        continueToCleanup = remainingCount > 0;
+      const {
+        continueToCleanup,
+        failures,
+        remainingArchives,
+        remainingCollisions,
+        remainingCount,
+        remainingEvidence,
+        remainingReviewCount,
+        remainingRework,
+        remainingUpdateCount,
+        remainingZips
+      } = findVerifiedSyncRemaining({
+        approved,
+        archivedIds,
+        archiveFailures,
+        collisionFailures,
+        collisionResolvedIds,
+        compressedIds,
+        compressionFailures,
+        currentEvidence,
+        duplicateArchiveCandidates,
+        journalFailure,
+        matchedDiscoveryFailures,
+        nextUsers,
+        pendingSync,
+        provenanceFailures,
+        remainingCandidates,
+        remainingNewUsers,
+        reworkedIds,
+        reworkFailures
+      });
       updateHealth(pendingSync.systemId, { lastSync: new Date().toISOString() });
       const missingEmailUsers = newDiscoveries.filter(
         item =>
