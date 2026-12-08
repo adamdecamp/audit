@@ -138,6 +138,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/sync-session.ts', 120_000],
     ['services/sync-collisions.ts', 9_000],
     ['services/sync-organization-moves.ts', 10_500],
+    ['services/sync-renames.ts', 15_500],
     ['services/sync-saar-preparation.ts', 9_500],
     ['services/sync-new-users.ts', 13_000],
     ['services/sync-matching.ts', 11_500],
