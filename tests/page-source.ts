@@ -13,6 +13,7 @@ export const pageSourceFiles = [
   '../app/services/sync-new-users.ts',
   '../app/services/sync-matching.ts',
   '../app/services/sync-identity.ts',
+  '../app/services/sync-review-stage.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
@@ -72,7 +73,8 @@ export const syncStages: readonly string[] = [
   'reviewSyncCollisions',
   'resolveSyncIdentities',
   'matchSyncEvidenceToUsers',
-  'proposeSyncNewUsers'
+  'proposeSyncNewUsers',
+  'presentSyncReview'
 ];
 
 /**
