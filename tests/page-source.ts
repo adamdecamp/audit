@@ -17,6 +17,7 @@ export const pageSourceFiles = [
   '../app/services/sync-apply-discoveries.ts',
   '../app/services/sync-apply-moves.ts',
   '../app/services/sync-apply-users.ts',
+  '../app/services/sync-apply-provenance.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
@@ -84,7 +85,8 @@ export const syncStages: readonly string[] = [
 export const applyStages: readonly string[] = [
   'applyDiscoveriesAndCollisions',
   'moveVerifiedSyncEvidence',
-  'updateVerifiedSyncUsers'
+  'updateVerifiedSyncUsers',
+  'verifyVerifiedSyncProvenance'
 ];
 
 /**

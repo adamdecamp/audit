@@ -25,7 +25,6 @@ import {
   type ReworkRetentionResult,
   browserOrganizationScope,
   browserRootControlFilename,
-  hashEvidenceContainer,
   insideActiveOrganizationFolder,
   insideOrganizationIncoming,
   insideOrganizationRework,
@@ -33,7 +32,6 @@ import {
   managedEvidenceDirectory,
   permanentSaarArchiveDirectory,
   processReworkRetention,
-  refreshEvidenceLocations,
   restoreActiveArchivedEvidence
 } from './evidence-storage.ts';
 import { type SaarReadResult } from '../application/saar-reader.ts';
@@ -129,7 +127,6 @@ import { normalizePrivilegedTypes } from '../lib/privileged-type-utils.ts';
 import { notify } from '../components/NotificationCenter.tsx';
 import { showOperationalError } from './page-helpers.ts';
 import { startLauncherProtectedOperation } from '../infrastructure/launcher-session-client.ts';
-import { verifySyncProvenance } from '../lib/provenance-utils.ts';
 import { withReadRetry } from '../lib/operation-timeout.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
 import { reviewSyncCollisions } from './sync-collisions.ts';
@@ -143,6 +140,7 @@ import { fileSyncEvidenceByOrganization } from './sync-organization-moves.ts';
 import { applyDiscoveriesAndCollisions } from './sync-apply-discoveries.ts';
 import { moveVerifiedSyncEvidence } from './sync-apply-moves.ts';
 import { updateVerifiedSyncUsers } from './sync-apply-users.ts';
+import { verifyVerifiedSyncProvenance } from './sync-apply-provenance.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
 export const activeSyncJobs = new Map<string, SyncJobCheckpoint>();
@@ -1463,106 +1461,24 @@ export function createSyncSession(context: SyncSessionContext) {
         selectedArchives,
         selectedRework
       });
-      const currentProvenanceEvidence = (items: ScannedEvidence[]) =>
-          items
-            .filter(item => !insidePermanentSaarArchive(item.path))
-            .map(item => ({
-              ...item,
-              folderOrganization: organizationFromFolderPath(
-                item.path,
-                pendingSync.handle.name,
-                identityFromFilename(item.filename)
-              )
-            })),
-        provenanceTargets = structuralUsers.flatMap(user =>
-          user.artifacts
-            .filter(artifact => touchedArtifactKeys.has(`${user.id}:${artifact.kind}`))
-            .map(artifact => ({ user, artifact }))
-        );
-      let currentEvidence: ScannedEvidence[];
-      if (isPortableRoot(pendingSync.handle)) {
-        const portableHandle = pendingSync.handle,
-          byPath = new Map(pendingSync.evidence.map(item => [scanPathKey(item.path), item])),
-          remove = (path: string) => byPath.delete(scanPathKey(path)),
-          add = (path: string, filename: string) =>
-            byPath.set(scanPathKey(path), {
-              id: path,
-              path,
-              filename,
-              ref: { kind: 'portable', systemId: portableHandle.systemId, path, name: filename }
-            });
-        for (const move of matchedEvidenceMoves) {
-          if (move.before.path) remove(move.before.path);
-          if (move.after.path) add(move.after.path, move.after.filename);
-        }
-        for (const candidate of successfulRework) remove(candidate.path);
-        for (const candidate of successfulArchives) remove(candidate.path);
-        for (const candidate of selectedZips)
-          if (compressedIds.has(candidate.id)) remove(candidate.path);
-        for (const result of compressionResults.values()) add(result.path, result.filename);
-        for (const candidate of selectedCollisions)
-          if (collisionResolvedIds.has(candidate.id)) {
-            remove(candidate.incoming.path);
-            remove(candidate.existing.path);
-            const result = collisionEvidenceResults.get(candidate.id);
-            if (result) add(result.path, result.filename);
-          }
-        currentEvidence = currentProvenanceEvidence(Array.from(byPath.values()));
-      } else {
-        updateProcessing(
-          'Refreshing Current Evidence Locations',
-          processedActions,
+      const { currentEvidence, provenanceResult, provenanceVerified } =
+        await verifyVerifiedSyncProvenance({
           actionTotal,
-          'Reading filenames, paths, sizes, and modified times only; PDF contents are not reopened.',
-          'actions'
-        );
-        const provenanceLocations = await refreshEvidenceLocations(
-          pendingSync.handle,
-          undefined,
-          undefined,
-          pendingSync.organization,
-          pendingSync.fullRescan
-        );
-        currentEvidence = currentProvenanceEvidence(provenanceLocations.evidence);
-      }
-      const verifyProvenance = (targets: typeof provenanceTargets, phase: string) =>
-        verifySyncProvenance(
-          targets,
-          currentEvidence,
-          match => hashEvidenceContainer(match.ref, match.filename),
-          {
-            concurrency: 4,
-            onCompleted: (completed, total, index) =>
-              updateProcessing(phase, completed, total, targets[index].artifact.filename, 'files')
-          }
-        );
-      let provenanceResult = await verifyProvenance(
-        provenanceTargets,
-        'Verifying Updated Evidence Provenance'
-      );
-      const provenanceVerified = [...provenanceResult.verified];
-      if (provenanceResult.failures.length) {
-        updateProcessing(
-          'Refreshing Stale Evidence References',
-          0,
-          provenanceResult.failures.length,
-          'Refreshing filenames and paths once without reopening unrelated PDF contents.',
-          'files'
-        );
-        const retryLocations = await refreshEvidenceLocations(
-          pendingSync.handle,
-          undefined,
-          undefined,
-          pendingSync.organization,
-          pendingSync.fullRescan
-        );
-        currentEvidence = currentProvenanceEvidence(retryLocations.evidence);
-        provenanceResult = await verifyProvenance(
-          provenanceResult.failures.map(result => result.target),
-          'Retrying Updated Evidence Provenance'
-        );
-        provenanceVerified.push(...provenanceResult.verified);
-      }
+          collisionEvidenceResults,
+          collisionResolvedIds,
+          compressedIds,
+          compressionResults,
+          matchedEvidenceMoves,
+          pendingSync,
+          processedActions,
+          selectedCollisions,
+          selectedZips,
+          structuralUsers,
+          successfulArchives,
+          successfulRework,
+          touchedArtifactKeys,
+          updateProcessing
+        });
       const provenanceFailures = provenanceResult.failures.map(
           result => `${result.target.artifact.filename}: ${oneLine(result.error)}`
         ),
