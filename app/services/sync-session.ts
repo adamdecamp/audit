@@ -24,10 +24,8 @@ import {
 } from '../domain/tracker-models.ts';
 import {
   type ReworkRetentionResult,
-  archiveEvidenceBatch,
   browserOrganizationScope,
   browserRootControlFilename,
-  compressEvidenceBatch,
   hashEvidenceContainer,
   insideActiveOrganizationFolder,
   insideOrganizationIncoming,
@@ -37,9 +35,7 @@ import {
   permanentSaarArchiveDirectory,
   processReworkRetention,
   refreshEvidenceLocations,
-  restoreActiveArchivedEvidence,
-  reworkEvidenceBatch,
-  withStorageBatchTimeout
+  restoreActiveArchivedEvidence
 } from './evidence-storage.ts';
 import { type SaarReadResult } from '../application/saar-reader.ts';
 import {
@@ -135,7 +131,6 @@ import { mergeExtractionProvenance } from '../application/extraction-provenance.
 import { newestArtifactFor, requiredKinds, statusFor } from '../application/user-status-utils.ts';
 import { normalizePrivilegedTypes } from '../lib/privileged-type-utils.ts';
 import { notify } from '../components/NotificationCenter.tsx';
-import { runEvidenceMoveBatches } from '../application/evidence-move-batch.ts';
 import { showOperationalError } from './page-helpers.ts';
 import { startLauncherProtectedOperation } from '../infrastructure/launcher-session-client.ts';
 import { verifySyncProvenance } from '../lib/provenance-utils.ts';
@@ -150,6 +145,7 @@ import { proposeSyncNewUsers } from './sync-new-users.ts';
 import { prepareSyncSaars } from './sync-saar-preparation.ts';
 import { fileSyncEvidenceByOrganization } from './sync-organization-moves.ts';
 import { applyDiscoveriesAndCollisions } from './sync-apply-discoveries.ts';
+import { moveVerifiedSyncEvidence } from './sync-apply-moves.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
 export const activeSyncJobs = new Map<string, SyncJobCheckpoint>();
@@ -1429,117 +1425,29 @@ export function createSyncSession(context: SyncSessionContext) {
         matchedEvidenceMoves,
         matchedResult
       } = discoveries;
-      const reworked: string[] = [],
-        reworkedIds = new Set<string>(),
-        reworkFailures: string[] = [];
-      await runEvidenceMoveBatches(
-        selectedRework,
-        batch =>
-          withStorageBatchTimeout(
-            `Marking ${batch.length} file${batch.length === 1 ? '' : 's'} REWORK`,
-            signal => reworkEvidenceBatch(pendingSync.handle, batch, signal)
-          ),
-        async (candidate, outcome) => {
-          try {
-            if (!outcome.ok) throw outcome.error;
-            reworked.push(outcome.value);
-            reworkedIds.add(candidate.id);
-          } catch (error) {
-            if (error instanceof SessionLeaseLostError) throw error;
-            const reported = await reportOperationalError(
-              `Sync cleanup could not mark ${candidate.filename} REWORK.`,
-              error,
-              pendingSync.systemId,
-              { fallback: 'Marking the file REWORK failed.' }
-            );
-            reworkFailures.push(`${candidate.filename}: ${reported.detail}`);
-          } finally {
-            processedActions++;
-            updateProcessing(
-              'Marking Correction Files REWORK',
-              processedActions,
-              actionTotal,
-              candidate.filename
-            );
-          }
-        }
-      );
-      const compressed: string[] = [],
-        compressedIds = new Set<string>(),
-        compressionFailures: string[] = [],
-        compressionNames = new Map<string, string>(),
-        compressionResults = new Map<string, { filename: string; path: string }>();
-      await runEvidenceMoveBatches(
-        selectedZips,
-        batch =>
-          withStorageBatchTimeout(
-            `Compressing ${batch.length} PDF${batch.length === 1 ? '' : 's'}`,
-            signal => compressEvidenceBatch(pendingSync.handle, batch, signal)
-          ),
-        async (candidate, outcome) => {
-          try {
-            if (!outcome.ok) throw outcome.error;
-            const path = outcome.value,
-              filename = path.split('/').pop() ?? `${candidate.filename}.zip`;
-            compressed.push(path);
-            compressedIds.add(candidate.id);
-            compressionNames.set(candidate.filename, filename);
-            compressionResults.set(scanPathKey(candidate.path), { filename, path });
-          } catch (error) {
-            if (error instanceof SessionLeaseLostError) throw error;
-            const reported = await reportOperationalError(
-              `Sync could not automatically compress ${candidate.filename}.`,
-              error,
-              pendingSync.systemId,
-              { fallback: 'Compression failed; the original PDF remains available for review.' }
-            );
-            compressionFailures.push(`${candidate.filename}: ${reported.detail}`);
-          } finally {
-            processedActions++;
-            updateProcessing(
-              'Compressing Verified PDF Evidence',
-              processedActions,
-              actionTotal,
-              candidate.filename
-            );
-          }
-        }
-      );
-      const moved: string[] = [],
-        archiveFailures: string[] = [],
-        archivedIds = new Set<string>();
-      await runEvidenceMoveBatches(
+      const moves = await moveVerifiedSyncEvidence({
+        actionTotal,
+        pendingSync,
+        processedActions,
         selectedArchives,
-        batch =>
-          withStorageBatchTimeout(
-            `Archiving ${batch.length} file${batch.length === 1 ? '' : 's'}`,
-            signal => archiveEvidenceBatch(pendingSync.handle, batch, signal)
-          ),
-        async (candidate, outcome) => {
-          try {
-            if (!outcome.ok) throw outcome.error;
-            moved.push(outcome.value);
-            archivedIds.add(candidate.id);
-          } catch (error) {
-            if (error instanceof SessionLeaseLostError) throw error;
-            const reported = await reportOperationalError(
-              `Sync cleanup could not archive ${candidate.filename}.`,
-              error,
-              pendingSync.systemId,
-              { fallback: 'Move to the organization Archive folder failed.' }
-            );
-            archiveFailures.push(`${candidate.filename}: ${reported.detail}`);
-          } finally {
-            processedActions++;
-            updateProcessing(
-              'Moving Superseded Evidence to Organization Archive',
-              processedActions,
-              actionTotal,
-              candidate.filename
-            );
-          }
-        }
-      );
+        selectedRework,
+        selectedZips,
+        updateProcessing
+      });
+      processedActions = moves.processedActions;
+      const {
+        archiveFailures,
+        archivedIds,
+        compressed,
+        compressedIds,
+        compressionFailures,
+        compressionNames,
+        compressionResults,
+        moved,
+        reworkFailures,
+        reworked,
+        reworkedIds
+      } = moves;
       const successfulArchives = selectedArchives.filter(candidate =>
           archivedIds.has(candidate.id)
         ),
