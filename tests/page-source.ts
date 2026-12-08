@@ -10,6 +10,7 @@ export const pageSourceFiles = [
   '../app/services/sync-organization-moves.ts',
   '../app/services/sync-saar-preparation.ts',
   '../app/services/sync-new-users.ts',
+  '../app/services/sync-matching.ts',
   '../app/services/workspace-session.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
@@ -66,6 +67,7 @@ export const syncStages: readonly string[] = [
   'prepareSyncSaars',
   'fileSyncEvidenceByOrganization',
   'reviewSyncCollisions',
+  'matchSyncEvidenceToUsers',
   'proposeSyncNewUsers'
 ];
 

@@ -38,7 +38,7 @@ import type { SyncSessionContext } from './sync-session.ts';
 import type { SaarReadResult } from '../application/saar-reader.ts';
 
 /** A SAAR that syncMapped grouped by account or by identity, with what its filename says. */
-type SyncSaarFile = {
+export type SyncSaarFile = {
   evidence: ScannedEvidence;
   filename: string;
   identity: { last: string; first: string };
