@@ -38,12 +38,7 @@ import type { SessionChangeSummary } from './components/SessionChangeIndicator.t
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
 import type { RestoreCandidate, RestoreDrillResult } from './components/RecoveryPanel.tsx';
-import {
-  Archived,
-  DirectoryPagination,
-  Status,
-  SyncScopeModal
-} from './components/TrackerViewParts.tsx';
+import { Archived, DirectoryPagination, SyncScopeModal } from './components/TrackerViewParts.tsx';
 import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
 import {
   normalizeAffiliatedOrganizations,
@@ -55,14 +50,7 @@ import { csvRows, filteredDirectoryCsvRows } from './application/csv-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { artifactKindFromFilename } from './lib/filename-utils.ts';
 
-import {
-  daysOverdueFor,
-  daysUntilDueFor,
-  directoryStatusFor,
-  exceptionFor,
-  requiredKinds,
-  statusFor
-} from './application/user-status-utils.ts';
+import { directoryStatusFor, requiredKinds, statusFor } from './application/user-status-utils.ts';
 
 import { type NotificationState } from './application/notification-utils.ts';
 import {
@@ -93,7 +81,6 @@ import { decodeTrackerManifest, stripDemoData } from './application/manifest-ser
 
 import {
   calendarDateIn,
-  calendarDateLabel,
   complianceTimeZoneFor,
   registerSystemTimeZones
 } from './lib/compliance-time-zone.ts';
@@ -101,15 +88,12 @@ import { SystemTimeZoneGate } from './components/TimeZonePrompt.tsx';
 import { OrganizationContactsModal } from './components/OrganizationsModal.tsx';
 import { OrganizationStatusModal } from './components/OrganizationStatusModal.tsx';
 import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requirement-policy.ts';
-import { dashboardStats, issueItemsLabel } from './application/dashboard-stats.ts';
+import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
-import { ComplianceBadge } from './components/ComplianceBadge.tsx';
+import { UserDirectoryTable } from './components/UserDirectoryTable.tsx';
+import { ComplianceStatTiles } from './components/ComplianceStatTiles.tsx';
 import { ShareWithOrganizationsModal } from './components/ShareWithOrganizationsModal.tsx';
-import {
-  complianceFilterAll,
-  complianceLabels,
-  matchesComplianceFilter
-} from './application/user-compliance.ts';
+import { complianceFilterAll, matchesComplianceFilter } from './application/user-compliance.ts';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import type {
@@ -1690,41 +1674,13 @@ export default function Home() {
         onDismiss={() => setProcessing(null)}
         onClearHistory={clearOperationHistory}
       />
-      <section className="stats">
-        <article>
-          <span>Active Users</span>
-          <strong>{stats.activeUsers}</strong>
-          <small>{system ? `In ${system.name}` : 'No System Selected'}</small>
-        </article>
-        <button className="stat-card ok" onClick={() => showCompliance(complianceLabels.compliant)}>
-          <span>Compliant Users</span>
-          <strong>{stats.compliantUsers}</strong>
-          <small>All Required Artifacts Current</small>
-        </button>
-        <button
-          className="stat-card bad"
-          onClick={() => showCompliance(complianceLabels.notCompliant)}
-        >
-          <span>Non-Compliant Users</span>
-          <strong>{stats.nonCompliantUsers}</strong>
-          <small>One or More Missing or Overdue</small>
-        </button>
-        <button className="stat-card due-soon" onClick={() => openMessages('Due Within 30 Days')}>
-          <span>Users {dueSoonLabelFor([effectiveSelected])}</span>
-          <strong>{stats.due.users}</strong>
-          <small>{issueItemsLabel(stats.due, 'due')}</small>
-        </button>
-        <button className="stat-card overdue-card" onClick={() => openMessages('Overdue')}>
-          <span>Users Overdue</span>
-          <strong>{stats.overdue.users}</strong>
-          <small>{issueItemsLabel(stats.overdue, 'overdue')}</small>
-        </button>
-        <button className="stat-card bad" onClick={() => openMessages('Missing')}>
-          <span>Users Missing Items</span>
-          <strong>{stats.missing.users}</strong>
-          <small>{issueItemsLabel(stats.missing, 'missing')}</small>
-        </button>
-      </section>
+      <ComplianceStatTiles
+        stats={stats}
+        system={system}
+        effectiveSelected={effectiveSelected}
+        showCompliance={showCompliance}
+        openMessages={openMessages}
+      />
       {system && (
         <SystemRulesSummary
           systemId={system.id}
@@ -1805,101 +1761,13 @@ export default function Home() {
             onPage={setDirectoryPageIndex}
             onPageSize={changeDirectoryPageSize}
           />
-          <table className={shownColumns.length > 3 ? 'wide-directory' : ''}>
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Account Status</th>
-                <th>Compliance</th>
-                <th>Organization</th>
-                <th>Role</th>
-                {roleFilter !== 'General' && <th>Privileged User Type</th>}
-                {shownColumns.map(([label, kind]) => (
-                  <th key={kind}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {directoryPage.items.map(u => (
-                <tr key={u.id}>
-                  <td>
-                    <button className="user-link" onClick={() => openUser(u)}>
-                      {u.last}, {u.first} {u.middle}
-                    </button>
-                    <small>
-                      {u.email || (
-                        <span className="status missing">
-                          Official Email Missing · Manual Entry Required
-                        </span>
-                      )}
-                    </small>
-                  </td>
-                  <td>
-                    <span className={`status ${u.disabled ? 'missing' : 'current'}`}>
-                      {u.disabled ? 'Disabled' : 'Active'}
-                    </span>
-                  </td>
-                  <td>
-                    <ComplianceBadge user={u} asOf={directoryAsOf} />
-                  </td>
-                  <td>{u.organization}</td>
-                  <td>
-                    <div className="tags">
-                      {u.roles.map(r => (
-                        <span key={r}>{roleLabelFor(r, u.systemId)}</span>
-                      ))}
-                    </div>
-                  </td>
-                  {roleFilter !== 'General' && (
-                    <td>
-                      {u.privilegedTypes.length ? (
-                        <div className="tags">
-                          {u.privilegedTypes.map(type => (
-                            <span key={type}>{type}</span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span>—</span>
-                      )}
-                    </td>
-                  )}
-                  {shownColumns.map(([, kind]) => {
-                    if (!requirementAppliesToUser(u, kind))
-                      return (
-                        <td key={kind}>
-                          <span className="status not-applicable">N/A</span>
-                        </td>
-                      );
-                    const status = statusFor(u, kind, directoryAsOf),
-                      exception = u.disabled ? undefined : exceptionFor(u, kind, directoryAsOf);
-                    return (
-                      <td key={kind}>
-                        <Status
-                          kind={kind}
-                          value={status}
-                          days={
-                            status === 'Overdue'
-                              ? daysOverdueFor(u, kind, directoryAsOf)
-                              : undefined
-                          }
-                          dueDays={
-                            status === 'Current'
-                              ? daysUntilDueFor(u, kind, directoryAsOf)
-                              : undefined
-                          }
-                        />
-                        {exception && (
-                          <small className="exception-note">
-                            Exception through {calendarDateLabel(exception.expiresOn)}
-                          </small>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <UserDirectoryTable
+            users={directoryPage.items}
+            shownColumns={shownColumns}
+            showPrivilegedType={roleFilter !== 'General'}
+            directoryAsOf={directoryAsOf}
+            onOpenUser={openUser}
+          />
           {!visible.length && (
             <div className="empty">
               {system
