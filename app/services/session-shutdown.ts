@@ -17,7 +17,7 @@ import {
   archiveArtifactsBatch,
   archiveEvidence,
   artifactEvidenceReference,
-  refreshEvidenceLocations,
+  locateEvidenceForCheck,
   relabelUserArtifacts,
   restoreDisabledSaarForReactivation
 } from './evidence-storage.ts';
@@ -127,8 +127,11 @@ export function createSessionShutdown(context: SessionShutdownContext) {
       },
       restoreSaar: user => restoreDisabledSaarForReactivation(root, user),
       archiveDeletedUser: (user, systemUsers) =>
-        archiveAllUserEvidence(root, user as unknown as UserRecord, systemUsers, target =>
-          refreshEvidenceLocations(target)
+        archiveAllUserEvidence(
+          root,
+          user as unknown as UserRecord,
+          systemUsers,
+          locateEvidenceForCheck
         ),
       isArchived: insideArchiveTree,
       isMissing: isMissingEvidenceError,

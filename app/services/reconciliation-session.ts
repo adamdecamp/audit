@@ -8,7 +8,7 @@ import {
   reconciliationIncludesEvidence,
   type ReconciliationIssue
 } from '../application/workflow-utils.ts';
-import { type LastResultsState } from '../components/LastResultsPanel.tsx';
+import type { LastResultsState } from '../components/LastResultsPanel.tsx';
 import { notify } from '../lib/notifications.ts';
 import { type SystemRecord } from '../domain/tracker-models.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
@@ -16,7 +16,7 @@ import { errorDetail } from '../lib/error-utils.ts';
 import { applicationVersion, complianceRuleSetVersion } from '../lib/version.ts';
 import {
   hashEvidenceContainer,
-  refreshEvidenceLocations,
+  locateEvidenceForCheck,
   storeComplianceReport
 } from './evidence-storage.ts';
 import { outlookRequest, showOperationalError } from './page-helpers.ts';
@@ -91,7 +91,7 @@ export function createReconciliationSession(context: ReconciliationContext) {
     setModal('reconciliation');
     startProcessing('Reconciliation', 'Locating Recorded Evidence', undefined, 'files');
     try {
-      const result = await refreshEvidenceLocations(root, (processed, total) =>
+      const result = await locateEvidenceForCheck(root, (processed, total) =>
           updateProcessing('Locating Recorded Evidence', processed, total, undefined, 'files')
         ),
         systemRecords = users.filter(user => user.systemId === effectiveSelected),
