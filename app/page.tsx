@@ -73,22 +73,13 @@ import {
 } from './lib/pagination-utils.ts';
 import {
   PortableStorageBusyError,
-  SessionLeaseLostError,
   startPortablePresenceHeartbeat
 } from './lib/portable-request-utils.ts';
 import { normalizePrivilegedTypes, privilegedTypeMatches } from './lib/privileged-type-utils.ts';
 import { type SyncMode } from './lib/sync-mode-utils.ts';
 import { saarReadFromFields } from './application/saar-read-result.ts';
 import { createSyncDigests } from './application/sync-file-digests.ts';
-import {
-  accessModeCanWrite,
-  automaticSaveAllowed,
-  idleActivityTime,
-  idleClockBusy,
-  idleTimeoutMs,
-  sessionIdleExpired,
-  type AccessMode
-} from './lib/session-utils.ts';
+import { accessModeCanWrite, automaticSaveAllowed, type AccessMode } from './lib/session-utils.ts';
 import {
   dueSoonLabelFor,
   evidenceKindsFor,
@@ -172,15 +163,11 @@ import {
   type StorageVerificationResponse as StorageVerificationResult
 } from './infrastructure/portable-contracts.ts';
 import {
-  activePortableStorageRequests,
   appendAudit,
   backgroundSaveDebounceMs,
   currentActor,
   isPortableRoot,
-  leaseHolderMessage,
-  leaseRenewMs,
   portableRequest,
-  renewOrReacquireLease,
   reportOperationalError,
   rootFor,
   trackerWindow
@@ -198,6 +185,7 @@ import { outlookRequest, showOperationalError, uid, validEmail } from './service
 import { type ReportPreset, organizationServices } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
+import { watchLeaseAndIdle } from './services/lease-watch.ts';
 import { restoreSavedMappings } from './services/startup-restore.ts';
 import { createFolderMapping } from './services/folder-mapping.ts';
 import { createReconciliationSession } from './services/reconciliation-session.ts';
@@ -607,73 +595,25 @@ export default function Home() {
   }
   // The state values in this dependency list intentionally refresh the lease timer's backup snapshot.
   /* eslint-disable react-hooks/exhaustive-deps */
-  useEffect(() => {
-    trackerWindow().__trackerSessionId = sessionId;
-    trackerWindow().__trackerAccessMode = accessMode;
-    const activity = () => {
-      if (sessionState === 'active') lastActivity.current = Date.now();
-    };
-    document.addEventListener('pointerdown', activity);
-    document.addEventListener('keydown', activity);
-    document.addEventListener('wheel', activity, { passive: true });
-    const protectedOperationActive = (systemId: string) =>
-      syncInProgress.current || publicationBySystem.current.has(systemId);
-    const timer = setInterval(() => {
-      const systemId = trackerWindow().__activeSystemId;
-      if (!systemId || sessionState !== 'active') return;
-      const root = rootFor(systemId),
-        protectedWork = protectedOperationActive(systemId),
-        idleBusy = idleClockBusy(
-          protectedWork,
-          processingRunning.current,
-          activePortableStorageRequests.size
-        );
-      lastActivity.current = idleActivityTime(lastActivity.current, idleBusy, Date.now());
-      if (sessionIdleExpired(Date.now(), lastActivity.current, idleBusy, idleTimeoutMs)) {
-        if (!idleDisconnectPending.current) void disconnectForInactivity(systemId, root);
-        return;
-      }
-      if (!root || accessMode !== 'full' || leaseRenewPending.current || protectedWork) return;
-      leaseRenewPending.current = true;
-      void renewOrReacquireLease(root, sessionId)
-        .then(result => {
-          if (!result.acquired) {
-            if (protectedOperationActive(systemId)) return;
-            syncAbort.current?.abort();
-            const holder = leaseHolderMessage(result);
-            setSessionMessage(`${holder} Reconnect to continue.`);
-            setSessionState('blocked');
-            void reportOperationalError(
-              'Session lease renewal failed.',
-              new SessionLeaseLostError(holder),
-              systemId,
-              { audit: false }
-            );
-          }
-        })
-        .catch(async error => {
-          if (protectedOperationActive(systemId)) return;
-          syncAbort.current?.abort();
-          const reported = await reportOperationalError(
-            'Session lease renewal failed.',
-            error,
-            systemId,
-            { audit: false }
-          );
-          setSessionMessage(reported.message);
-          setSessionState('blocked');
-        })
-        .finally(() => {
-          leaseRenewPending.current = false;
-        });
-    }, leaseRenewMs);
-    return () => {
-      document.removeEventListener('pointerdown', activity);
-      document.removeEventListener('keydown', activity);
-      document.removeEventListener('wheel', activity);
-      clearInterval(timer);
-    };
-  }, [accessMode, sessionId, sessionState, systems, users]);
+  useEffect(
+    () =>
+      watchLeaseAndIdle({
+        accessMode,
+        disconnectForInactivity,
+        idleDisconnectPending,
+        lastActivity,
+        leaseRenewPending,
+        processingRunning,
+        publicationBySystem,
+        sessionId,
+        sessionState,
+        setSessionMessage,
+        setSessionState,
+        syncAbort,
+        syncInProgress
+      }),
+    [accessMode, sessionId, sessionState, systems, users]
+  );
   /* eslint-enable react-hooks/exhaustive-deps */
   // Processing time never counts as idle time: the idle clock restarts when a long process finishes.
   useEffect(() => {
