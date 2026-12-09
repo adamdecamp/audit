@@ -218,10 +218,7 @@ test('Session Commit cannot be disconnected by its independent lease heartbeat',
     page.indexOf('async function commitSession'),
     page.indexOf('async function logOff')
   );
-  const leaseEffect = page.slice(
-    codeIndex(page, 'const protectedOperationActive='),
-    page.indexOf('// This effect intentionally runs once after hydration')
-  );
+  const leaseEffect = pageFunction('watchLeaseAndIdle');
   const storage = readFileSync(
     new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
     'utf8'

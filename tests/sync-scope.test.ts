@@ -23,10 +23,13 @@ test('does not start Sync while restoring, mapping, or selecting a system', () =
     );
     return page.slice(from, to);
   };
-  const restore = between(
-    '||mappingRestoreStarted.current)return;',
-    '// Persist only the actively leased system'
-  );
+  const restore = [
+    between(
+      '||mappingRestoreStarted.current)return;',
+      '// Persist only the actively leased system'
+    ),
+    pageFunction('restoreSavedMappings')
+  ].join('\n');
   codeMatch(
     restore,
     /mappingRestoreStarted\.current=true/,
@@ -131,10 +134,7 @@ test('Daily Sync retains renaming while same-year supporting discovery applies t
 });
 
 test('launch discovers new local organization folders without starting Sync', () => {
-  const startup = page.slice(
-    page.indexOf('// This effect intentionally runs once after hydration'),
-    page.indexOf('// Persist only the actively leased system')
-  );
+  const startup = pageFunction('restoreSavedMappings');
   assert.match(startup, /setSyncOrganizations\(await organizationFolderNames\(root\)\)/);
   assert.ok(
     startup.indexOf('setSyncOrganizations(await organizationFolderNames(root))') <
