@@ -26,6 +26,7 @@ export const pageSourceFiles = [
   '../app/services/sync-collision-review.ts',
   '../app/services/sync-evidence-matching.ts',
   '../app/services/sync-new-users.ts',
+  '../app/services/sync-duplicate-candidates.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
   '../app/services/page-helpers.ts',

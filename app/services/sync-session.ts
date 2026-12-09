@@ -70,7 +70,6 @@ import {
   filenameIdentityMatches,
   filenameMatchesKind,
   identityFromFilename,
-  identityKey,
   legacy8570MemoFilename,
   looksLikeEvidenceFilename,
   normalizeFilenameDate,
@@ -162,6 +161,7 @@ import { createSyncScan } from './sync-scan.ts';
 import { type CollisionDraft, type SaarAccountFile } from './sync-phase-types.ts';
 import { matchSyncEvidence } from './sync-evidence-matching.ts';
 import { proposeSyncNewUsers } from './sync-new-users.ts';
+import { findSyncDuplicateCandidates } from './sync-duplicate-candidates.ts';
 import { reviewSyncCollisions } from './sync-collision-review.ts';
 import { identityOrganizationKey } from './sync-identity.ts';
 
@@ -1538,82 +1538,22 @@ export function createSyncSession(context: SyncSessionContext) {
         systemId,
         updateProcessing
       });
-      const zipCandidates =
-        forceFull || legacyImport
-          ? []
-          : selectLoosePdfCleanupCandidates(
-              activeEvidence,
-              knownUsers.filter(
-                user =>
-                  !conflictingIdentityScopes.has(
-                    identityOrganizationKey(user.last, user.first, user.organization)
-                  )
-              ),
-              (item, user) =>
-                filenameIdentityMatches(item.filename, user) &&
-                requiredKinds(user).some(kind =>
-                  filenameMatchesKind(item.filename, kind, systemId)
-                ),
-              excludedCleanupPaths,
-              item => insideActiveOrganizationFolder(item.path, h.name)
-            ).map(item => ({
-              id: `zip:${item.id}`,
-              filename: item.filename,
-              path: item.path,
-              ref: item.ref
-            }));
-      const duplicateReviewKeys = new Set<string>();
-      for (const candidate of archiveCandidates) {
-        const user = sourceUsersById.get(candidate.userId);
-        if (user) duplicateReviewKeys.add(identityKey(user.last, user.first));
-      }
-      const duplicateHashTargets = activeEvidence.filter(item => {
-        const identity = identityFromFilename(item.filename);
-        return identity && duplicateReviewKeys.has(identityKey(identity.last, identity.first));
+      const { hashedEvidence, zipCandidates } = await findSyncDuplicateCandidates({
+        activeEvidence,
+        archiveCandidates,
+        conflictingIdentityScopes,
+        controller,
+        excludedCleanupPaths,
+        forceFull,
+        h,
+        hashPdfOnce,
+        knownUsers,
+        legacyImport,
+        normalizationAudits,
+        sourceUsersById,
+        systemId,
+        updateProcessing
       });
-      const hashedEvidence: { filename: string; path: string; sha256: string }[] = [];
-      if (duplicateHashTargets.length) {
-        const hashResults = await mapWithConcurrency(
-          duplicateHashTargets,
-          4,
-          async item => {
-            try {
-              return { item, sha256: await hashPdfOnce(item, controller.signal) };
-            } catch (error) {
-              throwIfSyncCancelled(controller.signal);
-              return {
-                item,
-                error: errorDetail(error, 'Duplicate-content hashing could not read this file.')
-              };
-            }
-          },
-          {
-            signal: controller.signal,
-            onCompleted: (completed, total, index) =>
-              updateProcessing(
-                'Checking Duplicate PDF Content',
-                completed,
-                total,
-                `Completed ${completed} of ${total}: ${duplicateHashTargets[index].filename}`,
-                'files'
-              )
-          }
-        );
-        for (const result of hashResults)
-          if ('sha256' in result)
-            hashedEvidence.push({
-              filename: result.item.filename,
-              path: result.item.path,
-              sha256: result.sha256!
-            });
-          else
-            normalizationAudits.push(
-              errorAuditAction(
-                `Duplicate-content hashing skipped ${result.item.path}.`,
-                result.error ?? 'The file could not be hashed.'
-              )
-            );
-      }
       const contentDuplicates = duplicateContentGroups(hashedEvidence),
         externalSharedAdditions = activeEvidence.filter(item => item.externalSharedAddition),
         nextSystems = [...baseSystems.filter(s => s.id !== sourceSystem.id), sourceSystem],
