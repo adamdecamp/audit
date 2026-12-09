@@ -1,5 +1,4 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { type PendingSync, type StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { Dispatch, SetStateAction } from 'react';
 import { validOrganizationFolderName } from '../application/document-renamer-utils.ts';
 import { operatorProvenance } from '../application/extraction-provenance.ts';
 import { formatDeleteUserCompletionAudit } from '../application/user-deletion-service.ts';
@@ -17,13 +16,7 @@ import {
   updatePendingEvidenceQueue,
   withPendingMoves
 } from '../domain/pending-evidence-moves.ts';
-import {
-  type Artifact,
-  type ChangeRecord,
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import { type Artifact, type ChangeRecord, type UserRecord } from '../domain/tracker-models.ts';
 import { startLauncherProtectedOperation } from '../infrastructure/launcher-session-client.ts';
 import {
   formatAffiliatedOrganizations,
@@ -48,28 +41,24 @@ import {
   rootFor
 } from './storage-session.ts';
 import { safeFilePart, scanPathKey, warnAuditFailure } from './system-storage.ts';
+import { type PageContext } from './page-context.ts';
 
 /** What adding, editing, and deleting user records use from the page: its current state, setters, refs, and page operations. */
-export type UserRecordContext = {
-  lastActivity: RefObject<number>;
-  pendingSync: PendingSync | null;
-  pendingSyncBySystem: RefObject<Map<string, PendingSync>>;
+export type UserRecordContext = Pick<
+  PageContext,
+  | 'lastActivity'
+  | 'pendingSync'
+  | 'pendingSyncBySystem'
+  | 'setPendingSync'
+  | 'setSystems'
+  | 'setUsers'
+  | 'syncInProgress'
+  | 'systems'
+  | 'users'
+  | 'writeSystemManifest'
+> & {
   setActiveUser: Dispatch<SetStateAction<UserRecord | null>>;
   setModal: (modal: null) => void;
-  setPendingSync: Dispatch<SetStateAction<PendingSync | null>>;
-  setSystems: Dispatch<SetStateAction<SystemRecord[]>>;
-  setUsers: Dispatch<SetStateAction<UserRecord[]>>;
-  syncInProgress: RefObject<boolean>;
-  systems: SystemRecord[];
-  users: UserRecord[];
-  writeSystemManifest: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    nextAliases?: RecognitionAlias[]
-  ) => Promise<{ saved: string; backup: string; unchanged: boolean }>;
 };
 
 /**

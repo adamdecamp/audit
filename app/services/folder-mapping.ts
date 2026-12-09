@@ -1,11 +1,6 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { emptyLastLogonRecord } from '../application/last-logon-utils.ts';
 import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
-import {
-  type PortableRoot,
-  type StorageHealth,
-  type StorageRoot
-} from '../application/tracker-workflow-types.ts';
+import { type PortableRoot, type StorageRoot } from '../application/tracker-workflow-types.ts';
 import { notify } from '../components/NotificationCenter.tsx';
 import {
   type RecognitionAlias,
@@ -14,8 +9,6 @@ import {
 } from '../domain/tracker-models.ts';
 import {
   type LastLogonRecord,
-  type PublishResponse,
-  type StorageVerificationResponse as StorageVerificationResult,
   decodeSelectedFolderResponse
 } from '../infrastructure/portable-contracts.ts';
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
@@ -43,69 +36,38 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-import { type AccessMode } from '../lib/session-utils.ts';
-
-type SessionState = 'unmapped' | 'starting' | 'active' | 'idle' | 'logged-off' | 'blocked';
+import { type PageContext } from './page-context.ts';
 
 /** What mapping an information system folder uses from the page. */
-export type FolderMappingContext = {
-  accessMode: AccessMode;
-  activateReadOnlyRecovery: (
-    systemId: string,
-    context: string,
-    error: unknown,
-    message: string,
-    healthMessage: string
-  ) => Promise<void>;
-  effectiveSelected: string;
-  lastActivity: RefObject<number>;
-  offerLegacyWorkspaceRecovery: (
-    error: unknown,
-    root: StorageRoot,
-    logicalSystemId: string,
-    context: string
-  ) => Promise<boolean>;
+export type FolderMappingContext = Pick<
+  PageContext,
+  | 'accessMode'
+  | 'activateReadOnlyRecovery'
+  | 'effectiveSelected'
+  | 'lastActivity'
+  | 'offerLegacyWorkspaceRecovery'
+  | 'publishSystemWorkspace'
+  | 'recordVerificationRecovery'
+  | 'sessionId'
+  | 'sessionState'
+  | 'setFolderNames'
+  | 'setRecognitionAliases'
+  | 'setSelected'
+  | 'setSessionMessage'
+  | 'setSessionState'
+  | 'setSystems'
+  | 'setUsers'
+  | 'syncAbort'
+  | 'systems'
+  | 'updateHealth'
+  | 'users'
+  | 'writeSystemManifest'
+> & {
   presentLastLogon: (
     record: LastLogonRecord | undefined,
     systemId: string,
     availableSystems?: SystemRecord[]
   ) => void;
-  publishSystemWorkspace: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    onPhase?: (
-      phase: string,
-      detail?: string,
-      processed?: number,
-      total?: number,
-      unit?: string
-    ) => void
-  ) => Promise<PublishResponse>;
-  recordVerificationRecovery: (systemId: string, result: StorageVerificationResult) => void;
-  sessionId: string;
-  sessionState: SessionState;
-  setFolderNames: Dispatch<SetStateAction<Record<string, string>>>;
-  setRecognitionAliases: Dispatch<SetStateAction<RecognitionAlias[]>>;
-  setSelected: Dispatch<SetStateAction<string>>;
-  setSessionMessage: Dispatch<SetStateAction<string>>;
-  setSessionState: Dispatch<SetStateAction<SessionState>>;
-  setSystems: Dispatch<SetStateAction<SystemRecord[]>>;
-  setUsers: Dispatch<SetStateAction<UserRecord[]>>;
-  syncAbort: RefObject<AbortController | null>;
-  systems: SystemRecord[];
-  updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
-  users: UserRecord[];
-  writeSystemManifest: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    nextAliases?: RecognitionAlias[]
-  ) => Promise<{ saved: string; backup: string; unchanged: boolean }>;
 };
 
 /**

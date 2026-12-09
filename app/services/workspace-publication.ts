@@ -1,14 +1,10 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { RefObject } from 'react';
 import { sha256Hex } from '../application/backup-utils.ts';
 import {
   publicationPhaseLabel,
   publicationPollDelay
 } from '../application/publication-progress.ts';
-import {
-  type PortableRoot,
-  type StorageHealth,
-  type StorageRoot
-} from '../application/tracker-workflow-types.ts';
+import { type PortableRoot, type StorageRoot } from '../application/tracker-workflow-types.ts';
 import {
   type RecognitionAlias,
   type SystemRecord,
@@ -40,22 +36,27 @@ import {
   writeTextFile,
   writeVersionedBackup
 } from './system-storage.ts';
-import { type SaveGenerations } from '../application/sync-review-guard.ts';
 import { type SystemCommitPayloadCache } from '../application/system-commit-service.ts';
+import { type PageContext } from './page-context.ts';
 
 /** What saving the local database and publishing the shared workspace use from the page. */
-export type WorkspacePublicationContext = {
-  applyVerifiedSystemManifest: (systemId: string, value: unknown) => Promise<unknown>;
+export type WorkspacePublicationContext = Pick<
+  PageContext,
+  | 'applyVerifiedSystemManifest'
+  | 'effectiveSelected'
+  | 'recognitionAliases'
+  | 'saveGenerations'
+  | 'setRecognitionAliases'
+  | 'setUsers'
+  | 'storageHealth'
+  | 'systems'
+  | 'updateHealth'
+  | 'users'
+> & {
   committedStateHashes: RefObject<Map<string, string>>;
-  effectiveSelected: string;
   publicationBySystem: RefObject<
     Map<string, { stateHash: string; promise: Promise<PublishResponse> }>
   >;
-  recognitionAliases: RecognitionAlias[];
-  saveGenerations: SaveGenerations;
-  setRecognitionAliases: Dispatch<SetStateAction<RecognitionAlias[]>>;
-  setUsers: Dispatch<SetStateAction<UserRecord[]>>;
-  storageHealth: Record<string, StorageHealth>;
   systemCommitPayload: (
     nextSystems: SystemRecord[],
     nextUsers: UserRecord[],
@@ -68,9 +69,6 @@ export type WorkspacePublicationContext = {
     systemId: string,
     nextAliases?: RecognitionAlias[]
   ) => ReturnType<SystemCommitPayloadCache['getState']>;
-  systems: SystemRecord[];
-  updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
-  users: UserRecord[];
 };
 
 /**

@@ -1,5 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { type StorageHealth, type StorageRoot } from '../application/tracker-workflow-types.ts';
+import { type StorageRoot } from '../application/tracker-workflow-types.ts';
 import { type SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
 import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
 import {
@@ -7,16 +7,12 @@ import {
   launcherPost,
   startLauncherProtectedOperation
 } from '../infrastructure/launcher-session-client.ts';
-import {
-  type PublishResponse,
-  type StorageVerificationResponse as StorageVerificationResult
-} from '../infrastructure/portable-contracts.ts';
+import { type PublishResponse } from '../infrastructure/portable-contracts.ts';
 import {
   PortableStorageBusyError,
   SessionLeaseLostError,
   portableFetch
 } from '../lib/portable-request-utils.ts';
-import { type AccessMode } from '../lib/session-utils.ts';
 import { showOperationalError } from './page-helpers.ts';
 import {
   acquireLease,
@@ -34,79 +30,43 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-
-type SessionState = 'unmapped' | 'starting' | 'active' | 'idle' | 'logged-off' | 'blocked';
+import { type PageContext } from './page-context.ts';
 
 /** What the session lifecycle uses from the page: its current state, setters, refs, and page operations. */
-export type SessionLifecycleContext = {
-  accessMode: AccessMode;
-  activateReadOnlyRecovery: (
-    systemId: string,
-    context: string,
-    error: unknown,
-    message: string,
-    healthMessage: string
-  ) => Promise<void>;
-  applyVerifiedSystemManifest: (systemId: string, value: unknown) => Promise<unknown>;
-  effectiveSelected: string;
-  failProcessing: (phase: string, detail: string) => void;
-  finishProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
-  lastActivity: RefObject<number>;
+export type SessionLifecycleContext = Pick<
+  PageContext,
+  | 'accessMode'
+  | 'activateReadOnlyRecovery'
+  | 'applyVerifiedSystemManifest'
+  | 'effectiveSelected'
+  | 'failProcessing'
+  | 'finishProcessing'
+  | 'lastActivity'
+  | 'publishSystemWorkspace'
+  | 'recordVerificationRecovery'
+  | 'sessionId'
+  | 'sessionState'
+  | 'setSessionMessage'
+  | 'setSessionState'
+  | 'startProcessing'
+  | 'syncAbort'
+  | 'syncInProgress'
+  | 'updateHealth'
+  | 'updateProcessing'
+> & {
   publishForShutdown: (
     root: StorageRoot,
     systemId: string
   ) => Promise<{ performed: boolean; result: PublishResponse }>;
-  publishSystemWorkspace: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    onPhase?: (
-      phase: string,
-      detail?: string,
-      processed?: number,
-      total?: number,
-      unit?: string
-    ) => void
-  ) => Promise<PublishResponse>;
-  recordVerificationRecovery: (systemId: string, result: StorageVerificationResult) => void;
   releaseLeaseForShutdown: (root: StorageRoot) => ReturnType<typeof releaseLease>;
   runQueuedEvidenceMoves: (
     root: StorageRoot,
     systemId: string,
     progress?: (done: number, total: number, label: string) => void
   ) => Promise<{ systems: SystemRecord[]; users: UserRecord[]; warnings: string[] }>;
-  sessionId: string;
-  sessionState: SessionState;
   setModal: (modal: null) => void;
   setSessionChangeSummary: Dispatch<SetStateAction<SessionChangeSummary>>;
-  setSessionMessage: Dispatch<SetStateAction<string>>;
-  setSessionState: Dispatch<SetStateAction<SessionState>>;
   shutdownStarted: RefObject<boolean>;
-  startProcessing: (
-    title: string,
-    phase: string,
-    total?: number,
-    unit?: string | number,
-    legacyUnit?: string
-  ) => void;
-  syncAbort: RefObject<AbortController | null>;
-  syncInProgress: RefObject<boolean>;
-  updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
-  updateProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
 };
 
 /**

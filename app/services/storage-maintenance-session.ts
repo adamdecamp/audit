@@ -1,12 +1,8 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { createAuditAnchorReceipt } from '../application/audit-anchor.ts';
 import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
 import { type ReadOnlyRecovery } from '../application/read-only-recovery.ts';
-import {
-  type AuditView,
-  type StorageHealth,
-  type StorageRoot
-} from '../application/tracker-workflow-types.ts';
+import { type AuditView } from '../application/tracker-workflow-types.ts';
 import { notify } from '../components/NotificationCenter.tsx';
 import { type RestoreCandidate, type RestoreDrillResult } from '../components/RecoveryPanel.tsx';
 import {
@@ -20,13 +16,12 @@ import {
 } from '../infrastructure/launcher-session-client.ts';
 import {
   decodeOperatorDirectoryResponse,
-  type OperatorDirectoryEntry,
-  type StorageVerificationResponse as StorageVerificationResult
+  type OperatorDirectoryEntry
 } from '../infrastructure/portable-contracts.ts';
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import { downloadJsonFile } from '../lib/file-download.ts';
 import { SessionLeaseLostError } from '../lib/portable-request-utils.ts';
-import { type AccessMode, laterTimestamp } from '../lib/session-utils.ts';
+import { laterTimestamp } from '../lib/session-utils.ts';
 import { applicationVersion, complianceRuleSetVersion } from '../lib/version.ts';
 import { showOperationalError } from './page-helpers.ts';
 import {
@@ -50,29 +45,39 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
+import { type PageContext } from './page-context.ts';
 
 /**
  * What the storage maintenance tools use from the page: its current state, setters, refs, and page operations.
  */
-export type StorageMaintenanceContext = {
-  accessMode: AccessMode;
+export type StorageMaintenanceContext = Pick<
+  PageContext,
+  | 'accessMode'
+  | 'effectiveSelected'
+  | 'failProcessing'
+  | 'finishProcessing'
+  | 'lastActivity'
+  | 'recognitionAliases'
+  | 'recordVerificationRecovery'
+  | 'sessionId'
+  | 'setAccessMode'
+  | 'setReadOnlyRecovery'
+  | 'setRecognitionAliases'
+  | 'setSelected'
+  | 'setSessionMessage'
+  | 'setSystems'
+  | 'setUsers'
+  | 'startProcessing'
+  | 'storageHealth'
+  | 'systems'
+  | 'updateHealth'
+  | 'updateProcessing'
+  | 'users'
+  | 'writeSystemManifest'
+> & {
   auditView: AuditView | null;
-  effectiveSelected: string;
-  failProcessing: (phase: string, detail: string) => void;
-  finishProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
-  lastActivity: RefObject<number>;
   readOnlyRecovery: ReadOnlyRecovery | null;
-  recognitionAliases: RecognitionAlias[];
-  recordVerificationRecovery: (systemId: string, result: StorageVerificationResult) => void;
   restoreCandidates: RestoreCandidate[];
-  sessionId: string;
-  setAccessMode: Dispatch<SetStateAction<AccessMode>>;
   setAuditError: Dispatch<SetStateAction<string>>;
   setAuditLoading: Dispatch<SetStateAction<boolean>>;
   setAuditView: Dispatch<SetStateAction<AuditView | null>>;
@@ -80,46 +85,14 @@ export type StorageMaintenanceContext = {
   setOperatorDirectory: Dispatch<SetStateAction<OperatorDirectoryEntry[]>>;
   setOperatorDirectoryError: Dispatch<SetStateAction<string>>;
   setOperatorDirectoryLoading: Dispatch<SetStateAction<boolean>>;
-  setReadOnlyRecovery: Dispatch<SetStateAction<ReadOnlyRecovery | null>>;
-  setRecognitionAliases: Dispatch<SetStateAction<RecognitionAlias[]>>;
   setRestoreCandidates: Dispatch<SetStateAction<RestoreCandidate[]>>;
   setRestoreDrill: Dispatch<SetStateAction<RestoreDrillResult | null>>;
   setRestoreDrillLoading: Dispatch<SetStateAction<boolean>>;
   setRestoreLoading: Dispatch<SetStateAction<boolean>>;
   setRestoreSaving: Dispatch<SetStateAction<boolean>>;
-  setSelected: Dispatch<SetStateAction<string>>;
-  setSessionMessage: Dispatch<SetStateAction<string>>;
   setSessionState: (state: 'active') => void;
   setSyncText: Dispatch<SetStateAction<string>>;
-  setSystems: Dispatch<SetStateAction<SystemRecord[]>>;
-  setUsers: Dispatch<SetStateAction<UserRecord[]>>;
-  startProcessing: (
-    title: string,
-    phase: string,
-    total?: number,
-    unit?: string | number,
-    legacyUnit?: string
-  ) => void;
-  storageHealth: Record<string, StorageHealth>;
   system: SystemRecord | undefined;
-  systems: SystemRecord[];
-  updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
-  updateProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
-  users: UserRecord[];
-  writeSystemManifest: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    nextAliases?: RecognitionAlias[]
-  ) => Promise<{ saved: string; backup: string; unchanged: boolean }>;
 };
 
 /**

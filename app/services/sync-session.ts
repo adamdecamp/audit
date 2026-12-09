@@ -16,7 +16,6 @@ import {
   type ReworkCandidate,
   type ScanRejection,
   type ScannedEvidence,
-  type StorageHealth,
   type StorageRoot,
   type SyncCandidate,
   type SyncNewUser
@@ -24,7 +23,6 @@ import {
 import {
   type Artifact,
   type ChangeRecord,
-  type RecognitionAlias,
   type SystemRecord,
   type UserRecord
 } from '../domain/tracker-models.ts';
@@ -57,7 +55,6 @@ import {
 } from './evidence-storage.ts';
 import { type SaarReadResult } from '../application/saar-reader.ts';
 import {
-  SaveGenerations,
   staleSyncReviewMessage,
   staleSyncReviewTitle,
   syncReviewIsCurrent
@@ -217,6 +214,7 @@ import { startLauncherProtectedOperation } from '../infrastructure/launcher-sess
 import { verifySyncProvenance } from '../lib/provenance-utils.ts';
 import { withReadRetry } from '../lib/operation-timeout.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
+import { type PageContext } from './page-context.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
 export const activeSyncJobs = new Map<string, SyncJobCheckpoint>();
@@ -226,16 +224,30 @@ function identityOrganizationKey(last: string, first: string, organization: stri
 }
 
 /** What the Sync workflow uses from the page: its current state, setters, refs, and page operations. */
-export type SyncSessionContext = {
-  effectiveSelected: string;
-  failProcessing: (phase: string, detail: string) => void;
-  finishProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
+export type SyncSessionContext = Pick<
+  PageContext,
+  | 'effectiveSelected'
+  | 'failProcessing'
+  | 'finishProcessing'
+  | 'lastActivity'
+  | 'pendingSync'
+  | 'pendingSyncBySystem'
+  | 'recognitionAliases'
+  | 'saveGenerations'
+  | 'setPendingSync'
+  | 'setSelected'
+  | 'setSessionMessage'
+  | 'setSystems'
+  | 'setUsers'
+  | 'startProcessing'
+  | 'syncAbort'
+  | 'syncInProgress'
+  | 'systems'
+  | 'updateHealth'
+  | 'updateProcessing'
+  | 'users'
+  | 'writeSystemManifest'
+> & {
   hashPdfOnce: (
     item: {
       ref: EvidenceHandle;
@@ -246,65 +258,28 @@ export type SyncSessionContext = {
     },
     signal: AbortSignal
   ) => Promise<string>;
-  lastActivity: RefObject<number>;
-  pendingSync: PendingSync | null;
-  pendingSyncBySystem: RefObject<Map<string, PendingSync>>;
   readSaarOnce: (
     evidence: { ref: EvidenceHandle; path: string; size?: number; lastModifiedUnixMs?: number },
     signal: AbortSignal,
     recover: boolean
   ) => Promise<SaarReadResult>;
-  recognitionAliases: RecognitionAlias[];
   rememberSyncReview: (
     systemId: string,
     review: PendingSync | null,
     baseSystems?: SystemRecord[],
     baseUsers?: UserRecord[]
   ) => void;
-  saveGenerations: SaveGenerations;
   setModal: (modal: 'sync-review' | null) => void;
-  setPendingSync: Dispatch<SetStateAction<PendingSync | null>>;
   setProcessing: (action: SetStateAction<ProcessingStatus | null>) => void;
-  setSelected: Dispatch<SetStateAction<string>>;
-  setSessionMessage: Dispatch<SetStateAction<string>>;
   setSessionState: (state: 'blocked') => void;
   setSyncRunning: Dispatch<SetStateAction<boolean>>;
   setSyncText: Dispatch<SetStateAction<string>>;
-  setSystems: Dispatch<SetStateAction<SystemRecord[]>>;
-  setUsers: Dispatch<SetStateAction<UserRecord[]>>;
-  startProcessing: (
-    title: string,
-    phase: string,
-    total?: number,
-    unit?: string | number,
-    legacyUnit?: string
-  ) => void;
-  syncAbort: RefObject<AbortController | null>;
   syncDigests: RefObject<ReturnType<typeof createSyncDigests>>;
-  syncInProgress: RefObject<boolean>;
   syncSignatureRequirement: (
     systemId: string,
     filename: string,
     path: string
   ) => string | undefined;
-  systems: SystemRecord[];
-  updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
-  updateProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
-  users: UserRecord[];
-  writeSystemManifest: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    nextAliases?: RecognitionAlias[]
-  ) => Promise<{ saved: string; backup: string; unchanged: boolean }>;
 };
 
 /**

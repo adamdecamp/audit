@@ -66,20 +66,7 @@ import {
   statusFor
 } from './application/user-status-utils.ts';
 
-import {
-  individualNotificationBody,
-  notificationWordingFor,
-  outlookDraftSubject,
-  notificationTemplateFor,
-  type NotificationIssue,
-  type NotificationState,
-  type NotificationTemplate
-} from './application/notification-utils.ts';
-import {
-  organizationStatusPackageRequiresPassphrase,
-  organizationStatusTrustNote,
-  parseOrganizationStatusPackage
-} from './application/organization-status-package.ts';
+import { type NotificationState } from './application/notification-utils.ts';
 import {
   defaultDirectoryPageSize,
   directoryPageSize,
@@ -114,12 +101,7 @@ import {
   requirementPolicyFor
 } from './domain/user-requirements.ts';
 import { applicationVersion, complianceRuleSetVersion } from './lib/version.ts';
-import {
-  isComplianceNotificationChange,
-  recordComplianceNotificationHistory,
-  recordIndividualComplianceNotificationHistory,
-  type ReconciliationIssue
-} from './application/workflow-utils.ts';
+import { type ReconciliationIssue } from './application/workflow-utils.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracker-models.ts';
 import { decodeTrackerManifest, stripDemoData } from './application/manifest-service.ts';
 
@@ -145,7 +127,6 @@ import {
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import { verificationSessionNotice } from './application/storage-verification.ts';
-import { validateOperatorFullName } from './lib/operator-identity.ts';
 import type {
   AuditView,
   CachedMapping,
@@ -156,7 +137,7 @@ import type {
   StorageRoot
 } from './application/tracker-workflow-types.ts';
 import { readOnlyRecoveryFor, type ReadOnlyRecovery } from './application/read-only-recovery.ts';
-import { isOfflineSnapshotSystem, offlineSnapshotRecords } from './application/offline-snapshot.ts';
+import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
 import { advanceSyncJob, syncStageForProgress } from './application/sync-job-state.ts';
 import {
   clearLastResult,
@@ -169,8 +150,6 @@ import {
   type LastResultKind
 } from './application/last-results.ts';
 import { LastResultsPanel, type LastResultsState } from './components/LastResultsPanel.tsx';
-
-import { individualEmailCc } from './domain/organization-contacts.ts';
 import { withoutReworkMarker } from './lib/rework-marker.ts';
 import {
   isRecordedEvidence,
@@ -183,9 +162,7 @@ import { decodeJsonResponse } from './infrastructure/runtime-decoders.ts';
 import {
   downgradeLauncherSession,
   launcherHeaders,
-  launcherPost,
-  openLauncherSession,
-  upgradeLauncherSession
+  launcherPost
 } from './infrastructure/launcher-session-client.ts';
 import {
   isLegacyWorkspaceRecoveryRequired,
@@ -193,7 +170,6 @@ import {
 } from './infrastructure/legacy-workspace-recovery.ts';
 import {
   decodeCachedMappingResponse,
-  decodeOperationReceipt,
   decodeWorkspaceStatusResponse,
   type LegacyWorkspaceRecoveryResult,
   type LegacyWorkspaceRecoveryStatus,
@@ -231,6 +207,8 @@ import {
 import { hashEvidencePdf, organizationFolderNames, readSaar } from './services/evidence-storage.ts';
 import { outlookRequest, showOperationalError, uid, validEmail } from './services/page-helpers.ts';
 import { type ReportPreset, organizationServices } from './services/report-presets.ts';
+import { createAccessModeSession } from './services/access-mode-session.ts';
+import { createNotificationDrafts } from './services/notification-drafts.ts';
 import { createFolderMapping } from './services/folder-mapping.ts';
 import { createReconciliationSession } from './services/reconciliation-session.ts';
 import { createUserRecordSession } from './services/user-record-session.ts';
@@ -1196,223 +1174,6 @@ export default function Home() {
       storageHealth[effectiveSelected] ??
       ({ status: rootFor(effectiveSelected) ? 'healthy' : 'unmapped' } as StorageHealth),
     snapshotView = isOfflineSnapshotSystem(effectiveSelected);
-  async function saveOperatorIdentity(value: string) {
-    const validation = validateOperatorFullName(value);
-    if (!validation.valid) throw new Error(validation.error);
-    if (!trackerWindow().__portableHost) {
-      trackerWindow().__operatorFullName = validation.value;
-      setOperatorFullName(validation.value);
-      return;
-    }
-    const response = await fetch('/api/operator-profile', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: launcherHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ fullName: validation.value })
-    });
-    if (!response.ok)
-      throw new Error(
-        (await response.text()).slice(0, 500) ||
-          'The Windows launcher could not save the operator profile.'
-      );
-    const result = (await response.json()) as {
-      user?: unknown;
-      fullName?: unknown;
-      actor?: unknown;
-    };
-    if (
-      typeof result.user !== 'string' ||
-      result.user !== trackerWindow().__windowsUser ||
-      typeof result.fullName !== 'string' ||
-      result.fullName !== validation.value ||
-      typeof result.actor !== 'string'
-    )
-      throw new Error('The Windows launcher returned an invalid operator identity confirmation.');
-    trackerWindow().__operatorFullName = result.fullName;
-    setOperatorFullName(result.fullName);
-  }
-  async function chooseAccessMode(mode: Exclude<AccessMode, 'unselected'>) {
-    try {
-      await openLauncherSession(mode);
-      trackerWindow().__trackerAccessMode = mode;
-      lastActivity.current = Date.now();
-      setAccessMode(mode);
-      setSessionMessage('');
-    } catch (error) {
-      const reported = await reportOperationalError(
-        'Access mode selection failed.',
-        error,
-        trackerWindow().__activeSystemId,
-        { audit: false, fallback: 'The launcher could not open the selected access mode.' }
-      );
-      setSessionMessage(reported.message);
-      setSessionState('blocked');
-    }
-  }
-  async function switchAccessMode() {
-    const systemId = effectiveSelected,
-      root = rootFor(systemId);
-    if (sessionState !== 'active' || accessMode === 'unselected' || syncRunning || !root) return;
-    setSessionState('starting');
-    setSessionMessage(
-      accessMode === 'full'
-        ? 'Saving changes and switching to Read-Only Access…'
-        : 'Requesting the exclusive Full Access editor session…'
-    );
-    if (accessMode === 'full')
-      try {
-        await publishSystemWorkspace(root, systemId, systems, users);
-        await downgradeLauncherSession();
-        trackerWindow().__trackerAccessMode = 'read-only';
-        setAccessMode('read-only');
-        lastActivity.current = Date.now();
-        setSessionState('active');
-        setSessionMessage(
-          'Read-Only Access is active. Status lookup remains available; changes are blocked.'
-        );
-        warnAuditFailure(
-          await appendAudit(
-            'ACCESS MODE SWITCH: Full Access changed to Read-Only Access after verified publication and editor-lease release',
-            systemId
-          )
-        );
-        return;
-      } catch (error) {
-        const reported = await reportOperationalError(
-          'Switch to Read-Only Access failed.',
-          error,
-          systemId,
-          { audit: false }
-        );
-        setSessionMessage(reported.message);
-        setSessionState('active');
-        return;
-      }
-    try {
-      await upgradeLauncherSession();
-      trackerWindow().__trackerAccessMode = 'full';
-      const lease = await acquireLease(root, sessionId);
-      if (!lease.acquired) throw new SessionLeaseLostError(leaseHolderMessage(lease));
-      try {
-        const verification = await verifyMappedStorageHealth(root, systemId, true, true);
-        if (verification.manifest)
-          await applyVerifiedSystemManifest(systemId, verification.manifest);
-        recordVerificationRecovery(systemId, verification);
-        updateHealth(systemId, {
-          status: 'healthy',
-          lastSaved: verification.saved,
-          lastBackup: verification.backup,
-          message:
-            'Full Access integrity verification passed and the exclusive editor lease is active.'
-        });
-      } catch (error) {
-        if (
-          await offerLegacyWorkspaceRecovery(
-            error,
-            root,
-            systemId,
-            'Switch to Full Access storage verification failed.'
-          )
-        )
-          return;
-        await releaseLease(root, sessionId).catch(() => undefined);
-        throw error;
-      }
-      setAccessMode('full');
-      setReadOnlyRecovery(null);
-      lastActivity.current = Date.now();
-      setSessionState('active');
-      setSessionMessage('');
-      warnAuditFailure(
-        await appendAudit(
-          'ACCESS MODE SWITCH: Read-Only Access changed to Full Access after integrity verification and exclusive editor-lease acquisition',
-          systemId
-        )
-      );
-    } catch (error) {
-      // Another operator having Full Access is not a storage failure: stay in Read-Only with storage healthy, say who has it, and write no error report.
-      if (error instanceof SessionLeaseLostError) {
-        await downgradeLauncherSession().catch(() => undefined);
-        trackerWindow().__trackerAccessMode = 'read-only';
-        setAccessMode('read-only');
-        lastActivity.current = Date.now();
-        setSessionState('active');
-        setSessionMessage('');
-        updateHealth(systemId, {
-          status: 'healthy',
-          message: 'Read-Only access is active. Status lookup and evidence viewing are available.'
-        });
-        notify(
-          `${error.message} Read-Only Access remains active; choose Switch to Full Access again after they log off.`,
-          'info',
-          'Full Access Is in Use'
-        );
-        return;
-      }
-      const reported = await reportOperationalError(
-        'Switch to Full Access failed.',
-        error,
-        systemId,
-        { audit: false }
-      );
-      await activateReadOnlyRecovery(
-        systemId,
-        'Switch to Full Access failed.',
-        error,
-        `Read-Only Access remains active. ${reported.message}`,
-        reported.detail
-      );
-    }
-  }
-  async function openOrganizationStatusFile(file: File) {
-    try {
-      await openLauncherSession('read-only');
-      const text = await file.text(),
-        requiresPassphrase = organizationStatusPackageRequiresPassphrase(text),
-        entered = requiresPassphrase
-          ? window.prompt(
-              'This organization snapshot is encrypted. Enter the separately provided passphrase.'
-            )
-          : '';
-      if (requiresPassphrase && entered === null) return;
-      const parsed = await parseOrganizationStatusPackage(text, entered ?? ''),
-        payload = parsed.payload,
-        {
-          systemId: offlineSystemId,
-          system: offlineSystem,
-          users: offlineUsers
-        } = offlineSnapshotRecords(payload);
-      mappingRestoreStarted.current = true;
-      systemRoots().clear();
-      trackerWindow().__trackerAccessMode = 'read-only';
-      trackerWindow().__activeSystemId = offlineSystemId;
-      lastActivity.current = Date.now();
-      setAccessMode('read-only');
-      setSystems([offlineSystem]);
-      setUsers(offlineUsers);
-      setRecognitionAliases([]);
-      setSelected(offlineSystemId);
-      setFolderNames({
-        [offlineSystemId]: `Offline Snapshot · ${new Date(payload.generatedAtUtc).toLocaleString()}`
-      });
-      setStorageHealth({
-        [offlineSystemId]: {
-          status: 'healthy',
-          message: organizationStatusTrustNote(requiresPassphrase)
-        }
-      });
-      setSessionState('active');
-      setSessionMessage('');
-    } catch (error) {
-      await showOperationalError(
-        'Organization status file could not be opened.',
-        error,
-        trackerWindow().__activeSystemId,
-        { audit: false, fallback: 'The file is invalid or its integrity check failed.' }
-      );
-    }
-  }
   function updateHealth(systemId: string, update: Partial<StorageHealth>) {
     setStorageHealth(current => ({
       ...current,
@@ -1828,6 +1589,35 @@ export default function Home() {
     operator: currentActor(),
     save: saveRecognitionAliases
   });
+  const { saveOperatorIdentity, chooseAccessMode, switchAccessMode, openOrganizationStatusFile } =
+    createAccessModeSession({
+      accessMode,
+      activateReadOnlyRecovery,
+      applyVerifiedSystemManifest,
+      effectiveSelected,
+      lastActivity,
+      mappingRestoreStarted,
+      offerLegacyWorkspaceRecovery,
+      publishSystemWorkspace,
+      recordVerificationRecovery,
+      sessionId,
+      sessionState,
+      setAccessMode,
+      setFolderNames,
+      setOperatorFullName,
+      setReadOnlyRecovery,
+      setRecognitionAliases,
+      setSelected,
+      setSessionMessage,
+      setSessionState,
+      setStorageHealth,
+      setSystems,
+      setUsers,
+      syncRunning,
+      systems,
+      updateHealth,
+      users
+    });
   const {
     runQueuedEvidenceMoves,
     publishForShutdown,
@@ -2040,135 +1830,14 @@ export default function Home() {
     setMessagePreset(state);
     setModal('messages');
   }
-  async function recordNotificationDraft(
-    userIds: string[],
-    state: NotificationState,
-    artifact: string,
-    batchNumber: number,
-    batchTotal: number
-  ) {
-    const selectedIds = new Set(userIds),
-      timestamp = new Date().toISOString(),
-      nextUsers = recordComplianceNotificationHistory(
-        users,
-        selectedIds,
-        state,
-        artifact,
-        timestamp,
-        currentActor(),
-        batchNumber,
-        batchTotal
-      ),
-      systemIds = Array.from(
-        new Set(nextUsers.filter(user => selectedIds.has(user.id)).map(user => user.systemId))
-      );
-    for (const systemId of systemIds) {
-      const root = rootFor(systemId);
-      if (!root)
-        throw new Error(
-          `The mapped folder for ${systems.find(system => system.id === systemId)?.name ?? systemId} is unavailable.`
-        );
-      await writeSystemManifest(root, systemId, systems, nextUsers);
-    }
-    setUsers(nextUsers);
-    if (activeUser && selectedIds.has(activeUser.id))
-      setActiveUser(nextUsers.find(user => user.id === activeUser.id) ?? activeUser);
-  }
-  async function prepareIndividualNotificationDraft(
-    user: UserRecord,
-    issues: NotificationIssue[],
-    ccContactIds: string[] = []
-  ) {
-    const root = rootFor(user.systemId),
-      system = systems.find(item => item.id === user.systemId),
-      systemName = system?.name ?? 'Information System',
-      cc = individualEmailCc(
-        system?.organizationContacts ?? [],
-        user.organization,
-        ccContactIds,
-        user.email
-      );
-    if (!root)
-      throw new Error(
-        `Map the shared folder for ${systemName} before preparing this draft so its audit and User Record history can be saved.`
-      );
-    if (!validEmail(user.email.trim()))
-      throw new Error(
-        'Add a valid Official Email to this User Record before preparing an Outlook draft.'
-      );
-    if (!issues.length)
-      throw new Error(
-        'This user has no missing, due-soon, or overdue requirements to include in a draft.'
-      );
-    const templateTypes = Array.from(
-        new Set(
-          issues
-            .map(issue => notificationTemplateFor(issue.state, issue.requirement))
-            .filter((value): value is Exclude<NotificationTemplate, null> => value !== null)
-        )
-      ),
-      priorDraftCount = (user.changes ?? []).filter(isComplianceNotificationChange).length,
-      attemptNumber = priorDraftCount + 1,
-      body = individualNotificationBody(
-        issues,
-        attemptNumber,
-        notificationWordingFor([requirementPolicyFor(user.systemId)])
-      ),
-      subject = outlookDraftSubject(
-        'Action Required',
-        systemName,
-        'Account Documents',
-        `Contact Attempt ${attemptNumber}`
-      ),
-      mailto = `mailto:${encodeURIComponent(user.email.trim())}?subject=${encodeURIComponent(subject)}${cc.emails.length ? `&cc=${encodeURIComponent(cc.emails.join(','))}` : ''}&body=${encodeURIComponent(body)}`,
-      templateSummary = templateTypes.length ? templateTypes.join(', ') : 'none';
-    if (templateTypes.length && !isPortableRoot(root))
-      throw new Error(
-        'The portable Windows launcher is required to attach the applicable Template-folder documents. Open the packaged Windows application and try again.'
-      );
-    const action = `PREPARE INDIVIDUAL OUTLOOK DRAFT: ${user.last}, ${user.first}; ${user.email}; contact attempt ${attemptNumber}; requirements ${issues.map(issue => `${issue.requirement} (${issue.state})`).join(', ')}; managed templates ${templateSummary}${cc.labels.length ? `; CC ${cc.labels.join(', ')}` : ''}`;
-    if (!(await appendAudit(action, user.systemId)))
-      throw new Error(
-        'The tamper-evident audit record could not be written, so the Outlook draft was not prepared.'
-      );
-    const timestamp = new Date().toISOString(),
-      nextUsers = recordIndividualComplianceNotificationHistory(
-        users,
-        user.id,
-        issues,
-        timestamp,
-        currentActor()
-      );
-    await writeSystemManifest(root, user.systemId, systems, nextUsers);
-    setUsers(nextUsers);
-    setActiveUser(nextUsers.find(item => item.id === user.id) ?? user);
-    const updatedUser = nextUsers.find(item => item.id === user.id) ?? user;
-    if (isPortableRoot(root)) {
-      const response = await portableRequest(root, 'outlook-draft', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: user.email.trim(),
-            ...(cc.emails.length ? { cc: cc.emails.join(';') } : {}),
-            subject,
-            body,
-            templateTypes,
-            auditSystemIds: [user.systemId]
-          })
-        }),
-        result = await decodeJsonResponse(response, 'Outlook draft', decodeOperationReceipt);
-      return {
-        user: updatedUser,
-        message: `Outlook draft queued${templateTypes.length ? ` with ${templateTypes.length} applicable template${templateTypes.length === 1 ? '' : 's'} attached` : ''}${result.operationId ? ` · Operation ${result.operationId}` : ''}. It may take a moment for Outlook to display it.`
-      };
-    }
-    window.location.assign(mailto);
-    return {
-      user: updatedUser,
-      message:
-        'Opening the default email application. Attachments and rich filename highlighting require the portable Windows launcher.'
-    };
-  }
+  const { recordNotificationDraft, prepareIndividualNotificationDraft } = createNotificationDrafts({
+    activeUser,
+    setActiveUser,
+    setUsers,
+    systems,
+    users,
+    writeSystemManifest
+  });
   const { saveUser, editUserInformation, deleteUserRecord, openEvidenceLocation } =
     createUserRecordSession({
       lastActivity,

@@ -1,9 +1,3 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
-import {
-  type PendingSync,
-  type StorageHealth,
-  type StorageRoot
-} from '../application/tracker-workflow-types.ts';
 import { systemEditAuditEntries, systemEditIsUnchanged } from '../application/system-edit.ts';
 import { notify } from '../components/NotificationCenter.tsx';
 import {
@@ -14,11 +8,7 @@ import {
   otherSystemCustomTypes,
   sameRequirementPolicy
 } from '../domain/requirement-policy.ts';
-import {
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import { type SystemRecord } from '../domain/tracker-models.ts';
 import { isValidTimeZone } from '../lib/compliance-time-zone.ts';
 import { oneLineText as oneLine } from '../lib/error-utils.ts';
 import { SessionLeaseLostError } from '../lib/portable-request-utils.ts';
@@ -40,72 +30,37 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-import {
-  type PublishResponse,
-  type StorageVerificationResponse as StorageVerificationResult
-} from '../infrastructure/portable-contracts.ts';
-import { type AccessMode } from '../lib/session-utils.ts';
-
-type SessionState = 'unmapped' | 'starting' | 'active' | 'idle' | 'logged-off' | 'blocked';
+import { type PageContext } from './page-context.ts';
 
 /** What selecting, editing, and deleting information systems use from the page. */
-export type SystemRecordContext = {
-  accessMode: AccessMode;
-  activateReadOnlyRecovery: (
-    systemId: string,
-    context: string,
-    error: unknown,
-    message: string,
-    healthMessage: string
-  ) => Promise<void>;
-  applyVerifiedSystemManifest: (systemId: string, value: unknown) => Promise<unknown>;
-  lastActivity: RefObject<number>;
-  offerLegacyWorkspaceRecovery: (
-    error: unknown,
-    root: StorageRoot,
-    logicalSystemId: string,
-    context: string
-  ) => Promise<boolean>;
-  pendingSync: PendingSync | null;
-  pendingSyncBySystem: RefObject<Map<string, PendingSync>>;
-  publishSystemWorkspace: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    onPhase?: (
-      phase: string,
-      detail?: string,
-      processed?: number,
-      total?: number,
-      unit?: string
-    ) => void
-  ) => Promise<PublishResponse>;
-  recordVerificationRecovery: (systemId: string, result: StorageVerificationResult) => void;
+export type SystemRecordContext = Pick<
+  PageContext,
+  | 'accessMode'
+  | 'activateReadOnlyRecovery'
+  | 'applyVerifiedSystemManifest'
+  | 'lastActivity'
+  | 'offerLegacyWorkspaceRecovery'
+  | 'pendingSync'
+  | 'pendingSyncBySystem'
+  | 'publishSystemWorkspace'
+  | 'recordVerificationRecovery'
+  | 'sessionId'
+  | 'sessionState'
+  | 'setFolderNames'
+  | 'setPendingSync'
+  | 'setSelected'
+  | 'setSessionMessage'
+  | 'setSessionState'
+  | 'setStorageHealth'
+  | 'setSystems'
+  | 'setUsers'
+  | 'syncAbort'
+  | 'systems'
+  | 'updateHealth'
+  | 'users'
+  | 'writeSystemManifest'
+> & {
   resetFilters: () => void;
-  sessionId: string;
-  sessionState: SessionState;
-  setFolderNames: Dispatch<SetStateAction<Record<string, string>>>;
-  setPendingSync: Dispatch<SetStateAction<PendingSync | null>>;
-  setSelected: Dispatch<SetStateAction<string>>;
-  setSessionMessage: Dispatch<SetStateAction<string>>;
-  setSessionState: Dispatch<SetStateAction<SessionState>>;
-  setStorageHealth: Dispatch<SetStateAction<Record<string, StorageHealth>>>;
-  setSystems: Dispatch<SetStateAction<SystemRecord[]>>;
-  setUsers: Dispatch<SetStateAction<UserRecord[]>>;
-  syncAbort: RefObject<AbortController | null>;
-  systems: SystemRecord[];
-  updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
-  users: UserRecord[];
-  writeSystemManifest: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    nextAliases?: RecognitionAlias[]
-  ) => Promise<{ saved: string; backup: string; unchanged: boolean }>;
 };
 
 /**
