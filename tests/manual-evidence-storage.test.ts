@@ -109,16 +109,6 @@ test('manual disable stores a disabled-name SAAR now and archives it with the ot
 test('manual re-enable queues the newest disabled SAAR to return to the active folder at Session Commit', () => {
   assert.match(page, /async function restoreDisabledSaarForReactivation/);
   assert.match(page, /disabledSaarFilename\(artifact\.filename\)/);
-  codeMatch(
-    page,
-    /sort\(\(left,right\)=>parseDate\(right\.filename\)!\.getTime\(\)-parseDate\(left\.filename\)!\.getTime\(\)\)\[0\]/
-  );
-  codeMatch(
-    page,
-    /target=preserveEvidenceExtension\(located\.path,filename\)/,
-    'a disabled SAAR stored as a plain PDF keeps its .pdf extension'
-  );
-  codeMatch(page, /relocateUserEvidenceFile\(root,located\.path,located\.ref,user,'SAAR',target\)/);
   codeMatch(page, /restoreQueued=reactivating&&!replacements\.has\('SAAR'\)/);
   codeMatch(
     page,

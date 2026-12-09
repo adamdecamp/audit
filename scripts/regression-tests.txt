@@ -116,6 +116,8 @@ tests/all-users-email.test.ts
 tests/organization-report-email.test.ts
 tests/deferred-audit.test.ts
 tests/browser-manifest-checksum.test.ts
+tests/disabled-saar-restore.test.ts
+tests/delete-user-archive.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

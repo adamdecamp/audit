@@ -133,3 +133,28 @@ export class MemoryDirectory {
 /** The directory as the app's storage-root type expects it. */
 export const asDirectoryHandle = (directory: MemoryDirectory) =>
   directory as unknown as FileSystemDirectoryHandle;
+
+/** A system folder holding the given files, keyed by slash-separated path, each with the given text. */
+export async function memoryFolderWith(files: Record<string, string>, name = 'SYSTEM') {
+  const root = new MemoryDirectory(name);
+  for (const [path, text] of Object.entries(files)) {
+    const parts = path.split('/');
+    let directory = root;
+    for (const part of parts.slice(0, -1))
+      directory = await directory.getDirectoryHandle(part, { create: true });
+    const file = await directory.getFileHandle(parts.at(-1)!, { create: true }),
+      writer = await file.createWritable();
+    await writer.write(text);
+    await writer.close();
+  }
+  return root;
+}
+
+/** Paths of every file in the folder, sorted. */
+export function filePaths(directory: MemoryDirectory, prefix = ''): string[] {
+  return [...directory.children.entries()]
+    .flatMap(([name, node]) =>
+      node instanceof MemoryDirectory ? filePaths(node, `${prefix}${name}/`) : [`${prefix}${name}`]
+    )
+    .sort();
+}
