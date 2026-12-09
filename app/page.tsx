@@ -91,6 +91,7 @@ import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requiremen
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
 import { UserDirectoryTable } from './components/UserDirectoryTable.tsx';
+import { dialogLabelFor, type PageModal } from './components/dialog-labels.ts';
 import { ComplianceStatTiles } from './components/ComplianceStatTiles.tsx';
 import { ShareWithOrganizationsModal } from './components/ShareWithOrganizationsModal.tsx';
 import { complianceFilterAll, matchesComplianceFilter } from './application/user-compliance.ts';
@@ -289,30 +290,7 @@ export default function Home() {
     );
   const [emailFilter, setEmailFilter] = useState('All email statuses'),
     [saarFilter, setSaarFilter] = useState('All SAAR statuses');
-  const [modal, setModal] = useState<
-      | 'systems'
-      | 'organizations'
-      | 'contacts'
-      | 'share'
-      | 'organization-status'
-      | 'archived'
-      | 'add'
-      | 'report'
-      | 'messages'
-      | 'user'
-      | 'evidence'
-      | 'renamer'
-      | 'unarchive'
-      | 'reconciliation'
-      | 'sync-scope'
-      | 'sync-review'
-      | 'last-results'
-      | 'restore'
-      | 'audit'
-      | 'operators'
-      | 'colors'
-      | null
-    >(null),
+  const [modal, setModal] = useState<PageModal | null>(null),
     [activeUser, setActiveUser] = useState<UserRecord | null>(null),
     [pendingSync, setPendingSync] = useState<PendingSync | null>(null),
     [syncOrganizations, setSyncOrganizations] = useState<string[]>([]),
@@ -1519,46 +1497,7 @@ export default function Home() {
             message: processing.detail ?? processing.phase
           }
         : sessionChangeSummary;
-  const modalLabel =
-    modal === 'systems'
-      ? 'Manage Information Systems'
-      : modal === 'organizations'
-        ? 'Manage Organizations'
-        : modal === 'contacts'
-          ? 'Organization Contacts'
-          : modal === 'share'
-            ? 'Share with Organizations'
-            : modal === 'organization-status'
-              ? 'Organization Status File'
-              : modal === 'archived'
-                ? 'Archived Systems'
-                : modal === 'add'
-                  ? 'Add User'
-                  : modal === 'messages'
-                    ? 'Prepare Compliance Email'
-                    : modal === 'report'
-                      ? 'Compliance Snapshot'
-                      : modal === 'user'
-                        ? 'User Record'
-                        : modal === 'renamer'
-                          ? 'Document Renamer'
-                          : modal === 'unarchive'
-                            ? 'Unarchive Evidence'
-                            : modal === 'reconciliation'
-                              ? 'Reconciliation'
-                              : modal === 'sync-review'
-                                ? 'Review Sync Results'
-                                : modal === 'last-results'
-                                  ? 'Last Results'
-                                  : modal === 'restore'
-                                    ? 'Restore Backup'
-                                    : modal === 'audit'
-                                      ? 'Audit Log'
-                                      : modal === 'operators'
-                                        ? 'Operator Directory'
-                                        : modal === 'colors'
-                                          ? 'Color Scheme'
-                                          : 'A.U.D.I.T. Dialog';
+  const modalLabel = dialogLabelFor(modal);
   const { syncMapped, applyVerifiedSync } = createSyncSession({
     effectiveSelected,
     failProcessing,

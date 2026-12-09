@@ -35,7 +35,8 @@ export const pageSourceFiles = [
   '../app/components/MessageAutomation.tsx',
   '../app/components/ComplianceReportModal.tsx',
   '../app/components/UserDirectoryTable.tsx',
-  '../app/components/ComplianceStatTiles.tsx'
+  '../app/components/ComplianceStatTiles.tsx',
+  '../app/components/dialog-labels.ts'
 ] as const;
 
 export function readPageSource() {
