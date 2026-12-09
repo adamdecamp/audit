@@ -128,13 +128,15 @@ import { PageModals, preloadPopupWindows } from './components/PageModals.tsx';
 import { createPageActions } from './services/page-actions.ts';
 import {
   loadSavedPreferences,
-  trackSessionActivity,
-  saveWorkspaceInBackground,
-  refreshSessionChangeSummary,
   checkpointSyncJob,
   offerSyncJobResume,
   listenForShutdownRequests
 } from './services/page-effects.ts';
+import {
+  trackSessionActivity,
+  saveWorkspaceInBackground,
+  refreshSessionChangeSummary
+} from './services/session-effects.ts';
 import { restoreMappedWorkspace } from './services/mapped-workspace-restore.ts';
 import {
   availableDirectoryFilters,

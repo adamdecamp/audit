@@ -34,6 +34,7 @@ export const pageSourceFiles = [
   '../app/services/page-actions.ts',
   '../app/services/page-effects.ts',
   '../app/services/mapped-workspace-restore.ts',
+  '../app/services/session-effects.ts',
   '../app/services/directory-view.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
