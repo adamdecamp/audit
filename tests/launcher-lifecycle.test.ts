@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { formatDeleteUserCompletionAudit } from '../app/application/user-deletion-service.ts';
 import { pageFunction, readPageSource, syncApplySource, syncMappedSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
 const workflowTypes = readFileSync(
@@ -36,10 +37,7 @@ test('folder mapping uses the foreground Windows Explorer folder picker', () => 
 });
 
 test('mapped-drive operations use bounded network-lag retries', () => {
-  const storage = readFileSync(
-    new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-    'utf8'
-  );
+  const storage = readPortableStorageSource();
   assert.match(storage, /NetworkRetryDelay/);
   assert.match(storage, /EnumerateScanFilesOnce/);
   assert.match(storage, /NetworkReadAttempts/);
@@ -219,10 +217,7 @@ test('Session Commit cannot be disconnected by its independent lease heartbeat',
     page.indexOf('async function logOff')
   );
   const leaseEffect = pageFunction('watchLeaseAndIdle');
-  const storage = readFileSync(
-    new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-    'utf8'
-  );
+  const storage = readPortableStorageSource();
   const renew = storage.slice(
     storage.indexOf('public bool RenewLease'),
     storage.indexOf('public bool OwnsLease')

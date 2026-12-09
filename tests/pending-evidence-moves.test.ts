@@ -17,6 +17,7 @@ import type { Artifact, SystemRecord, UserRecord } from '../app/domain/tracker-m
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic records only; no operational data.
 const user = (
@@ -497,7 +498,7 @@ test('released files and deleted users are archived at commit, and a blocked del
 test('record changes queue their file moves, and Session Commit and logoff run them before publishing', () => {
   const page = readPageSource(),
     launcher = read('portable-launcher/PortableManifestValidation.cs'),
-    storage = read('portable-launcher/PortableStorage.cs');
+    storage = readPortableStorageSource();
   const commit = page.slice(
     codeIndex(page, ' async function commitSession(){'),
     codeIndex(page, ' async function logOff(){')

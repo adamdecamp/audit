@@ -11,6 +11,7 @@ import { decodeRequirementPolicy } from '../app/domain/requirement-policy.ts';
 import { registerSystemRequirementPolicies } from '../app/domain/user-requirements.ts';
 import { pageFunction, readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
+import { portableStorageFiles, readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic settings only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -239,14 +240,14 @@ test('a chosen folder is only inspected until the app accepts it, so a refusal c
 
 test('A.U.D.I.T. uses its own port and local folders', () => {
   const program = read('../portable-launcher/Program.cs'),
-    storage = read('../portable-launcher/PortableStorage.cs'),
+    storage = readPortableStorageSource(),
     profile = read('../portable-launcher/OperatorProfile.cs');
   assert.match(program, /private const int DefaultPort = 38474;/);
   assert.match(profile, /LocalApplicationData\), "AUDIT", "System"\)/);
   assert.match(storage, /LocalApplicationData\), "AUDIT", "Tracker", "folder-mappings\.json"\)/);
   for (const file of [
     'Program.cs',
-    'PortableStorage.cs',
+    ...portableStorageFiles,
     'OperatorProfile.cs',
     'OutlookSendFrom.cs',
     'PortableWorkspaceReconciliation.cs',

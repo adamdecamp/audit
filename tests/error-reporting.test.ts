@@ -4,6 +4,7 @@ import test from 'node:test';
 import { installGlobalErrorReporting } from '../app/lib/error-report-events.ts';
 import { errorReportDetail } from '../app/lib/error-utils.ts';
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 test('uncaught browser errors and unhandled rejections reach the central reporter', async () => {
   const listeners = new Map<string, (event: unknown) => void>(),
@@ -49,10 +50,7 @@ test('launcher failures and unavailable shares retain a daily error report', () 
       new URL('../portable-launcher/Program.cs', import.meta.url),
       'utf8'
     ),
-    storage = readFileSync(
-      new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-      'utf8'
-    ),
+    storage = readPortableStorageSource(),
     page = readPageSource();
   assert.match(launcher, /Windows launcher storage operation/);
   assert.match(launcher, /storage\.StoreErrorReport\(systemId/);

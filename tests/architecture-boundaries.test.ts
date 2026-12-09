@@ -177,9 +177,29 @@ test('architectural size budgets prevent silent monolith growth', () => {
     );
   }
   assert.ok(
-    storageLines <= 5_110,
-    `PortableStorage.cs is ${storageLines} lines; extract a storage service before exceeding 5,110.`
+    storageLines <= 1_350,
+    `PortableStorage.cs is ${storageLines} lines; extract a storage service before exceeding 1,350.`
   );
+  // The areas split out of PortableStorage.cs, each with room to grow before it needs splitting again.
+  for (const [file, limit] of [
+    ['PortableSyncIndex.cs', 680],
+    ['PortableEvidenceOperations.cs', 980],
+    ['PortableAuditLog.cs', 385],
+    ['PortableLeases.cs', 200],
+    ['PortableDatabaseSnapshots.cs', 260],
+    ['PortablePublishedEvidence.cs', 175],
+    ['PortableLocalWorkspace.cs', 455],
+    ['PortableTransactions.cs', 130],
+    ['PortablePaths.cs', 370],
+    ['PortableDirectoryEnumeration.cs', 400],
+    ['PortableFileValidation.cs', 400]
+  ] as const) {
+    const lines = readFileSync(join(root, 'portable-launcher', file), 'utf8').split(/\r?\n/).length;
+    assert.ok(
+      lines <= limit,
+      `${file} is ${lines} lines; split it by responsibility before exceeding ${limit}.`
+    );
+  }
   assert.ok(
     launcherLines <= 1_065,
     `Program.cs is ${launcherLines} lines; extract endpoint policy before exceeding 1,065.`
@@ -215,4 +235,15 @@ test('tests read the page through readPageSource, so moving code out of page.tsx
     .map(path => relative(join(root, 'tests'), path).split(sep).join('/'))
     .filter(name => !pageOnly.includes(name));
   assert.deepEqual(direct, [], 'read the page with readPageSource() from tests/page-source.ts');
+});
+
+test('tests read PortableStorage through readPortableStorageSource, so splitting it keeps them valid', () => {
+  const direct = sourceFiles(join(root, 'tests'))
+    .filter(path => /portable-launcher\/PortableStorage\.cs'/.test(readFileSync(path, 'utf8')))
+    .map(path => relative(join(root, 'tests'), path).split(sep).join('/'));
+  assert.deepEqual(
+    direct,
+    [],
+    'read PortableStorage.cs and its partial files with readPortableStorageSource() from tests/portable-storage-source.ts'
+  );
 });

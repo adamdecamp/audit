@@ -5,11 +5,9 @@ import { performance } from 'node:perf_hooks';
 import { codeMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
-const storage = fs.readFileSync(
-  new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-  'utf8'
-);
+const storage = readPortableStorageSource();
 const page = readPageSource();
 const build = fs.readFileSync(new URL('../scripts/build-portable.ps1', import.meta.url), 'utf8');
 

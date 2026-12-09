@@ -7,13 +7,11 @@ import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const hash = async (text: string) => createHash('sha256').update(text).digest('hex');
 const page = readPageSource();
-const storage = readFileSync(
-  new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-  'utf8'
-);
+const storage = readPortableStorageSource();
 const status = readFileSync(
   new URL('../portable-launcher/PortableWorkspaceStatus.cs', import.meta.url),
   'utf8'

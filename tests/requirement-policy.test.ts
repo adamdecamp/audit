@@ -26,6 +26,7 @@ import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -424,7 +425,7 @@ test('the database carries the policy: decoded strictly, rolled back cleanly, va
   assert.deepEqual(rolled.systems, [{ id: 's1' }]);
   assert.equal(rollbackManifestV11ToV10({ version: 10, systems: [] }), undefined);
   const service = read('../app/application/manifest-service.ts'),
-    storage = read('../portable-launcher/PortableStorage.cs'),
+    storage = readPortableStorageSource(),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
     page = readPageSource(),
     modal = read('../app/components/SystemsModal.tsx');
