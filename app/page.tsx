@@ -350,8 +350,19 @@ export default function Home() {
     status: LegacyWorkspaceRecoveryStatus;
   } | null>(null);
   const [readOnlyRecovery, setReadOnlyRecovery] = useState<ReadOnlyRecovery | null>(null);
-  const sessionId = useRef(uid()).current,
-    lastActivity = useRef(Date.now()),
+  // Values fixed for the life of the page are created once by a lazy initializer, so nothing reads a ref or calls
+  // an impure function while rendering.
+  const [sessionId] = useState(uid),
+    [openedAt] = useState(Date.now),
+    [systemPayloadCache] = useState(() => new SystemCommitPayloadCache()),
+    [saveGenerations] = useState(() => new SaveGenerations()),
+    [pendingSyncs] = useState(() => new Map<string, PendingSync>()),
+    [committedHashes] = useState(() => new Map<string, string>()),
+    [publications] = useState(
+      () => new Map<string, { stateHash: string; promise: Promise<PublishResponse> }>()
+    ),
+    [syncDigestStore] = useState(createSyncDigests);
+  const lastActivity = useRef(openedAt),
     processingRunning = useRef(false),
     shutdownStarted = useRef(false),
     mappingRestoreStarted = useRef(false),
@@ -361,13 +372,9 @@ export default function Home() {
     leaseRenewPending = useRef(false),
     idleDisconnectPending = useRef(false),
     syncCheckpointWriteKey = useRef(''),
-    pendingSyncBySystem = useRef(new Map<string, PendingSync>()),
-    committedStateHashes = useRef(new Map<string, string>()),
-    systemPayloadCache = useRef(new SystemCommitPayloadCache()).current,
-    saveGenerations = useRef(new SaveGenerations()).current,
-    publicationBySystem = useRef(
-      new Map<string, { stateHash: string; promise: Promise<PublishResponse> }>()
-    );
+    pendingSyncBySystem = useRef(pendingSyncs),
+    committedStateHashes = useRef(committedHashes),
+    publicationBySystem = useRef(publications);
   useEffect(
     () =>
       installGlobalErrorReporting(async (context, error) => {
@@ -692,7 +699,7 @@ export default function Home() {
   // Evidence already recorded for a user stays accepted; Sync applies a system's digital-signature setting only to new evidence.
   const recordedEvidence = useMemo(() => recordedEvidenceKeys(users), [users]);
   // What each file's content check learned during the current Sync, so its analysis does not read the same file from the share again.
-  const syncDigests = useRef(createSyncDigests());
+  const syncDigests = useRef(syncDigestStore);
   /** A SAAR's fields from this Sync's content check when they are known; otherwise the file is read as before. */
   const readSaarOnce = async (
     evidence: { ref: EvidenceHandle; path: string; size?: number; lastModifiedUnixMs?: number },

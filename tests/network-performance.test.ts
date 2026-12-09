@@ -183,7 +183,7 @@ test('VPN startup reads only the selected system and reuses its verified manifes
 test('rapid UI edits are coalesced before background shared-drive saves', () => {
   codeMatch(page, /backgroundSaveDebounceMs=5000/);
   codeMatch(page, /window\.setTimeout\(\(\)=>void save\(\),backgroundSaveDebounceMs\)/);
-  codeMatch(page, /systemPayloadCache=useRef\(new SystemCommitPayloadCache\(\)\)/);
+  codeMatch(page, /\[systemPayloadCache\]=useState\(\(\)=>new SystemCommitPayloadCache\(\)\)/);
   codeMatch(
     systemCommitService,
     /this\.entry\.systems===systems&&this\.entry\.users===users&&this\.entry\.aliases===aliases&&this\.entry\.systemId===systemId/
@@ -253,7 +253,8 @@ test('unchanged database state avoids redundant shared writes and daily CSV rewr
     /String\.Equals\(StateHash\(existing\), requestedStateHash[\s\S]*?"unchanged", true/
   );
   assert.match(storage, /bool csvUnchanged = unchanged && File\.Exists\(csvPath\)/);
-  codeMatch(page, /committedStateHashes=useRef\(new Map<string,string>\(\)\)/);
+  codeMatch(page, /\[committedHashes\]=useState\(\(\)=>new Map<string,string>\(\)\)/);
+  codeMatch(page, /committedStateHashes=useRef\(committedHashes\)/);
   codeMatch(
     page,
     /if\(knownHash===stateHash\)return\{saved:previousSaved,backup:previousBackup,unchanged:true\}/
