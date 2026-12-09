@@ -9,7 +9,7 @@ import {
 import { applicationFullName, applicationName, editionLabel } from '../app/lib/app-edition.ts';
 import { decodeRequirementPolicy } from '../app/domain/requirement-policy.ts';
 import { registerSystemRequirementPolicies } from '../app/domain/user-requirements.ts';
-import { readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 // Synthetic settings only; no operational data.
@@ -57,10 +57,7 @@ test('A.U.D.I.T. names itself, with its edition, wherever it introduces itself',
 });
 
 test('deleting a system other than the one in use leaves that session, its lease, and its unpublished work alone', () => {
-  const page = readPageSource(),
-    start = page.indexOf('async function deleteInformationSystem('),
-    remove = page.slice(start, page.indexOf('function openUser(', start));
-  assert.ok(start >= 0);
+  const remove = pageFunction('deleteInformationSystem');
   const keep = codeIndex(remove, 'if(activeSystemId&&activeSystemId!==systemId)return;');
   assert.ok(keep > 0, 'returns before touching the session');
   for (const reset of [
