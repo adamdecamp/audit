@@ -4,7 +4,7 @@ import {
   organizationStatusTrustNote,
   parseOrganizationStatusPackage
 } from '../application/organization-status-package.ts';
-import { notify } from '../components/NotificationCenter.tsx';
+import { notify } from '../lib/notifications.ts';
 import {
   downgradeLauncherSession,
   launcherHeaders,

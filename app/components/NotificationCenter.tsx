@@ -2,36 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { notificationSummary } from '../lib/notification-summary.ts';
+import {
+  type AppNotification,
+  type NotificationKind,
+  type NotificationListener,
+  subscribeToNotifications
+} from '../lib/notifications.ts';
 
-export type NotificationKind = 'info' | 'success' | 'warning' | 'error';
-export type AppNotification = {
-  id: string;
-  kind: NotificationKind;
-  title: string;
-  message: string;
-  createdAt: string;
-};
-type Listener = (notification: AppNotification) => void;
-const listeners = new Set<Listener>();
-
-export function notify(message: string, kind: NotificationKind = 'info', title?: string) {
-  const clean = String(message).replaceAll('\u0000', '').trim();
-  if (!clean) return;
-  const defaults: Record<NotificationKind, string> = {
-      info: 'Information',
-      success: 'Completed',
-      warning: 'Review Needed',
-      error: 'Action Failed'
-    },
-    notification: AppNotification = {
-      id: crypto.randomUUID(),
-      kind,
-      title: title ?? defaults[kind],
-      message: clean,
-      createdAt: new Date().toISOString()
-    };
-  listeners.forEach(listener => listener(notification));
-}
+export { notify, type AppNotification, type NotificationKind } from '../lib/notifications.ts';
 
 /** How long a notification stays before closing itself; errors stay until dismissed. */
 export const notificationLifetimeMs: Record<NotificationKind, number | undefined> = {
@@ -45,12 +23,9 @@ export function NotificationCenter() {
   const [items, setItems] = useState<AppNotification[]>([]),
     [held, setHeld] = useState<string[]>([]);
   useEffect(() => {
-    const listener: Listener = notification =>
+    const listener: NotificationListener = notification =>
       setItems(current => [notification, ...current].slice(0, 8));
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
+    return subscribeToNotifications(listener);
   }, []);
   // Close non-error notices on a timer, but never while the operator is hovering, focused, or reading details.
   useEffect(() => {

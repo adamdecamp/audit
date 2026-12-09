@@ -1,5 +1,5 @@
 // Small helpers shared by the page and its pop-up windows. Moved unchanged from app/page.tsx.
-import { notify } from '../components/NotificationCenter.tsx';
+import { notify } from '../lib/notifications.ts';
 import { baseRequirementKinds } from '../domain/user-requirements.ts';
 import type { ScanRejection } from '../application/tracker-workflow-types.ts';
 import {

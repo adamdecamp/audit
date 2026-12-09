@@ -3,7 +3,7 @@ import { createAuditAnchorReceipt } from '../application/audit-anchor.ts';
 import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
 import { type ReadOnlyRecovery } from '../application/read-only-recovery.ts';
 import { type AuditView } from '../application/tracker-workflow-types.ts';
-import { notify } from '../components/NotificationCenter.tsx';
+import { notify } from '../lib/notifications.ts';
 import { type RestoreCandidate, type RestoreDrillResult } from '../components/RecoveryPanel.tsx';
 import {
   type RecognitionAlias,

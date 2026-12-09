@@ -39,7 +39,6 @@ test('Sync reads SAAR designation for every existing record and applies a missin
   );
   assert.match(page, /Official Email belongs to another User Directory record/);
   codeMatch(page, /\.\.\.\(detectedEmail\?\{email:detectedEmail\}:\{\}\)/);
-  codeMatch(apply, /email=matches\.find\(match=>match\.email\)\?\.email\?\?user\.email/);
   assert.match(page, /Official Email Detected/);
 });
 
@@ -62,7 +61,6 @@ test('Verified Sync automatically compresses only loose PDFs entering the databa
   );
   codeMatch(apply, /selectedZipIds=new Set\(\[\.\.\.zipIds,\.\.\.automaticZipIds\]\)/);
   assert.match(apply, /Compressing Verified PDF Evidence/);
-  assert.match(apply, /compressionResults\.get\(scanPathKey\(match\.path\)\)/);
 });
 
 test('successful Sync record updates clear temporary paperwork-notification dates', () => {

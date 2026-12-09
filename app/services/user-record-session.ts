@@ -8,7 +8,7 @@ import {
   clearComplianceNotificationHistory,
   evidenceAssociationMatchesTransfer
 } from '../application/workflow-utils.ts';
-import { notify } from '../components/NotificationCenter.tsx';
+import { notify } from '../lib/notifications.ts';
 import { changeDescription } from '../domain/change-description.ts';
 import {
   type PendingEvidenceMove,
