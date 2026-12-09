@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { formatDeleteUserCompletionAudit } from '../app/application/user-deletion-service.ts';
-import { pageFunction, readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource, syncApplySource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
 const page = readPageSource();
@@ -199,7 +199,7 @@ test('long scans and verified updates hold the launcher and browser session acti
   assert.match(launcher, /\/api\/operation-idle/);
   assert.match(launcher, /activeStorageRequests > 0 \|\| longOperationActive/);
   assert.match(launcher, /lastLongOperationHeartbeatUtc >= TimeSpan\.FromMinutes\(5\)/);
-  const apply = pageFunction('applyVerifiedSync');
+  const apply = syncApplySource();
   codeMatch(apply, /syncInProgress\.current=true/);
   assert.match(apply, /startLauncherProtectedOperation\(\)/);
   codeMatch(apply, /finally\{finishLauncherOperation\?\.\(\);syncInProgress\.current=false/);
@@ -297,12 +297,15 @@ test('evidence that fails canonical folder routing cannot enter database matchin
 });
 
 test('same-year supporting evidence can propose a missing-SAAR user in either Sync mode', () => {
-  const sync = pageFunction('syncMapped');
+  // The new-user step was split out of syncMapped; the same rules hold in both.
+  const sync = pageFunction('syncMapped'),
+    newUsers = pageFunction('proposeSyncNewUsers');
   codeMatch(
-    sync,
+    newUsers,
     /sameYearSupportingEvidenceEligible\(item\.filename,scanDate,complianceTimeZoneFor\(sourceSystem\.id\)\)/
   );
   codeDoesNotMatch(sync, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
+  codeDoesNotMatch(newUsers, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
 });
 
 test('a live heartbeat cancels only a pending browser-closed shutdown', () => {
@@ -326,7 +329,7 @@ test('lease loss stops active work and preserves the current Sync review', () =>
     page,
     /renewOrReacquireLease\(root,sessionId\)\.then\(result=>\{if\(!result\.acquired\)\{if\(protectedOperationActive\(systemId\)\)return;syncAbort\.current\?\.abort\(\)/
   );
-  const apply = pageFunction('applyVerifiedSync');
+  const apply = syncApplySource();
   codeMatch(apply, /if\(error instanceof SessionLeaseLostError\)throw error/g);
   codeMatch(apply, /pendingSyncBySystem\.current\.set\(failedSystemId,pendingSync\)/);
   assert.match(apply, /Verified Sync Paused/);
@@ -337,7 +340,7 @@ test('lease loss stops active work and preserves the current Sync review', () =>
 });
 
 test('a recoverable verified Sync error preserves review and cleanup actions', () => {
-  const apply = pageFunction('applyVerifiedSync');
+  const apply = syncApplySource();
   codeMatch(
     apply,
     /pendingSyncBySystem\.current\.set\(failedSystemId,pendingSync\);setPendingSync\(pendingSync\)/
@@ -348,7 +351,7 @@ test('a recoverable verified Sync error preserves review and cleanup actions', (
 });
 
 test('selected updates retain exact paths through optional PDF compression', () => {
-  const apply = pageFunction('applyVerifiedSync');
+  const apply = syncApplySource();
   codeMatch(workflowTypes, /type SyncCandidate=\{[^}]*path:string/);
   assert.match(apply, /compressionResults\.get\(scanPathKey\(match\.path\)\)/);
   codeMatch(apply, /path:compressedResult\?\.path\?\?match\.path/);

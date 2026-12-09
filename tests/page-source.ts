@@ -19,7 +19,16 @@ export const pageSourceFiles = [
   '../app/services/lease-watch.ts',
   '../app/services/background-save.ts',
   '../app/services/session-change-watch.ts',
+  '../app/services/sync-scan.ts',
+  '../app/services/sync-archive-candidates.ts',
   '../app/services/sync-session.ts',
+  '../app/services/sync-identity.ts',
+  '../app/services/sync-collision-review.ts',
+  '../app/services/sync-evidence-matching.ts',
+  '../app/services/sync-new-users.ts',
+  '../app/services/sync-duplicate-candidates.ts',
+  '../app/services/sync-apply-records.ts',
+  '../app/services/sync-apply-verification.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
   '../app/services/page-helpers.ts',
@@ -63,4 +72,14 @@ export function pageFunction(name: string) {
     if (found) return found;
   }
   throw new Error(`function ${name} was not found in the page source files`);
+}
+
+/**
+ * Applying a Sync review: applyVerifiedSync and the steps split out of it, in the order they run, so checks on the
+ * whole apply workflow still see every step.
+ */
+export function syncApplySource() {
+  return ['applyVerifiedSync', 'applySyncReviewToUsers', 'verifyAppliedSyncEvidence']
+    .map(pageFunction)
+    .join('\n');
 }
