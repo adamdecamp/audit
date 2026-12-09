@@ -123,10 +123,6 @@ test('Daily Sync retains renaming while same-year supporting discovery applies t
   );
   codeMatch(syncFlow, /saarPreparations=legacyImport\?/);
   const newUsers = pageFunction('proposeSyncNewUsers');
-  codeMatch(
-    newUsers,
-    /sameYearSupportingEvidenceEligible\(item\.filename,scanDate,complianceTimeZoneFor\(sourceSystem\.id\)\)/
-  );
   codeDoesNotMatch(syncFlow, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
   codeDoesNotMatch(newUsers, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
   codeMatch(

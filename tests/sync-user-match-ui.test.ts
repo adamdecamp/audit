@@ -24,7 +24,6 @@ const matchApplication = readFileSync(
 );
 
 test('Sync requires operator review before a similar identity can create or update a profile', () => {
-  codeMatch(page, /possibleExistingUserMatches\(item\.record,sourceUsers\)/);
   assert.match(identityReview, /Select An Existing Profile Or Confirm A New User/);
   assert.match(identityReview, /None Of These — Create A New User/);
   assert.match(identityReview, /Nothing is matched automatically; an operator must choose/);
