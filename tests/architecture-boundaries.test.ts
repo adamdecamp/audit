@@ -155,6 +155,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/workspace-session.ts', 50_000],
     ['services/workspace-recovery.ts', 7_000],
     ['services/workspace-publication.ts', 16_000],
+    ['services/workspace-shutdown.ts', 11_000],
     ['services/record-edits.ts', 30_000],
     ['services/reports-recovery.ts', 26_000],
     ['components/PageModals.tsx', 16_000],
