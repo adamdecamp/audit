@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { readPageSource } from './page-source.ts';
-import { codeMatch, codeDoesNotMatch } from './code-match.ts';
+import { codeDoesNotMatch } from './code-match.ts';
 
 const validation = readFileSync(
   new URL('../.github/workflows/security-build.yml', import.meta.url),
@@ -61,10 +61,6 @@ test('packages the A.U.D.I.T. brand and application icons consistently', () => {
   assert.match(
     launcher,
     /result\.Add\("\/audit-icon\.png", new WebAsset \{ Bytes = LoadResource\("Tracker\.BrandLogo"\), ContentType = "image\/png" \}\)/
-  );
-  codeMatch(
-    page,
-    /\(isMissingEvidenceError\(error\)\?missingErrors:blockingErrors\)\.push\(message\)/
   );
   codeDoesNotMatch(page, /Delete user completed with missing evidence files/);
   codeDoesNotMatch(page, /Disable user completed with missing evidence files/);

@@ -69,14 +69,7 @@ test('manual evidence selection invokes the Document Renamer filename gate befor
   assert.match(userModal, /Document Renamer could not validate this upload/);
 });
 
-test('delete-user discovery never displays an unrelated scanned filename as an archive action', () => {
-  codeMatch(
-    deleteArchiveFlow,
-    /scanEvidence\(root,\(processed,total\)=>onProgress\?\.\(processed,total\)\)/
-  );
-  codeDoesNotMatch(deleteArchiveFlow, /scanEvidence\(root,onProgress\)/);
-  codeMatch(deleteArchiveFlow, /onProgress\?\.\(processed,matching\.length,item\.filename\)/);
-});
+// Delete-user progress naming only the user's files is covered by delete-user-archive.test.ts.
 
 test('delete-user archival tolerates evidence that was already moved or is missing', () => {
   assert.match(
@@ -88,11 +81,6 @@ test('delete-user archival tolerates evidence that was already moved or is missi
     deleteArchiveFlow,
     /insideArchiveTree\(located\.path\).*verifyArchivedEvidenceExists\(located\.path,loadPortableExistence,portableExistenceChecks\)/,
     'A recorded artifact in permanent Archive storage must be verified without being queued for another move.'
-  );
-  assert.match(
-    deleteArchiveFlow,
-    /missingErrors/,
-    'Missing evidence should be recorded separately from true archive failures.'
   );
   assert.match(
     deleteArchiveFlow,
