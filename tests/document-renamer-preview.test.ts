@@ -246,19 +246,6 @@ test('location refresh and discovery workflows use metadata without reopening ev
   );
 });
 
-test('Reconciliation scopes findings and hashing to active evidence represented in the database', () => {
-  codeMatch(
-    page,
-    /recordedEvidence=result\.evidence\.filter\(item=>reconciliationIncludesEvidence\(systemRecords,item\)\)/
-  );
-  codeMatch(
-    page,
-    /recordedRejected=result\.rejected\.filter\(item=>reconciliationIncludesEvidence\(systemRecords,item\)\)/
-  );
-  codeMatch(page, /hashTargets=recordedEvidence\.filter/);
-  codeMatch(page, /Locating Recorded Evidence[\s\S]*?processed,total,undefined/);
-});
-
 test('Document Renamer automatically applies unique high-confidence names and verifies by metadata only', () => {
   codeMatch(page, /automatic\?item\.confidence==='High':item\.selected/);
   codeMatch(

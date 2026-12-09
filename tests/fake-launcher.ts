@@ -1,0 +1,49 @@
+// A stand-in for the portable launcher's loopback storage API. Installs a
+// global fetch that answers `/api/storage/{systemId}/{action}` from handlers
+// and records every request, so services that talk to a portable root can run
+// under node without the C# launcher.
+
+export type LauncherRequest = {
+  method: string;
+  action: string;
+  query: URLSearchParams;
+  body: unknown;
+};
+
+export type LauncherHandler = (request: LauncherRequest) => unknown;
+
+export type FakeLauncher = {
+  requests: LauncherRequest[];
+  restore: () => void;
+};
+
+export function installFakeLauncher(
+  systemId: string,
+  handlers: Record<string, LauncherHandler>
+): FakeLauncher {
+  const previous = globalThis.fetch,
+    requests: LauncherRequest[] = [],
+    prefix = `/api/storage/${systemId}/`;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), 'http://127.0.0.1');
+    if (!url.pathname.startsWith(prefix)) return new Response('not found', { status: 404 });
+    const text = typeof init?.body === 'string' ? init.body : undefined,
+      request: LauncherRequest = {
+        method: init?.method ?? 'GET',
+        action: url.pathname.slice(prefix.length),
+        query: url.searchParams,
+        body: text === undefined ? undefined : JSON.parse(text)
+      };
+    requests.push(request);
+    const handler = handlers[request.action];
+    if (!handler) return new Response('not found', { status: 404 });
+    const result = handler(request);
+    return result instanceof Response
+      ? result
+      : new Response(JSON.stringify(result ?? {}), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+  }) as typeof fetch;
+  return { requests, restore: () => (globalThis.fetch = previous) };
+}
