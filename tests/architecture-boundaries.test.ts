@@ -130,11 +130,12 @@ test('architectural size budgets prevent silent monolith growth', () => {
     /\r?\n/
   ).length;
   assert.ok(
-    pageBytes <= 83_000,
-    `app/page.tsx has ${pageBytes} code bytes; extract behavior before exceeding 83,000.`
+    pageBytes <= 79_000,
+    `app/page.tsx has ${pageBytes} code bytes; extract behavior before exceeding 79,000.`
   );
   for (const [file, limit] of [
     ['services/access-mode-session.ts', 10_000],
+    ['services/notification-drafts.ts', 7_500],
     ['services/page-context.ts', 5_000],
     ['services/folder-mapping.ts', 14_000],
     ['services/reconciliation-session.ts', 10_000],
