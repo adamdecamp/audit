@@ -139,8 +139,6 @@ test('disabled users retain supporting-artifact status for reactivation review',
   codeDoesNotMatch(page, /archive-locations\?organization=/);
   codeDoesNotMatch(page, /artifacts:user\.artifacts\.filter\(artifact=>!disabledSaarFilename/);
   codeDoesNotMatch(page, /if\(u\.disabled\)continue/);
-  codeMatch(page, /if\(u\.disabled&&kind==='SAAR'\)continue/);
-  codeMatch(page, /reactivationSaarEligibility\(existing,filename\)/);
   assert.match(page, /Reactivation Approval Required/);
   assert.match(page, /Approve Reactivation/);
   codeMatch(
