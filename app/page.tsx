@@ -48,11 +48,6 @@ import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { artifactKindFromFilename } from './lib/filename-utils.ts';
 
 import { type NotificationState } from './application/notification-utils.ts';
-import {
-  defaultDirectoryPageSize,
-  directoryPageSize,
-  paginateItems
-} from './lib/pagination-utils.ts';
 import { startPortablePresenceHeartbeat } from './lib/portable-request-utils.ts';
 import { normalizePrivilegedTypes } from './lib/privileged-type-utils.ts';
 import { saarReadFromFields } from './application/saar-read-result.ts';
@@ -71,7 +66,6 @@ import { registerSystemTimeZones } from './lib/compliance-time-zone.ts';
 import { signatureRequiredKindsUnder } from './domain/requirement-policy.ts';
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
-import { complianceFilterAll } from './application/user-compliance.ts';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import type {
@@ -139,24 +133,15 @@ import {
 } from './services/session-effects.ts';
 import { restoreMappedWorkspace } from './services/mapped-workspace-restore.ts';
 import {
-  availableDirectoryFilters,
-  filterDirectoryUsers,
-  directorySystemColumns,
-  shownDirectoryColumns
-} from './services/directory-view.ts';
+  directoryColumns,
+  useDirectoryState,
+  useDirectoryView
+} from './hooks/useDirectoryState.ts';
 const RecoveryCenterLayer = lazy(() =>
   import('./components/OperationalPanels.tsx').then(module => ({
     default: module.RecoveryCenterLayer
   }))
 );
-const directoryColumns = [
-  ['SAAR', 'SAAR'],
-  ['DoD Cyber', 'DoD Cyber Cert'],
-  ['User Agreement', 'User Agreement'],
-  ['8140 Memo', '8140 Cert Memo'],
-  ['PRIV Training', 'Privileged User Training Cert'],
-  ['DTA Training', 'DTA Training']
-] as const;
 const directoryPreferencesKey = 'audit-directory-preferences-v1';
 const starterSystems: SystemRecord[] = [];
 const starterUsers: UserRecord[] = [];
@@ -178,24 +163,39 @@ export default function Home() {
     [users, setUsers] = useState<UserRecord[]>(starterUsers),
     [recognitionAliases, setRecognitionAliases] = useState<RecognitionAlias[]>([]),
     [selected, setSelected] = useState(''),
-    [query, setQuery] = useState(''),
-    [accountFilter, setAccountFilter] = useState('Active users'),
-    [roleFilter, setRoleFilter] = useState('All roles'),
-    [privTypeFilterChoice, setPrivTypeFilter] = useState('All privileged user types'),
-    [orgFilterChoice, setOrgFilter] = useState('All organizations'),
-    [affiliationFilterChoice, setAffiliationFilter] = useState('All affiliated organizations'),
-    [statusFilter, setStatusFilter] = useState('All statuses'),
-    [complianceFilter, setComplianceFilter] = useState<string>(complianceFilterAll),
     [reportPreset, setReportPreset] = useState<ReportPreset>(),
-    [statusOrganization, setStatusOrganization] = useState(''),
-    [artifactFilterChoice, setArtifactFilter] = useState('All artifacts'),
-    [directoryPageIndex, setDirectoryPageIndex] = useState(0),
-    [directoryRowsPerPage, setDirectoryRowsPerPage] = useState(defaultDirectoryPageSize),
-    [visibleColumnKinds, setVisibleColumnKinds] = useState<string[]>(
-      directoryColumns.map(([, kind]) => kind)
-    );
-  const [emailFilter, setEmailFilter] = useState('All email statuses'),
-    [saarFilter, setSaarFilter] = useState('All SAAR statuses');
+    [statusOrganization, setStatusOrganization] = useState('');
+  const directoryState = useDirectoryState(),
+    {
+      query,
+      setQuery,
+      accountFilter,
+      setAccountFilter,
+      roleFilter,
+      setRoleFilter,
+      privTypeFilterChoice,
+      setPrivTypeFilter,
+      orgFilterChoice,
+      setOrgFilter,
+      affiliationFilterChoice,
+      setAffiliationFilter,
+      statusFilter,
+      setStatusFilter,
+      complianceFilter,
+      setComplianceFilter,
+      artifactFilterChoice,
+      setArtifactFilter,
+      setDirectoryPageIndex,
+      directoryRowsPerPage,
+      setDirectoryRowsPerPage,
+      visibleColumnKinds,
+      setVisibleColumnKinds,
+      emailFilter,
+      setEmailFilter,
+      saarFilter,
+      setSaarFilter,
+      resetFilters
+    } = directoryState;
   const [modal, setModal] = useState<
       | 'systems'
       | 'organizations'
@@ -327,7 +327,20 @@ export default function Home() {
         setStatusFilter,
         setVisibleColumnKinds
       }),
-    []
+    // The directory's setters come from useDirectoryState; React keeps them stable, so this still runs once.
+    [
+      setAccountFilter,
+      setAffiliationFilter,
+      setArtifactFilter,
+      setDirectoryRowsPerPage,
+      setEmailFilter,
+      setOrgFilter,
+      setPrivTypeFilter,
+      setRoleFilter,
+      setSaarFilter,
+      setStatusFilter,
+      setVisibleColumnKinds
+    ]
   );
   useEffect(() => {
     if (!hydrated || !directoryPreferencesLoaded.current) return;
@@ -569,17 +582,6 @@ export default function Home() {
     signal: AbortSignal
   ) =>
     syncDigests.current.find(item)?.pdfSha256 ?? hashEvidencePdf(item.ref, item.filename, signal);
-  const { orgFilter, affiliationFilter, privTypeFilter, artifactFilter } =
-    availableDirectoryFilters({
-      orgFilterChoice,
-      affiliationFilterChoice,
-      privTypeFilterChoice,
-      artifactFilterChoice,
-      orgs,
-      affiliatedOrganizations,
-      privilegedTypes,
-      effectiveSelected
-    });
   const recoveryRoot = rootFor(effectiveSelected),
     recoveryRequest =
       recoveryRoot && isPortableRoot(recoveryRoot)
@@ -653,75 +655,25 @@ export default function Home() {
   useEffect(() => {
     trackerWindow().__activeSystemId = effectiveSelected;
   }, [effectiveSelected]);
-  const visible = useMemo(
-    () =>
-      filterDirectoryUsers({
-        accountFilter,
-        affiliationFilter,
-        artifactFilter,
-        complianceFilter,
-        effectiveSelected,
-        emailFilter,
-        orgFilter,
-        privTypeFilter,
-        query,
-        roleFilter,
-        saarFilter,
-        statusFilter,
-        systemsById,
-        users
-      }),
-    [
-      users,
-      systemsById,
-      effectiveSelected,
-      accountFilter,
-      emailFilter,
-      saarFilter,
-      orgFilter,
-      affiliationFilter,
-      roleFilter,
-      privTypeFilter,
-      query,
-      statusFilter,
-      artifactFilter,
-      complianceFilter
-    ]
-  );
-  // A system's custom evidence types get their own columns. They show unless hidden here, so they never load hidden from saved preferences.
-  const customColumns = useMemo(
-      () =>
-        (systemsById.get(effectiveSelected)?.requirementPolicy?.customTypes ?? []).map(
-          type => [type.name, type.name] as const
-        ),
-      [effectiveSelected, systemsById]
-    ),
-    [hiddenCustomColumns, setHiddenCustomColumns] = useState<string[]>([]);
-  const systemColumns = useMemo(
-      () =>
-        directorySystemColumns({ customColumns, directoryColumns, effectiveSelected, systemsById }),
-      [customColumns, effectiveSelected, systemsById]
-    ),
-    shownColumnKinds = useMemo(
-      () => [
-        ...visibleColumnKinds,
-        ...customColumns.map(([, kind]) => kind).filter(kind => !hiddenCustomColumns.includes(kind))
-      ],
-      [visibleColumnKinds, customColumns, hiddenCustomColumns]
-    );
-  const chooseColumns = (kinds: string[]) => {
-    const custom = customColumns.map(([, kind]) => kind);
-    setVisibleColumnKinds(kinds.filter(kind => !custom.includes(kind)));
-    setHiddenCustomColumns(custom.filter(kind => !kinds.includes(kind)));
-  };
-  const shownColumns = useMemo(
-    () => shownDirectoryColumns({ shownColumnKinds, systemColumns, visible }),
-    [visible, systemColumns, shownColumnKinds]
-  );
-  const directoryPage = useMemo(
-    () => paginateItems(visible, directoryPageIndex, directoryPageSize(directoryRowsPerPage)),
-    [visible, directoryPageIndex, directoryRowsPerPage]
-  );
+  const {
+    orgFilter,
+    affiliationFilter,
+    privTypeFilter,
+    artifactFilter,
+    visible,
+    systemColumns,
+    shownColumnKinds,
+    chooseColumns,
+    shownColumns,
+    directoryPage
+  } = useDirectoryView(directoryState, {
+    users,
+    systemsById,
+    effectiveSelected,
+    orgs,
+    affiliatedOrganizations,
+    privilegedTypes
+  });
   // Tiles summarize the whole selected system so directory filters never change them.
   const stats = useMemo(
     () =>
@@ -790,20 +742,6 @@ export default function Home() {
     window.addEventListener('tracker:start-another-sync', startAnotherSync);
     return () => window.removeEventListener('tracker:start-another-sync', startAnotherSync);
   });
-  function resetFilters() {
-    setAccountFilter('Active users');
-    setEmailFilter('All email statuses');
-    setSaarFilter('All SAAR statuses');
-    setOrgFilter('All organizations');
-    setAffiliationFilter('All affiliated organizations');
-    setRoleFilter('All roles');
-    setPrivTypeFilter('All privileged user types');
-    setStatusFilter('All statuses');
-    setArtifactFilter('All artifacts');
-    setComplianceFilter(complianceFilterAll);
-    setQuery('');
-    setDirectoryPageIndex(0);
-  }
   const pendingCleanupCount = pendingSync
       ? pendingSync.archiveCandidates.length +
         pendingSync.zipCandidates.length +
