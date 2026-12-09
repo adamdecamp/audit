@@ -294,10 +294,6 @@ test('the page saves, restores, and clears last results at each Sync and Reconci
     'a saved review is reopened for action only while the records match'
   );
   codeMatch(page, /restoredSyncReview\(saved\.sync,root,saveGenerations\.current\(systemId\)\)/);
-  codeMatch(
-    page,
-    /savedReconciliation\(effectiveSelected,issues,result\.scanned,currentActor\(\)\)/
-  );
   assert.match(page, /setReconciliationSavedAt\(saved\.savedAtUtc\)/);
 });
 

@@ -121,6 +121,7 @@ tests/delete-user-archive.test.ts
 tests/user-record-session.test.ts
 tests/system-record-session.test.ts
 tests/workspace-save.test.ts
+tests/reconciliation-session.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

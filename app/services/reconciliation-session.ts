@@ -8,7 +8,7 @@ import {
   reconciliationIncludesEvidence,
   type ReconciliationIssue
 } from '../application/workflow-utils.ts';
-import { type LastResultsState } from '../components/LastResultsPanel.tsx';
+import type { LastResultsState } from '../components/LastResultsPanel.tsx';
 import { notify } from '../lib/notifications.ts';
 import { type SystemRecord } from '../domain/tracker-models.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
