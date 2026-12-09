@@ -52,7 +52,6 @@ import {
 import { sha256Hex } from './application/backup-utils.ts';
 
 import { csvRows, filteredDirectoryCsvRows } from './application/csv-utils.ts';
-import { errorDetail } from './lib/error-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { artifactKindFromFilename } from './lib/filename-utils.ts';
 
@@ -141,8 +140,6 @@ import {
   signatureRequiredFor
 } from './lib/evidence-signature.ts';
 
-import { decodeJsonResponse } from './infrastructure/runtime-decoders.ts';
-
 import {
   downgradeLauncherSession,
   launcherPost
@@ -152,7 +149,6 @@ import {
   readLegacyWorkspaceRecovery
 } from './infrastructure/legacy-workspace-recovery.ts';
 import {
-  decodeWorkspaceStatusResponse,
   type LegacyWorkspaceRecoveryResult,
   type LegacyWorkspaceRecoveryStatus,
   type OperatorDirectoryEntry,
@@ -181,6 +177,7 @@ import { outlookRequest, showOperationalError, uid, validEmail } from './service
 import { type ReportPreset, organizationServices } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
+import { watchSessionChanges } from './services/session-change-watch.ts';
 import { scheduleBackgroundSave } from './services/background-save.ts';
 import { watchLeaseAndIdle } from './services/lease-watch.ts';
 import { restoreSavedMappings } from './services/startup-restore.ts';
@@ -967,91 +964,32 @@ export default function Home() {
       nextAliases
     );
   }
-  useEffect(() => {
-    // Read-Only Access has no local changes to report, and the launcher refuses workspace-status without Full Access.
-    const root = rootFor(effectiveSelected);
-    if (
-      !hydrated ||
-      !effectiveSelected ||
-      !root ||
-      sessionState !== 'active' ||
-      !accessModeCanWrite(accessMode)
-    ) {
-      queueMicrotask(() => setSessionChangeSummary({ state: 'unavailable' }));
-      return;
-    }
-    const controller = new AbortController(),
-      timer = window.setTimeout(
-        () =>
-          void (async () => {
-            try {
-              setSessionChangeSummary({ state: 'checking' });
-              const { stateHash } = await systemCommitState(systems, users, effectiveSelected);
-              if (isPortableRoot(root)) {
-                const response = await portableRequest(root, 'workspace-status', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ stateHash }),
-                    signal: controller.signal
-                  }),
-                  status = await decodeJsonResponse(
-                    response,
-                    'Workspace status',
-                    decodeWorkspaceStatusResponse,
-                    64 * 1024
-                  );
-                // The launcher stores its own state hash format, which never equals this page's, so the database is judged by whether this page's state is saved locally and whether the launcher has local saves not yet published.
-                const databaseChangePending =
-                    status.dirty === undefined || status.metadataCurrent === undefined
-                      ? status.databaseChangePending
-                      : committedStateHashes.current.get(effectiveSelected) !== stateHash ||
-                        status.dirty ||
-                        !status.metadataCurrent,
-                  clean = !databaseChangePending && !status.evidenceWorkPending;
-                setSessionChangeSummary({
-                  state: clean ? 'clean' : status.interruptedRecovery ? 'attention' : 'pending',
-                  databaseChangePending,
-                  pendingEvidenceCount: status.pendingEvidenceCount,
-                  interruptedRecovery: status.interruptedRecovery,
-                  lastCommittedAt: status.saved,
-                  message: status.interruptedRecovery
-                    ? 'An interrupted publication or file transaction is preserved for recovery.'
-                    : undefined
-                });
-                return;
-              }
-              const clean = committedStateHashes.current.get(effectiveSelected) === stateHash;
-              setSessionChangeSummary({
-                state: clean ? 'clean' : 'pending',
-                databaseChangePending: !clean,
-                pendingEvidenceCount: 0,
-                lastCommittedAt: storageHealth[effectiveSelected]?.lastSaved
-              });
-            } catch (error) {
-              if (!controller.signal.aborted)
-                setSessionChangeSummary({
-                  state: 'unavailable',
-                  message: errorDetail(error, 'Local commit status could not be read.')
-                });
-            }
-          })(),
-        450
-      );
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [
-    hydrated,
-    effectiveSelected,
-    systems,
-    users,
-    recognitionAliases,
-    sessionState,
-    accessMode,
-    storageHealth,
-    systemCommitState
-  ]);
+  useEffect(
+    () =>
+      watchSessionChanges({
+        accessMode,
+        committedStateHashes,
+        effectiveSelected,
+        hydrated,
+        sessionState,
+        setSessionChangeSummary,
+        storageHealth,
+        systemCommitState,
+        systems,
+        users
+      }),
+    [
+      hydrated,
+      effectiveSelected,
+      systems,
+      users,
+      recognitionAliases,
+      sessionState,
+      accessMode,
+      storageHealth,
+      systemCommitState
+    ]
+  );
   useEffect(() => {
     trackerWindow().__activeSystemId = effectiveSelected;
   }, [effectiveSelected]);
