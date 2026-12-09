@@ -350,8 +350,13 @@ export default function Home() {
     status: LegacyWorkspaceRecoveryStatus;
   } | null>(null);
   const [readOnlyRecovery, setReadOnlyRecovery] = useState<ReadOnlyRecovery | null>(null);
-  const sessionId = useRef(uid()).current,
-    lastActivity = useRef(Date.now()),
+  // Values fixed for the life of the page are created once by a lazy initializer, so nothing reads a ref or calls
+  // an impure function while rendering.
+  const [sessionId] = useState(uid),
+    [openedAt] = useState(Date.now),
+    [systemPayloadCache] = useState(() => new SystemCommitPayloadCache()),
+    [saveGenerations] = useState(() => new SaveGenerations());
+  const lastActivity = useRef(openedAt),
     processingRunning = useRef(false),
     shutdownStarted = useRef(false),
     mappingRestoreStarted = useRef(false),
@@ -363,8 +368,6 @@ export default function Home() {
     syncCheckpointWriteKey = useRef(''),
     pendingSyncBySystem = useRef(new Map<string, PendingSync>()),
     committedStateHashes = useRef(new Map<string, string>()),
-    systemPayloadCache = useRef(new SystemCommitPayloadCache()).current,
-    saveGenerations = useRef(new SaveGenerations()).current,
     publicationBySystem = useRef(
       new Map<string, { stateHash: string; promise: Promise<PublishResponse> }>()
     );
