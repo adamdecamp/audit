@@ -28,17 +28,7 @@ test('a partial verification failure leaves the scan index retryable', () => {
   assert.match(apply, /available for retry without rescanning/);
 });
 
-test('Sync reads SAAR designation for every existing record and applies a missing Official Email', () => {
-  codeMatch(
-    page,
-    /read\?\?=await readSaarOnce\(evidence,controller\.signal,!existing\.email\.trim\(\)\)/
-  );
-  codeMatch(
-    page,
-    /read\.designation\?withSaarDesignationAffiliation\(existing\.affiliatedOrganizations,read\.designation\)/
-  );
-  assert.match(page, /Official Email belongs to another User Directory record/);
-  codeMatch(page, /\.\.\.\(detectedEmail\?\{email:detectedEmail\}:\{\}\)/);
+test('Sync review labels an Official Email it detected (behavior: sync-evidence-matching.test.ts)', () => {
   assert.match(page, /Official Email Detected/);
 });
 

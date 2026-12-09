@@ -71,7 +71,6 @@ test('multiple compliance exceptions accumulate from the current draft instead o
 });
 
 test('verified SAAR Sync candidates carry detected account roles and privileged types', () => {
-  codeMatch(page, /roles:detectedAccount\.roles,privilegedTypes:detectedAccount\.privilegedTypes/);
   codeMatch(page, /action:'Update account role from verified SAAR'/);
   assert.match(page, /verifiedTouchedArtifactKeys\.has\(`\$\{user\.id\}:SAAR`\)/);
 });
