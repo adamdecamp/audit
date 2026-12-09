@@ -157,7 +157,6 @@ test('DTA Training is an annual DTA requirement throughout the directory workflo
     statusUtils,
     /return date\?evidenceStatusAt\(kind,date,asOf,zoneFor\(user\),policyOf\(user\)\):'Missing'/
   );
-  codeMatch(page, /\['8140 Cert Memo','Privileged User Training Cert','DTA Training'\]/);
 });
 
 test('manual and synchronized evidence use organization-prefixed document folders', () => {
@@ -210,10 +209,7 @@ test('dashboard reports user-level compliance and age never removes overdue evid
     readFileSync(new URL('../app/application/user-compliance.ts', import.meta.url), 'utf8'),
     /required\.length>0&&required\.every\(kind=>statusFor\(user,kind,asOf\)==='Current'\)/
   );
-  codeMatch(
-    page,
-    /archiveCandidates=distinctByPath\(duplicateCandidates\),reworkCandidates=distinctByPath\(correctionSources\)/
-  );
+  codeMatch(page, /archiveCandidates=distinctByPath\(duplicateCandidates\)/);
   codeDoesNotMatch(page, /Recognizable filename date is more than 90 days overdue/);
 });
 

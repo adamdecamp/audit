@@ -291,10 +291,6 @@ test('same-year supporting evidence can propose a missing-SAAR user in either Sy
   // The new-user step was split out of syncMapped; the same rules hold in both.
   const sync = syncMappedSource(),
     newUsers = pageFunction('proposeSyncNewUsers');
-  codeMatch(
-    newUsers,
-    /sameYearSupportingEvidenceEligible\(item\.filename,scanDate,complianceTimeZoneFor\(sourceSystem\.id\)\)/
-  );
   codeDoesNotMatch(sync, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
   codeDoesNotMatch(newUsers, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
 });

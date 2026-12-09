@@ -143,10 +143,6 @@ test('encrypted evidence requires the complete filename gate in manual storage a
     page,
     /const activeSaarEvidence=scanResult\.evidence\.filter\(item=>!item\.encryptedPdf/
   );
-  codeMatch(page, /const emailAdmission=saarEmailAdmission\(emailResult\)/);
-  codeMatch(page, /if\(!emailAdmission\.allowed\)/);
-  codeMatch(page, /emailRequired:!emailAdmission\.missingOfficialEmail/);
-  codeMatch(page, /missingOfficialEmail:emailAdmission\.missingOfficialEmail/);
   assert.match(identityReview, /readOnly=\{!item\.missingOfficialEmail\}/);
   assert.match(identityReview, /Official Email Missing/);
   codeMatch(

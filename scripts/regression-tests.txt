@@ -37,6 +37,7 @@ tests/sync-scope.test.ts
 tests/sync-apply-isolation.test.ts
 tests/sync-apply-records.test.ts
 tests/sync-evidence-matching.test.ts
+tests/sync-new-users.test.ts
 tests/session-utils.test.ts
 tests/last-logon-utils.test.ts
 tests/last-logon-action-names.test.ts
