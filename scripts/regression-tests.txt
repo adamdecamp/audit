@@ -119,6 +119,7 @@ tests/browser-manifest-checksum.test.ts
 tests/disabled-saar-restore.test.ts
 tests/delete-user-archive.test.ts
 tests/user-record-session.test.ts
+tests/system-record-session.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

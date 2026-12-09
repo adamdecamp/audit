@@ -449,11 +449,6 @@ test('the database carries the policy: decoded strictly, rolled back cleanly, va
     'policies are registered before any status is computed'
   );
   codeMatch(
-    page,
-    /if\(requirementPolicy&&!sameRequirementPolicy\(requirementPolicy,undefined\)\)updated\.requirementPolicy=requirementPolicy;else delete updated\.requirementPolicy;/,
-    'the built-in rules are never stored as a copy'
-  );
-  codeMatch(
     modal,
     /const requirements=policyFromDraft\(editRequirements\);if\('error'in requirements\)\{setEditError\(requirements\.error\);return\}/,
     'an invalid row stops the save and says why'

@@ -440,12 +440,7 @@ test('one filename code means one type in every system', () => {
     ),
     [{ name: 'Charlie', types: [badge] }]
   );
-  const page = readPageSource(),
-    modal = read('../app/components/SystemsModal.tsx');
-  codeMatch(
-    page,
-    /const typeConflict=customTypeConflict\(addedCustomTypes\(requirementPolicy,previous\.requirementPolicy\),otherSystemCustomTypes\(systems,next\.id\)\);if\(typeConflict\)throw new Error\(typeConflict\);/
-  );
+  const modal = read('../app/components/SystemsModal.tsx');
   codeMatch(
     modal,
     /const typeConflict=customTypeConflict\(addedCustomTypes\(requirements\.policy,system\.requirementPolicy\),otherSystemCustomTypes\(systems,system\.id\)\);if\(typeConflict\)\{setEditError\(typeConflict\);return\}/,
@@ -613,11 +608,6 @@ test('a new custom code that is part of a built-in name is refused, but a saved 
   assert.ok(
     'policy' in policyFromDraft(draftFromPolicy(decodeRequirementPolicy(legacy)!)),
     'its saved type does not block other edits'
-  );
-  const page = readPageSource();
-  codeMatch(
-    page,
-    /filter\(type=>!savedCodes\.has\(`\$\{type\.name\}\\u0001\$\{type\.code\}`\)\)\.map\(type=>customCodeInsideBuiltInName\(type\.code\)\)\.find\(Boolean\);if\(codeProblem\)throw new Error\(codeProblem\)/
   );
 });
 
