@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource } from './page-source.ts';
 import { codeMatch, codeIndex } from './code-match.ts';
 
 // Map Folder for a system other than the open one used to switch the active system without publishing the open system's
 // workspace or releasing its editor lease, so other operators stayed locked out of it and its changes sat unpublished.
 const page = readPageSource(),
-  start = page.indexOf('async function mapFolder('),
-  mapping = page.slice(start, page.indexOf('async function scan(', start));
+  mapping = pageFunction('mapFolder');
 
 test('mapping another system’s folder publishes and releases the open system first, like switching systems', () => {
-  assert.ok(start >= 0);
   const leave = mapping.slice(
     codeIndex(mapping, 'const leaveOpenSystem=async()=>{'),
     codeIndex(mapping, 'const confirmFolder=async()=>{')

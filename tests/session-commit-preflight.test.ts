@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { decodeWorkspaceStatusResponse } from '../app/infrastructure/portable-contracts.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
-import { readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource } from './page-source.ts';
 
 const page = readPageSource();
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
@@ -67,10 +67,10 @@ test('workspace status decoder rejects malformed and contradictory status record
 });
 
 test('Session Commit checks local state before renewing the shared lease or publishing', () => {
-  const publish = page.slice(
-    page.indexOf('async function publishSystemWorkspace'),
-    page.indexOf('async function publishForShutdown')
-  );
+  const publish = [
+    pageFunction('publishSystemWorkspace'),
+    pageFunction('runQueuedEvidenceMoves')
+  ].join('\n');
   const statusIndex = publish.indexOf("'workspace-status"),
     noChangeIndex = publish.indexOf('.noChanges'),
     leaseIndex = publish.indexOf('requireActiveLease(h)'),
@@ -112,10 +112,10 @@ test('Session Commit reports distinct local, publication, verification, and fina
     page.indexOf('async function commitSession'),
     page.indexOf('async function logOff')
   );
-  const publish = page.slice(
-    page.indexOf('async function publishSystemWorkspace'),
-    page.indexOf('async function publishForShutdown')
-  );
+  const publish = [
+    pageFunction('publishSystemWorkspace'),
+    pageFunction('runQueuedEvidenceMoves')
+  ].join('\n');
   assert.match(commit, /Checking Local Changes/);
   assert.match(publish, /Preparing Evidence/);
   assert.match(publish, /Publishing to Shared Drive/);
@@ -189,10 +189,10 @@ test('logoff rechecks local evidence after a clean manual commit even when React
     page.indexOf('async function publishForShutdown'),
     page.indexOf('async function releaseLeaseForShutdown')
   );
-  const statusPath = page.slice(
-    page.indexOf('async function publishSystemWorkspace'),
-    page.indexOf('async function publishForShutdown')
-  );
+  const statusPath = [
+    pageFunction('publishSystemWorkspace'),
+    pageFunction('runQueuedEvidenceMoves')
+  ].join('\n');
   codeMatch(
     shutdown,
     /const queued=await runQueuedEvidenceMoves\(root,systemId\),result=await withOperationTimeout\(signal=>publishSystemWorkspace\(root,systemId,queued\.systems,queued\.users,signal\)/,

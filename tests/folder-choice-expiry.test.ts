@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { readPageSource } from './page-source.ts';
+import { pageFunction } from './page-source.ts';
 import { codeMatch, codeIndex } from './code-match.ts';
 
 // A chosen folder is held by the launcher for 10 minutes. If a confirmation dialog stays open longer, the final confirm
 // is refused and nothing is mapped, so the open session must stay as it was.
-const page = readPageSource(),
-  start = page.indexOf('async function mapFolder('),
-  mapping = page.slice(start, page.indexOf('async function scan(', start));
+const mapping = pageFunction('mapFolder');
 
 test('an expired or reused folder choice is refused by the launcher and maps nothing', () => {
   const program = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
@@ -20,7 +18,6 @@ test('an expired or reused folder choice is refused by the launcher and maps not
 });
 
 test('the app treats the folder as accepted only after the launcher confirms it', () => {
-  assert.ok(start >= 0);
   const confirm = mapping.slice(
     codeIndex(mapping, 'const confirmFolder=async()=>{'),
     // It ends where the portable-host branch begins; its own body now holds `};` from an object spread.

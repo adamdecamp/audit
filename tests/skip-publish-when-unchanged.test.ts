@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource } from './page-source.ts';
 import { codeMatch } from './code-match.ts';
 
 // Session Commit and log-off skip publication when nothing changed. The launcher's own noChanges compares state hashes in
 // two different formats and was never true, so publication always ran in full. The skip now uses the same signals as the
 // change indicator.
 const page = readPageSource(),
-  publish = page.slice(
-    page.indexOf('async function publishSystemWorkspace'),
-    page.indexOf('async function publishForShutdown')
+  publish = [pageFunction('publishSystemWorkspace'), pageFunction('runQueuedEvidenceMoves')].join(
+    '\n'
   );
 
 test('publication is skipped only when the records are saved, nothing is unpublished, and no evidence work waits', () => {
