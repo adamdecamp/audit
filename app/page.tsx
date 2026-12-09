@@ -129,13 +129,13 @@ import { createPageActions } from './services/page-actions.ts';
 import {
   loadSavedPreferences,
   trackSessionActivity,
-  restoreMappedWorkspace,
   saveWorkspaceInBackground,
   refreshSessionChangeSummary,
   checkpointSyncJob,
   offerSyncJobResume,
   listenForShutdownRequests
 } from './services/page-effects.ts';
+import { restoreMappedWorkspace } from './services/mapped-workspace-restore.ts';
 import {
   availableDirectoryFilters,
   filterDirectoryUsers,
