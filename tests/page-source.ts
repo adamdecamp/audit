@@ -13,6 +13,7 @@ export const pageSourceFiles = [
   '../app/services/system-record-session.ts',
   '../app/services/folder-mapping.ts',
   '../app/services/workspace-publication.ts',
+  '../app/services/access-mode-session.ts',
   '../app/services/sync-session.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
