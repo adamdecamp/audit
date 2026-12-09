@@ -359,10 +359,7 @@ test('selected updates retain exact paths through optional PDF compression', () 
 
 test('reconnection reuses a verified Full Access manifest and waits for a Read-Only refresh before activation', () => {
   assert.match(page, /async function readManifestAfterStorageSettles/);
-  const reconnect = page.slice(
-    page.indexOf('async function reconnect'),
-    page.indexOf('async function openRestore')
-  );
+  const reconnect = pageFunction('reconnect');
   codeMatch(
     reconnect,
     /if\(verification\.manifest\)await applyVerifiedSystemManifest\(systemId,verification\.manifest\)/
