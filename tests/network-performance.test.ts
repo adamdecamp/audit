@@ -253,7 +253,8 @@ test('unchanged database state avoids redundant shared writes and daily CSV rewr
     /String\.Equals\(StateHash\(existing\), requestedStateHash[\s\S]*?"unchanged", true/
   );
   assert.match(storage, /bool csvUnchanged = unchanged && File\.Exists\(csvPath\)/);
-  codeMatch(page, /committedStateHashes=useRef\(new Map<string,string>\(\)\)/);
+  codeMatch(page, /\[committedHashes\]=useState\(\(\)=>new Map<string,string>\(\)\)/);
+  codeMatch(page, /committedStateHashes=useRef\(committedHashes\)/);
   codeMatch(
     page,
     /if\(knownHash===stateHash\)return\{saved:previousSaved,backup:previousBackup,unchanged:true\}/

@@ -355,7 +355,13 @@ export default function Home() {
   const [sessionId] = useState(uid),
     [openedAt] = useState(Date.now),
     [systemPayloadCache] = useState(() => new SystemCommitPayloadCache()),
-    [saveGenerations] = useState(() => new SaveGenerations());
+    [saveGenerations] = useState(() => new SaveGenerations()),
+    [pendingSyncs] = useState(() => new Map<string, PendingSync>()),
+    [committedHashes] = useState(() => new Map<string, string>()),
+    [publications] = useState(
+      () => new Map<string, { stateHash: string; promise: Promise<PublishResponse> }>()
+    ),
+    [syncDigestStore] = useState(createSyncDigests);
   const lastActivity = useRef(openedAt),
     processingRunning = useRef(false),
     shutdownStarted = useRef(false),
@@ -366,11 +372,9 @@ export default function Home() {
     leaseRenewPending = useRef(false),
     idleDisconnectPending = useRef(false),
     syncCheckpointWriteKey = useRef(''),
-    pendingSyncBySystem = useRef(new Map<string, PendingSync>()),
-    committedStateHashes = useRef(new Map<string, string>()),
-    publicationBySystem = useRef(
-      new Map<string, { stateHash: string; promise: Promise<PublishResponse> }>()
-    );
+    pendingSyncBySystem = useRef(pendingSyncs),
+    committedStateHashes = useRef(committedHashes),
+    publicationBySystem = useRef(publications);
   useEffect(
     () =>
       installGlobalErrorReporting(async (context, error) => {
@@ -695,7 +699,7 @@ export default function Home() {
   // Evidence already recorded for a user stays accepted; Sync applies a system's digital-signature setting only to new evidence.
   const recordedEvidence = useMemo(() => recordedEvidenceKeys(users), [users]);
   // What each file's content check learned during the current Sync, so its analysis does not read the same file from the share again.
-  const syncDigests = useRef(createSyncDigests());
+  const syncDigests = useRef(syncDigestStore);
   /** A SAAR's fields from this Sync's content check when they are known; otherwise the file is read as before. */
   const readSaarOnce = async (
     evidence: { ref: EvidenceHandle; path: string; size?: number; lastModifiedUnixMs?: number },
