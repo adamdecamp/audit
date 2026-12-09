@@ -160,6 +160,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/record-edits.ts', 30_000],
     ['services/record-user-edits.ts', 19_000],
     ['services/reports-recovery.ts', 26_000],
+    ['services/backup-recovery.ts', 11_000],
     ['components/PageModals.tsx', 16_000],
     ['services/page-actions.ts', 12_500],
     ['services/page-effects.ts', 28_000],

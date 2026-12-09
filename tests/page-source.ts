@@ -30,6 +30,7 @@ export const pageSourceFiles = [
   '../app/services/record-edits.ts',
   '../app/services/record-user-edits.ts',
   '../app/services/reports-recovery.ts',
+  '../app/services/backup-recovery.ts',
   '../app/services/page-actions.ts',
   '../app/services/page-effects.ts',
   '../app/services/directory-view.ts',
