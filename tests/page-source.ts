@@ -28,6 +28,7 @@ export const pageSourceFiles = [
   '../app/services/workspace-shutdown.ts',
   '../app/services/workspace-map-folder.ts',
   '../app/services/record-edits.ts',
+  '../app/services/record-user-edits.ts',
   '../app/services/reports-recovery.ts',
   '../app/services/page-actions.ts',
   '../app/services/page-effects.ts',
