@@ -23,6 +23,7 @@ export const pageSourceFiles = [
   '../app/services/sync-scan-portable.ts',
   '../app/services/sync-scan-browser.ts',
   '../app/services/workspace-session.ts',
+  '../app/services/workspace-recovery.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
   '../app/services/page-actions.ts',
