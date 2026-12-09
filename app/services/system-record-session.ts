@@ -1,5 +1,5 @@
 import { systemEditAuditEntries, systemEditIsUnchanged } from '../application/system-edit.ts';
-import { notify } from '../components/NotificationCenter.tsx';
+import { notify } from '../lib/notifications.ts';
 import {
   addedCustomTypes,
   customCodeInsideBuiltInName,

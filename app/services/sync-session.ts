@@ -74,7 +74,7 @@ import {
 import { errorAuditAction, oneLineText as oneLine } from '../lib/error-utils.ts';
 import { evidenceValidationCacheVersion } from '../lib/version.ts';
 import { requiredKinds } from '../application/user-status-utils.ts';
-import { notify } from '../components/NotificationCenter.tsx';
+import { notify } from '../lib/notifications.ts';
 import { recordsFingerprint } from '../application/last-results.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import { showOperationalError, validEmail } from './page-helpers.ts';

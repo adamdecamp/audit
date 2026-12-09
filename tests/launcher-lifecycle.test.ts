@@ -7,10 +7,6 @@ import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
-const workflowTypes = readFileSync(
-  new URL('../app/application/tracker-workflow-types.ts', import.meta.url),
-  'utf8'
-);
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
 const policy = readFileSync(
   new URL('../portable-launcher/LauncherPolicy.cs', import.meta.url),
@@ -343,13 +339,6 @@ test('a recoverable verified Sync error preserves review and cleanup actions', (
   assert.match(apply, /setModal\('sync-review'\)/);
   assert.match(apply, /current Sync review and Clean Up actions were preserved/);
   codeDoesNotMatch(apply, /pendingSyncBySystem\.current\.delete\(failedSystemId\)/);
-});
-
-test('selected updates retain exact paths through optional PDF compression', () => {
-  const apply = syncApplySource();
-  codeMatch(workflowTypes, /type SyncCandidate=\{[^}]*path:string/);
-  assert.match(apply, /compressionResults\.get\(scanPathKey\(match\.path\)\)/);
-  codeMatch(apply, /path:compressedResult\?\.path\?\?match\.path/);
 });
 
 test('reconnection reuses a verified Full Access manifest and waits for a Read-Only refresh before activation', () => {

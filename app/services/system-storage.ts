@@ -1,6 +1,6 @@
 // The information system's database, backups, Sync index and job checkpoints, Document Renamer queue,
 // and startup storage verification, for both launcher and browser folders. Moved unchanged from app/page.tsx.
-import { notify } from '../components/NotificationCenter.tsx';
+import { notify } from '../lib/notifications.ts';
 import type { RestoreCandidate } from '../components/RecoveryPanel.tsx';
 import {
   backupSnapshotLimit,
