@@ -71,10 +71,7 @@ import {
   directoryPageSize,
   paginateItems
 } from './lib/pagination-utils.ts';
-import {
-  PortableStorageBusyError,
-  startPortablePresenceHeartbeat
-} from './lib/portable-request-utils.ts';
+import { startPortablePresenceHeartbeat } from './lib/portable-request-utils.ts';
 import { normalizePrivilegedTypes, privilegedTypeMatches } from './lib/privileged-type-utils.ts';
 import { type SyncMode } from './lib/sync-mode-utils.ts';
 import { saarReadFromFields } from './application/saar-read-result.ts';
@@ -164,7 +161,6 @@ import {
 } from './infrastructure/portable-contracts.ts';
 import {
   appendAudit,
-  backgroundSaveDebounceMs,
   currentActor,
   isPortableRoot,
   portableRequest,
@@ -185,6 +181,7 @@ import { outlookRequest, showOperationalError, uid, validEmail } from './service
 import { type ReportPreset, organizationServices } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
+import { scheduleBackgroundSave } from './services/background-save.ts';
 import { watchLeaseAndIdle } from './services/lease-watch.ts';
 import { restoreSavedMappings } from './services/startup-restore.ts';
 import { createFolderMapping } from './services/folder-mapping.ts';
@@ -656,74 +653,25 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessMode, hydrated, sessionId]);
   // Persist only the actively leased system.
-  useEffect(() => {
-    if (!automaticSaveAllowed(hydrated, sessionState, syncRunning, accessMode)) return;
-    const systemId = selected || trackerWindow().__activeSystemId,
-      root = rootFor(systemId);
-    if (!systemId || !root) return;
-    let cancelled = false,
-      timer: number | undefined;
-    const save = async (attempt = 0) => {
-      try {
-        await writeSystemManifest(root, systemId, systems, users);
-        if (!cancelled)
-          setSessionMessage(current =>
-            current.startsWith('A background save was deferred') ? '' : current
-          );
-      } catch (error) {
-        if (cancelled) return;
-        if (error instanceof PortableStorageBusyError) {
-          setSessionMessage(
-            'A background save was deferred while another verified storage operation was finishing. Your exclusive session remains active.'
-          );
-          updateHealth(systemId, {
-            status: 'checking',
-            message: 'Background save deferred until the active storage operation completes.'
-          });
-          if (attempt < 12) {
-            timer = window.setTimeout(() => void save(attempt + 1), 5000);
-            return;
-          }
-          await reportOperationalError(
-            'Automatic shared-system save remained deferred for one minute.',
-            error,
-            systemId
-          );
-          updateHealth(systemId, {
-            status: 'error',
-            message:
-              'Background save remains pending; the session is still active and the next record change or shutdown will retry it.'
-          });
-          return;
-        }
-        const reported = await reportOperationalError(
-          'Automatic shared-system save failed.',
-          error,
-          systemId
-        );
-        setSessionMessage(reported.message);
-        setSessionState('blocked');
-      }
-    };
-    // Coalesce rapid edits; explicit operations still save immediately.
-    void launcherPost('/api/backup-dirty', true);
-    timer = window.setTimeout(() => void save(), backgroundSaveDebounceMs);
-    return () => {
-      cancelled = true;
-      if (timer !== undefined) window.clearTimeout(timer);
-    };
+  useEffect(
+    () =>
+      scheduleBackgroundSave({
+        accessMode,
+        hydrated,
+        selected,
+        sessionState,
+        setSessionMessage,
+        setSessionState,
+        syncRunning,
+        systems,
+        updateHealth,
+        users,
+        writeSystemManifest
+      }),
     // writeSystemManifest is component-scoped; the explicit state inputs below define when a background save is required.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    accessMode,
-    hydrated,
-    systems,
-    users,
-    recognitionAliases,
-    sessionState,
-    selected,
-    syncRunning
-  ]);
+    [accessMode, hydrated, systems, users, recognitionAliases, sessionState, selected, syncRunning]
+  );
   useEffect(() => {
     if (hydrated)
       try {
