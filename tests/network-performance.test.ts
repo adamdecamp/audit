@@ -3,12 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { pageFunction, readPageSource, syncApplySource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
-const storage = fs.readFileSync(
-  new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-  'utf8'
-);
+const storage = readPortableStorageSource();
 const publicationRecovery = fs.readFileSync(
   new URL('../portable-launcher/PublicationRecovery.cs', import.meta.url),
   'utf8'
@@ -42,10 +40,7 @@ test('portable database and CSV backup use one serialized launcher commit', () =
 });
 
 test('local Complete evidence is never treated as a publication source', () => {
-  const storage = fs.readFileSync(
-    new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-    'utf8'
-  );
+  const storage = readPortableStorageSource();
   const recovery = fs.readFileSync(
     new URL('../portable-launcher/PublicationRecovery.cs', import.meta.url),
     'utf8'

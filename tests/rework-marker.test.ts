@@ -9,12 +9,10 @@ import {
 import { organizationCleanupDirectory } from '../app/application/document-renamer-utils.ts';
 import { readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
-const storage = readFileSync(
-  new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-  'utf8'
-);
+const storage = readPortableStorageSource();
 const marker = readFileSync(
   new URL('../portable-launcher/PortableReworkMarker.cs', import.meta.url),
   'utf8'

@@ -43,6 +43,7 @@ import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -382,7 +383,7 @@ test('Use Built-in Rules resets the built-in rules and keeps the system’s cust
 });
 
 test('a short custom type name never makes an organization folder look like a type folder', () => {
-  const storage = read('../portable-launcher/PortableStorage.cs'),
+  const storage = readPortableStorageSource(),
     systemStorage = read('../app/services/system-storage.ts'),
     evidence = read('../app/services/evidence-storage.ts');
   assert.match(
@@ -494,7 +495,7 @@ test('a clash already saved on two workstations never blocks other edits, but a 
 });
 
 test('the launcher accepts each system’s custom folders, learns them on every read, and creates only built-in folders up front', () => {
-  const storage = read('../portable-launcher/PortableStorage.cs'),
+  const storage = readPortableStorageSource(),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
     page = readPageSource();
   assert.equal(

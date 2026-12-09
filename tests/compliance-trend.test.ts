@@ -17,6 +17,7 @@ import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic records only; no operational data.
 registerSystemTimeZones([{ id: 's1', timeZone: 'UTC' }]);
@@ -287,7 +288,7 @@ test('the dashboard chart follows the directory filters and history is recorded 
 test('the database format carries the history: decoded strictly, validated by the launcher, never a merge conflict', () => {
   const service = read('../app/application/manifest-service.ts'),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
-    storage = read('../portable-launcher/PortableStorage.cs'),
+    storage = readPortableStorageSource(),
     merge = read('../portable-launcher/PortableWorkspaceReconciliation.cs');
   codeMatch(
     service,

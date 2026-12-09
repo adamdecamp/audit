@@ -31,6 +31,7 @@ import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -245,7 +246,7 @@ test('archived evidence moves to Superseded after the system’s retention perio
 });
 
 test('every view, draft, and archive move reads the system’s own window and retention', () => {
-  const launcher = read('../portable-launcher/PortableStorage.cs'),
+  const launcher = readPortableStorageSource(),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
     browser = read('../app/services/evidence-storage.ts'),
     page = readPageSource(),

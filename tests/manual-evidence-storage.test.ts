@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readPageSource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
 const directoryHeader = readFileSync(
@@ -14,10 +15,7 @@ const policy = readFileSync(
   new URL('../portable-launcher/LauncherPolicy.cs', import.meta.url),
   'utf8'
 );
-const storage = readFileSync(
-  new URL('../portable-launcher/PortableStorage.cs', import.meta.url),
-  'utf8'
-);
+const storage = readPortableStorageSource();
 const storageRequest = readFileSync(
   new URL('../app/infrastructure/portable-storage-request.ts', import.meta.url),
   'utf8'

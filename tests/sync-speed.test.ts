@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { PDFDocument } from 'pdf-lib';
 import {
@@ -13,10 +12,10 @@ import {
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
+import { readPortableStorageSource } from './portable-storage-source.ts';
 
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const page = readPageSource(),
-  storage = read('../portable-launcher/PortableStorage.cs');
+  storage = readPortableStorageSource();
 const syntheticPdf = async () => {
   const document = await PDFDocument.create();
   document.addPage([200, 200]);
