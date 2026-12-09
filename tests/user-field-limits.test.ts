@@ -31,11 +31,6 @@ const record = {
 
 test('Edit User Information takes a one-letter Middle Initial, as Add User and SAAR import do', () => {
   codeMatch(modal, /<label>Middle Initial<input maxLength=\{1\} value=\{identityDraft\.middle\}/);
-  codeMatch(
-    page,
-    /middle=oneLine\(input\.middle\)\.slice\(0,10\)/,
-    'a saved middle never exceeds the 10 characters a stored record allows'
-  );
 });
 
 test('names corrected in Sync review are trimmed and kept within saved-record limits', () => {

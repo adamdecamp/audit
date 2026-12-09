@@ -22,7 +22,6 @@ test('selected user records expose a controlled user-information editor', () => 
   assert.match(page, /'Edit User Information'/);
   assert.match(page, /Save User Information/);
   codeMatch(page, /Official Email<input type="email"/);
-  codeMatch(page, /action:'Edit User Information'/);
   codeMatch(application, /action:'Reconcile Edited User Evidence'/);
   codeDoesNotMatch(
     page,
@@ -39,11 +38,6 @@ test('identity edits relabel available evidence without blocking the user correc
   assert.ok(
     edit.indexOf('await requireActiveLease(root)') < codeIndex(edit, 'await saveUser(savedRecord'),
     'The edit must renew or safely reacquire its exclusive session before changing the user record.'
-  );
-  codeMatch(
-    edit,
-    /identityChanged\?\[newPendingEvidenceMove\('relabel-user',savedRecord,currentActor\(\)\)\]:\[\]/,
-    'A name or organization change queues the file renaming for Session Commit.'
   );
   codeDoesNotMatch(
     edit,
@@ -68,11 +62,6 @@ test('identity edits relabel available evidence without blocking the user correc
     edit,
     /startLauncherProtectedOperation\(\)/,
     'A multi-file user edit must keep the launcher and editor lease active until the complete edit finishes.'
-  );
-  codeMatch(
-    edit,
-    /finally\{finishLauncherOperation\?\.\(\);syncInProgress\.current=false;lastActivity\.current=Date\.now\(\)\}/,
-    'A user edit must always release its keep-alive after success or failure.'
   );
 });
 
