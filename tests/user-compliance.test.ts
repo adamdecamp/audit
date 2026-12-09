@@ -119,7 +119,7 @@ test('the snapshot names say what each one produces', () => {
     ),
     /<strong>Organization Status File<\/strong>/
   );
-  codeMatch(page, /modal==='organization-status'\?'Organization Status File'/);
+  codeMatch(page, /'organization-status':'Organization Status File'/);
   assert.match(modal, /<h2>Organization Status File<\/h2>/);
   codeMatch(modal, /organizationStatusEmail\(system,organization,/);
   assert.match(

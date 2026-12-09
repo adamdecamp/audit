@@ -252,7 +252,7 @@ test('Organization Contacts open directly from the User Directory and the User A
     page,
     /onManageOrganizations=\{\(\)=>setModal\('organizations'\)\} onContacts=\{\(\)=>setModal\('contacts'\)\}/
   );
-  codeMatch(page, /modal==='contacts'\?'Organization Contacts'/);
+  codeMatch(page, /contacts:'Organization Contacts'/);
   codeMatch(
     page,
     /<OrganizationContactsModal key=\{modal\}[^>]*canWrite=\{canWrite\} manage=\{modal==='organizations'\}/

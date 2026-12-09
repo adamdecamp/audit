@@ -38,12 +38,7 @@ import type { SessionChangeSummary } from './components/SessionChangeIndicator.t
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
 import type { RestoreCandidate, RestoreDrillResult } from './components/RecoveryPanel.tsx';
-import {
-  Archived,
-  DirectoryPagination,
-  Status,
-  SyncScopeModal
-} from './components/TrackerViewParts.tsx';
+import { Archived, DirectoryPagination, SyncScopeModal } from './components/TrackerViewParts.tsx';
 import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
 import {
   normalizeAffiliatedOrganizations,
@@ -52,18 +47,10 @@ import {
 import { sha256Hex } from './application/backup-utils.ts';
 
 import { csvRows, filteredDirectoryCsvRows } from './application/csv-utils.ts';
-import { errorDetail } from './lib/error-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { artifactKindFromFilename } from './lib/filename-utils.ts';
 
-import {
-  daysOverdueFor,
-  daysUntilDueFor,
-  directoryStatusFor,
-  exceptionFor,
-  requiredKinds,
-  statusFor
-} from './application/user-status-utils.ts';
+import { directoryStatusFor, requiredKinds, statusFor } from './application/user-status-utils.ts';
 
 import { type NotificationState } from './application/notification-utils.ts';
 import {
@@ -94,7 +81,6 @@ import { decodeTrackerManifest, stripDemoData } from './application/manifest-ser
 
 import {
   calendarDateIn,
-  calendarDateLabel,
   complianceTimeZoneFor,
   registerSystemTimeZones
 } from './lib/compliance-time-zone.ts';
@@ -102,15 +88,13 @@ import { SystemTimeZoneGate } from './components/TimeZonePrompt.tsx';
 import { OrganizationContactsModal } from './components/OrganizationsModal.tsx';
 import { OrganizationStatusModal } from './components/OrganizationStatusModal.tsx';
 import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requirement-policy.ts';
-import { dashboardStats, issueItemsLabel } from './application/dashboard-stats.ts';
+import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
-import { ComplianceBadge } from './components/ComplianceBadge.tsx';
+import { UserDirectoryTable } from './components/UserDirectoryTable.tsx';
+import { dialogLabelFor, type PageModal } from './components/dialog-labels.ts';
+import { ComplianceStatTiles } from './components/ComplianceStatTiles.tsx';
 import { ShareWithOrganizationsModal } from './components/ShareWithOrganizationsModal.tsx';
-import {
-  complianceFilterAll,
-  complianceLabels,
-  matchesComplianceFilter
-} from './application/user-compliance.ts';
+import { complianceFilterAll, matchesComplianceFilter } from './application/user-compliance.ts';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import type {
@@ -141,8 +125,6 @@ import {
   signatureRequiredFor
 } from './lib/evidence-signature.ts';
 
-import { decodeJsonResponse } from './infrastructure/runtime-decoders.ts';
-
 import {
   downgradeLauncherSession,
   launcherPost
@@ -152,7 +134,6 @@ import {
   readLegacyWorkspaceRecovery
 } from './infrastructure/legacy-workspace-recovery.ts';
 import {
-  decodeWorkspaceStatusResponse,
   type LegacyWorkspaceRecoveryResult,
   type LegacyWorkspaceRecoveryStatus,
   type OperatorDirectoryEntry,
@@ -181,6 +162,7 @@ import { outlookRequest, showOperationalError, uid, validEmail } from './service
 import { type ReportPreset, organizationServices } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
+import { watchSessionChanges } from './services/session-change-watch.ts';
 import { scheduleBackgroundSave } from './services/background-save.ts';
 import { watchLeaseAndIdle } from './services/lease-watch.ts';
 import { restoreSavedMappings } from './services/startup-restore.ts';
@@ -308,30 +290,7 @@ export default function Home() {
     );
   const [emailFilter, setEmailFilter] = useState('All email statuses'),
     [saarFilter, setSaarFilter] = useState('All SAAR statuses');
-  const [modal, setModal] = useState<
-      | 'systems'
-      | 'organizations'
-      | 'contacts'
-      | 'share'
-      | 'organization-status'
-      | 'archived'
-      | 'add'
-      | 'report'
-      | 'messages'
-      | 'user'
-      | 'evidence'
-      | 'renamer'
-      | 'unarchive'
-      | 'reconciliation'
-      | 'sync-scope'
-      | 'sync-review'
-      | 'last-results'
-      | 'restore'
-      | 'audit'
-      | 'operators'
-      | 'colors'
-      | null
-    >(null),
+  const [modal, setModal] = useState<PageModal | null>(null),
     [activeUser, setActiveUser] = useState<UserRecord | null>(null),
     [pendingSync, setPendingSync] = useState<PendingSync | null>(null),
     [syncOrganizations, setSyncOrganizations] = useState<string[]>([]),
@@ -967,91 +926,32 @@ export default function Home() {
       nextAliases
     );
   }
-  useEffect(() => {
-    // Read-Only Access has no local changes to report, and the launcher refuses workspace-status without Full Access.
-    const root = rootFor(effectiveSelected);
-    if (
-      !hydrated ||
-      !effectiveSelected ||
-      !root ||
-      sessionState !== 'active' ||
-      !accessModeCanWrite(accessMode)
-    ) {
-      queueMicrotask(() => setSessionChangeSummary({ state: 'unavailable' }));
-      return;
-    }
-    const controller = new AbortController(),
-      timer = window.setTimeout(
-        () =>
-          void (async () => {
-            try {
-              setSessionChangeSummary({ state: 'checking' });
-              const { stateHash } = await systemCommitState(systems, users, effectiveSelected);
-              if (isPortableRoot(root)) {
-                const response = await portableRequest(root, 'workspace-status', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ stateHash }),
-                    signal: controller.signal
-                  }),
-                  status = await decodeJsonResponse(
-                    response,
-                    'Workspace status',
-                    decodeWorkspaceStatusResponse,
-                    64 * 1024
-                  );
-                // The launcher stores its own state hash format, which never equals this page's, so the database is judged by whether this page's state is saved locally and whether the launcher has local saves not yet published.
-                const databaseChangePending =
-                    status.dirty === undefined || status.metadataCurrent === undefined
-                      ? status.databaseChangePending
-                      : committedStateHashes.current.get(effectiveSelected) !== stateHash ||
-                        status.dirty ||
-                        !status.metadataCurrent,
-                  clean = !databaseChangePending && !status.evidenceWorkPending;
-                setSessionChangeSummary({
-                  state: clean ? 'clean' : status.interruptedRecovery ? 'attention' : 'pending',
-                  databaseChangePending,
-                  pendingEvidenceCount: status.pendingEvidenceCount,
-                  interruptedRecovery: status.interruptedRecovery,
-                  lastCommittedAt: status.saved,
-                  message: status.interruptedRecovery
-                    ? 'An interrupted publication or file transaction is preserved for recovery.'
-                    : undefined
-                });
-                return;
-              }
-              const clean = committedStateHashes.current.get(effectiveSelected) === stateHash;
-              setSessionChangeSummary({
-                state: clean ? 'clean' : 'pending',
-                databaseChangePending: !clean,
-                pendingEvidenceCount: 0,
-                lastCommittedAt: storageHealth[effectiveSelected]?.lastSaved
-              });
-            } catch (error) {
-              if (!controller.signal.aborted)
-                setSessionChangeSummary({
-                  state: 'unavailable',
-                  message: errorDetail(error, 'Local commit status could not be read.')
-                });
-            }
-          })(),
-        450
-      );
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [
-    hydrated,
-    effectiveSelected,
-    systems,
-    users,
-    recognitionAliases,
-    sessionState,
-    accessMode,
-    storageHealth,
-    systemCommitState
-  ]);
+  useEffect(
+    () =>
+      watchSessionChanges({
+        accessMode,
+        committedStateHashes,
+        effectiveSelected,
+        hydrated,
+        sessionState,
+        setSessionChangeSummary,
+        storageHealth,
+        systemCommitState,
+        systems,
+        users
+      }),
+    [
+      hydrated,
+      effectiveSelected,
+      systems,
+      users,
+      recognitionAliases,
+      sessionState,
+      accessMode,
+      storageHealth,
+      systemCommitState
+    ]
+  );
   useEffect(() => {
     trackerWindow().__activeSystemId = effectiveSelected;
   }, [effectiveSelected]);
@@ -1597,46 +1497,7 @@ export default function Home() {
             message: processing.detail ?? processing.phase
           }
         : sessionChangeSummary;
-  const modalLabel =
-    modal === 'systems'
-      ? 'Manage Information Systems'
-      : modal === 'organizations'
-        ? 'Manage Organizations'
-        : modal === 'contacts'
-          ? 'Organization Contacts'
-          : modal === 'share'
-            ? 'Share with Organizations'
-            : modal === 'organization-status'
-              ? 'Organization Status File'
-              : modal === 'archived'
-                ? 'Archived Systems'
-                : modal === 'add'
-                  ? 'Add User'
-                  : modal === 'messages'
-                    ? 'Prepare Compliance Email'
-                    : modal === 'report'
-                      ? 'Compliance Snapshot'
-                      : modal === 'user'
-                        ? 'User Record'
-                        : modal === 'renamer'
-                          ? 'Document Renamer'
-                          : modal === 'unarchive'
-                            ? 'Unarchive Evidence'
-                            : modal === 'reconciliation'
-                              ? 'Reconciliation'
-                              : modal === 'sync-review'
-                                ? 'Review Sync Results'
-                                : modal === 'last-results'
-                                  ? 'Last Results'
-                                  : modal === 'restore'
-                                    ? 'Restore Backup'
-                                    : modal === 'audit'
-                                      ? 'Audit Log'
-                                      : modal === 'operators'
-                                        ? 'Operator Directory'
-                                        : modal === 'colors'
-                                          ? 'Color Scheme'
-                                          : 'A.U.D.I.T. Dialog';
+  const modalLabel = dialogLabelFor(modal);
   const { syncMapped, applyVerifiedSync } = createSyncSession({
     effectiveSelected,
     failProcessing,
@@ -1752,41 +1613,13 @@ export default function Home() {
         onDismiss={() => setProcessing(null)}
         onClearHistory={clearOperationHistory}
       />
-      <section className="stats">
-        <article>
-          <span>Active Users</span>
-          <strong>{stats.activeUsers}</strong>
-          <small>{system ? `In ${system.name}` : 'No System Selected'}</small>
-        </article>
-        <button className="stat-card ok" onClick={() => showCompliance(complianceLabels.compliant)}>
-          <span>Compliant Users</span>
-          <strong>{stats.compliantUsers}</strong>
-          <small>All Required Artifacts Current</small>
-        </button>
-        <button
-          className="stat-card bad"
-          onClick={() => showCompliance(complianceLabels.notCompliant)}
-        >
-          <span>Non-Compliant Users</span>
-          <strong>{stats.nonCompliantUsers}</strong>
-          <small>One or More Missing or Overdue</small>
-        </button>
-        <button className="stat-card due-soon" onClick={() => openMessages('Due Within 30 Days')}>
-          <span>Users {dueSoonLabelFor([effectiveSelected])}</span>
-          <strong>{stats.due.users}</strong>
-          <small>{issueItemsLabel(stats.due, 'due')}</small>
-        </button>
-        <button className="stat-card overdue-card" onClick={() => openMessages('Overdue')}>
-          <span>Users Overdue</span>
-          <strong>{stats.overdue.users}</strong>
-          <small>{issueItemsLabel(stats.overdue, 'overdue')}</small>
-        </button>
-        <button className="stat-card bad" onClick={() => openMessages('Missing')}>
-          <span>Users Missing Items</span>
-          <strong>{stats.missing.users}</strong>
-          <small>{issueItemsLabel(stats.missing, 'missing')}</small>
-        </button>
-      </section>
+      <ComplianceStatTiles
+        stats={stats}
+        system={system}
+        effectiveSelected={effectiveSelected}
+        showCompliance={showCompliance}
+        openMessages={openMessages}
+      />
       {system && (
         <SystemRulesSummary
           systemId={system.id}
@@ -1867,101 +1700,13 @@ export default function Home() {
             onPage={setDirectoryPageIndex}
             onPageSize={changeDirectoryPageSize}
           />
-          <table className={shownColumns.length > 3 ? 'wide-directory' : ''}>
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Account Status</th>
-                <th>Compliance</th>
-                <th>Organization</th>
-                <th>Role</th>
-                {roleFilter !== 'General' && <th>Privileged User Type</th>}
-                {shownColumns.map(([label, kind]) => (
-                  <th key={kind}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {directoryPage.items.map(u => (
-                <tr key={u.id}>
-                  <td>
-                    <button className="user-link" onClick={() => openUser(u)}>
-                      {u.last}, {u.first} {u.middle}
-                    </button>
-                    <small>
-                      {u.email || (
-                        <span className="status missing">
-                          Official Email Missing · Manual Entry Required
-                        </span>
-                      )}
-                    </small>
-                  </td>
-                  <td>
-                    <span className={`status ${u.disabled ? 'missing' : 'current'}`}>
-                      {u.disabled ? 'Disabled' : 'Active'}
-                    </span>
-                  </td>
-                  <td>
-                    <ComplianceBadge user={u} asOf={directoryAsOf} />
-                  </td>
-                  <td>{u.organization}</td>
-                  <td>
-                    <div className="tags">
-                      {u.roles.map(r => (
-                        <span key={r}>{roleLabelFor(r, u.systemId)}</span>
-                      ))}
-                    </div>
-                  </td>
-                  {roleFilter !== 'General' && (
-                    <td>
-                      {u.privilegedTypes.length ? (
-                        <div className="tags">
-                          {u.privilegedTypes.map(type => (
-                            <span key={type}>{type}</span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span>—</span>
-                      )}
-                    </td>
-                  )}
-                  {shownColumns.map(([, kind]) => {
-                    if (!requirementAppliesToUser(u, kind))
-                      return (
-                        <td key={kind}>
-                          <span className="status not-applicable">N/A</span>
-                        </td>
-                      );
-                    const status = statusFor(u, kind, directoryAsOf),
-                      exception = u.disabled ? undefined : exceptionFor(u, kind, directoryAsOf);
-                    return (
-                      <td key={kind}>
-                        <Status
-                          kind={kind}
-                          value={status}
-                          days={
-                            status === 'Overdue'
-                              ? daysOverdueFor(u, kind, directoryAsOf)
-                              : undefined
-                          }
-                          dueDays={
-                            status === 'Current'
-                              ? daysUntilDueFor(u, kind, directoryAsOf)
-                              : undefined
-                          }
-                        />
-                        {exception && (
-                          <small className="exception-note">
-                            Exception through {calendarDateLabel(exception.expiresOn)}
-                          </small>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <UserDirectoryTable
+            users={directoryPage.items}
+            shownColumns={shownColumns}
+            showPrivilegedType={roleFilter !== 'General'}
+            directoryAsOf={directoryAsOf}
+            onOpenUser={openUser}
+          />
           {!visible.length && (
             <div className="empty">
               {system

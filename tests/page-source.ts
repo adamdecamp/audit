@@ -18,6 +18,7 @@ export const pageSourceFiles = [
   '../app/services/startup-restore.ts',
   '../app/services/lease-watch.ts',
   '../app/services/background-save.ts',
+  '../app/services/session-change-watch.ts',
   '../app/services/sync-session.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
@@ -32,7 +33,10 @@ export const pageSourceFiles = [
   '../app/components/AddUser.tsx',
   '../app/components/UserModal.tsx',
   '../app/components/MessageAutomation.tsx',
-  '../app/components/ComplianceReportModal.tsx'
+  '../app/components/ComplianceReportModal.tsx',
+  '../app/components/UserDirectoryTable.tsx',
+  '../app/components/ComplianceStatTiles.tsx',
+  '../app/components/dialog-labels.ts'
 ] as const;
 
 export function readPageSource() {
