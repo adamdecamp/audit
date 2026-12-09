@@ -19,6 +19,8 @@ export const pageSourceFiles = [
   '../app/services/lease-watch.ts',
   '../app/services/background-save.ts',
   '../app/services/session-change-watch.ts',
+  '../app/services/sync-scan.ts',
+  '../app/services/sync-archive-candidates.ts',
   '../app/services/sync-session.ts',
   '../app/services/system-storage.ts',
   '../app/services/evidence-storage.ts',
