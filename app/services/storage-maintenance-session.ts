@@ -4,7 +4,7 @@ import { decodeTrackerManifest, stripDemoData } from '../application/manifest-se
 import { type ReadOnlyRecovery } from '../application/read-only-recovery.ts';
 import { type AuditView } from '../application/tracker-workflow-types.ts';
 import { notify } from '../lib/notifications.ts';
-import { type RestoreCandidate, type RestoreDrillResult } from '../components/RecoveryPanel.tsx';
+import type { RestoreCandidate, RestoreDrillResult } from '../components/RecoveryPanel.tsx';
 import {
   type RecognitionAlias,
   type SystemRecord,

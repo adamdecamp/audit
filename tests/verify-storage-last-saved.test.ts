@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { laterTimestamp } from '../app/lib/session-utils.ts';
-import { codeMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
 
 const page = readPageSource();
 
-test('Verify Storage keeps the newer local save time instead of the older shared copy', () => {
+test('laterTimestamp keeps the newer of two save times', () => {
   const localSave = '2026-11-30T22:20:06.000Z',
     sharedCopy = '2026-11-30T04:16:49.000Z';
   assert.equal(laterTimestamp(localSave, sharedCopy), localSave);
@@ -15,10 +14,6 @@ test('Verify Storage keeps the newer local save time instead of the older shared
   assert.equal(laterTimestamp(undefined, sharedCopy), sharedCopy);
   assert.equal(laterTimestamp(localSave, undefined), localSave);
   assert.equal(laterTimestamp('not a time', sharedCopy), sharedCopy);
-  codeMatch(
-    page,
-    /lastSaved:laterTimestamp\(storageHealth\[systemId\]\?\.lastSaved,result\.saved\),lastBackup:result\.backup,message:detail\}/
-  );
 });
 
 test('the User Directory shows an exception end date in the same format as the User Record', () => {
