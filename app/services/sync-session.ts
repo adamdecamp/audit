@@ -10,18 +10,13 @@ import {
 import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
 import {
   type ReworkRetentionResult,
-  archiveEvidenceBatch,
   browserOrganizationScope,
-  compressEvidenceBatch,
   insideActiveOrganizationFolder,
   insideOrganizationRework,
   insidePermanentSaarArchive,
   processReworkRetention,
   relabelUserArtifacts,
-  resolveEvidenceCollision,
-  restoreActiveArchivedEvidence,
-  reworkEvidenceBatch,
-  withStorageBatchTimeout
+  restoreActiveArchivedEvidence
 } from './evidence-storage.ts';
 import { type SaarReadResult } from '../application/saar-reader.ts';
 import {
@@ -65,8 +60,7 @@ import {
   persistSyncJob,
   readManifest,
   scanPathKey,
-  warnAuditFailure,
-  withStorageMutationTimeout
+  warnAuditFailure
 } from './system-storage.ts';
 import { completedSaarsInScan } from '../application/signed-saar-routing.ts';
 import { createSyncJob, type SyncJobCheckpoint } from '../application/sync-job-state.ts';
@@ -82,7 +76,6 @@ import { evidenceValidationCacheVersion } from '../lib/version.ts';
 import { requiredKinds } from '../application/user-status-utils.ts';
 import { notify } from '../components/NotificationCenter.tsx';
 import { recordsFingerprint } from '../application/last-results.ts';
-import { runEvidenceMoveBatches } from '../application/evidence-move-batch.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import { showOperationalError, validEmail } from './page-helpers.ts';
 import { startLauncherProtectedOperation } from '../infrastructure/launcher-session-client.ts';
@@ -100,6 +93,8 @@ import { prepareSyncSaars } from './sync-saar-preparation.ts';
 import { classifyFlattenedSaars } from './sync-saar-classification.ts';
 import { promoteCorrectedRework } from './sync-rework-promotion.ts';
 import { groupSyncIdentities } from './sync-identity-groups.ts';
+import { resolveApprovedCollisions } from './sync-apply-collisions.ts';
+import { runApprovedEvidenceMoves } from './sync-apply-moves.ts';
 import { reviewSyncCollisions } from './sync-collision-review.ts';
 
 /** Sync checkpoints by system, kept across renders so an interrupted Sync can resume. */
@@ -978,170 +973,44 @@ export function createSyncSession(context: SyncSessionContext) {
           );
         }
       }
-      const collisionResolvedIds = new Set<string>(),
-        collisionFailures: string[] = [],
-        collisionAudits: string[] = [],
-        collisionWinners = new Map<
-          string,
-          { kind: string; filename: string; path: string; incoming: boolean }
-        >(),
-        collisionEvidenceResults = new Map<string, { filename: string; path: string }>();
-      for (const candidate of selectedCollisions) {
-        const keep = collisionChoices.get(candidate.id)!;
-        try {
-          const result = await withStorageMutationTimeout(
-            `Resolving collision for ${candidate.incoming.filename}`,
-            () => resolveEvidenceCollision(pendingSync.handle, candidate, keep)
-          );
-          collisionResolvedIds.add(candidate.id);
-          collisionEvidenceResults.set(candidate.id, {
-            filename: result.winnerFilename,
-            path: result.winnerPath
-          });
-          if (candidate.userId)
-            collisionWinners.set(`${candidate.userId}:${candidate.kind}`, {
-              kind: candidate.kind,
-              filename: result.winnerFilename,
-              path: result.winnerPath,
-              incoming: keep === 'incoming'
-            });
-          collisionAudits.push(
-            `RESOLVE EVIDENCE COLLISION: ${candidate.classification}; ${candidate.incoming.path} and ${candidate.existing.path}; operator kept ${keep === 'incoming' ? 'incoming' : 'already organized'} file ${result.winnerPath}; other copy archived to ${result.archived}; incoming PDF SHA-256 ${candidate.incomingSha256 ?? 'unavailable'}; organized PDF SHA-256 ${candidate.existingSha256 ?? 'unavailable'}`
-          );
-          if (result.followUpError)
-            collisionFailures.push(`${candidate.incoming.filename}: ${result.followUpError}`);
-        } catch (error) {
-          if (error instanceof SessionLeaseLostError) throw error;
-          const reported = await reportOperationalError(
-            `Collision cleanup could not resolve ${candidate.incoming.filename}.`,
-            error,
-            pendingSync.systemId,
-            { fallback: 'Both collision files remain preserved for review.' }
-          );
-          collisionFailures.push(`${candidate.incoming.filename}: ${reported.detail}`);
-        } finally {
-          processedActions++;
-          updateProcessing(
-            'Resolving File Collisions',
-            processedActions,
-            actionTotal,
-            candidate.incoming.filename
-          );
-        }
-      }
-      if (collisionAudits.length)
-        warnAuditFailure(await appendAudits(collisionAudits, pendingSync.systemId));
-      const reworked: string[] = [],
-        reworkedIds = new Set<string>(),
-        reworkFailures: string[] = [];
-      await runEvidenceMoveBatches(
-        selectedRework,
-        batch =>
-          withStorageBatchTimeout(
-            `Marking ${batch.length} file${batch.length === 1 ? '' : 's'} REWORK`,
-            signal => reworkEvidenceBatch(pendingSync.handle, batch, signal)
-          ),
-        async (candidate, outcome) => {
-          try {
-            if (!outcome.ok) throw outcome.error;
-            reworked.push(outcome.value);
-            reworkedIds.add(candidate.id);
-          } catch (error) {
-            if (error instanceof SessionLeaseLostError) throw error;
-            const reported = await reportOperationalError(
-              `Sync cleanup could not mark ${candidate.filename} REWORK.`,
-              error,
-              pendingSync.systemId,
-              { fallback: 'Marking the file REWORK failed.' }
-            );
-            reworkFailures.push(`${candidate.filename}: ${reported.detail}`);
-          } finally {
-            processedActions++;
-            updateProcessing(
-              'Marking Correction Files REWORK',
-              processedActions,
-              actionTotal,
-              candidate.filename
-            );
-          }
-        }
-      );
-      const compressed: string[] = [],
-        compressedIds = new Set<string>(),
-        compressionFailures: string[] = [],
-        compressionNames = new Map<string, string>(),
-        compressionResults = new Map<string, { filename: string; path: string }>();
-      await runEvidenceMoveBatches(
-        selectedZips,
-        batch =>
-          withStorageBatchTimeout(
-            `Compressing ${batch.length} PDF${batch.length === 1 ? '' : 's'}`,
-            signal => compressEvidenceBatch(pendingSync.handle, batch, signal)
-          ),
-        async (candidate, outcome) => {
-          try {
-            if (!outcome.ok) throw outcome.error;
-            const path = outcome.value,
-              filename = path.split('/').pop() ?? `${candidate.filename}.zip`;
-            compressed.push(path);
-            compressedIds.add(candidate.id);
-            compressionNames.set(candidate.filename, filename);
-            compressionResults.set(scanPathKey(candidate.path), { filename, path });
-          } catch (error) {
-            if (error instanceof SessionLeaseLostError) throw error;
-            const reported = await reportOperationalError(
-              `Sync could not automatically compress ${candidate.filename}.`,
-              error,
-              pendingSync.systemId,
-              { fallback: 'Compression failed; the original PDF remains available for review.' }
-            );
-            compressionFailures.push(`${candidate.filename}: ${reported.detail}`);
-          } finally {
-            processedActions++;
-            updateProcessing(
-              'Compressing Verified PDF Evidence',
-              processedActions,
-              actionTotal,
-              candidate.filename
-            );
-          }
-        }
-      );
-      const moved: string[] = [],
-        archiveFailures: string[] = [],
-        archivedIds = new Set<string>();
-      await runEvidenceMoveBatches(
+      const resolveApprovedCollisionsResult = await resolveApprovedCollisions({
+        actionTotal,
+        collisionChoices,
+        pendingSync,
+        processedActions,
+        selectedCollisions,
+        updateProcessing
+      });
+      ({ processedActions } = resolveApprovedCollisionsResult);
+      const {
+        collisionWinners,
+        collisionEvidenceResults,
+        collisionResolvedIds,
+        collisionFailures
+      } = resolveApprovedCollisionsResult;
+      const runApprovedEvidenceMovesResult = await runApprovedEvidenceMoves({
+        actionTotal,
+        pendingSync,
+        processedActions,
         selectedArchives,
-        batch =>
-          withStorageBatchTimeout(
-            `Archiving ${batch.length} file${batch.length === 1 ? '' : 's'}`,
-            signal => archiveEvidenceBatch(pendingSync.handle, batch, signal)
-          ),
-        async (candidate, outcome) => {
-          try {
-            if (!outcome.ok) throw outcome.error;
-            moved.push(outcome.value);
-            archivedIds.add(candidate.id);
-          } catch (error) {
-            if (error instanceof SessionLeaseLostError) throw error;
-            const reported = await reportOperationalError(
-              `Sync cleanup could not archive ${candidate.filename}.`,
-              error,
-              pendingSync.systemId,
-              { fallback: 'Move to the organization Archive folder failed.' }
-            );
-            archiveFailures.push(`${candidate.filename}: ${reported.detail}`);
-          } finally {
-            processedActions++;
-            updateProcessing(
-              'Moving Superseded Evidence to Organization Archive',
-              processedActions,
-              actionTotal,
-              candidate.filename
-            );
-          }
-        }
-      );
+        selectedRework,
+        selectedZips,
+        updateProcessing
+      });
+      ({ processedActions } = runApprovedEvidenceMovesResult);
+      const {
+        archivedIds,
+        reworkedIds,
+        compressionResults,
+        compressionNames,
+        compressedIds,
+        reworkFailures,
+        compressionFailures,
+        archiveFailures,
+        reworked,
+        compressed,
+        moved
+      } = runApprovedEvidenceMovesResult;
       const successfulArchives = selectedArchives.filter(candidate =>
           archivedIds.has(candidate.id)
         ),

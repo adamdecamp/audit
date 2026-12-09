@@ -33,6 +33,8 @@ export const pageSourceFiles = [
   '../app/services/sync-rework-promotion.ts',
   '../app/services/sync-identity-groups.ts',
   '../app/services/sync-duplicate-candidates.ts',
+  '../app/services/sync-apply-collisions.ts',
+  '../app/services/sync-apply-moves.ts',
   '../app/services/sync-apply-records.ts',
   '../app/services/sync-apply-verification.ts',
   '../app/services/system-storage.ts',
@@ -85,7 +87,13 @@ export function pageFunction(name: string) {
  * whole apply workflow still see every step.
  */
 export function syncApplySource() {
-  return ['applyVerifiedSync', 'applySyncReviewToUsers', 'verifyAppliedSyncEvidence']
+  return [
+    'applyVerifiedSync',
+    'resolveApprovedCollisions',
+    'runApprovedEvidenceMoves',
+    'applySyncReviewToUsers',
+    'verifyAppliedSyncEvidence'
+  ]
     .map(pageFunction)
     .join('\n');
 }
