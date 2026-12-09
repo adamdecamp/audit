@@ -14,12 +14,7 @@ import {
   type SyncCandidate,
   type SyncNewUser
 } from '../application/tracker-workflow-types.ts';
-import {
-  type Artifact,
-  type ChangeRecord,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import { type ChangeRecord, type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
 import {
   type ReworkRetentionResult,
   applyEvidenceRename,
@@ -27,7 +22,6 @@ import {
   archiveFlattenedSaars,
   browserOrganizationScope,
   compressEvidenceBatch,
-  hashEvidenceContainer,
   insideActiveOrganizationFolder,
   insideOrganizationRework,
   insidePermanentSaarArchive,
@@ -35,7 +29,6 @@ import {
   normalizeEvidenceDateBatch,
   organizeEvidenceBatch,
   processReworkRetention,
-  refreshEvidenceLocations,
   relabelUserArtifacts,
   resolveEvidenceCollision,
   restoreActiveArchivedEvidence,
@@ -62,7 +55,6 @@ import {
   artifactKindFromFilename,
   artifactStorageFolder,
   canRecoverNewUserSaarFromForm,
-  canonicalArtifactKind,
   canonicalEvidenceFilename,
   canonicalValidatedSaarFilename,
   disabledSaarFilename,
@@ -88,24 +80,16 @@ import {
   reportOperationalError,
   requireActiveLease
 } from './storage-session.ts';
+import { applyConfirmedUserMatches } from '../application/sync-user-match-application.ts';
 import {
-  applyConfirmedUserMatches,
-  retryableSyncCandidates,
-  successfulMatchedProfileCount
-} from '../application/sync-user-match-application.ts';
-import {
-  applySyncArtifactProvenance,
   automaticDatabaseCompressionCandidateIds,
-  clearComplianceNotificationHistory,
   duplicateContentGroups,
   newestSaarAccountState,
   removePreflightArchivedArtifacts,
   requiresSaarFormClassification,
-  saarAccountMetadataChanged,
   shouldDisableUserFromSaarState
 } from '../application/workflow-utils.ts';
 import { approvedNewUserRecord } from '../application/sync-review-utils.ts';
-import { changeDescription } from '../domain/change-description.ts';
 import {
   distinctByPath,
   retainUnfinishedCleanup,
@@ -128,7 +112,6 @@ import { createSyncJob, type SyncJobCheckpoint } from '../application/sync-job-s
 import type { createSyncDigests } from '../application/sync-file-digests.ts';
 import type { ProcessingStatus } from '../components/ProcessingPanel.tsx';
 import { defaultRequirementPolicy, evidenceKindsUnder } from '../domain/requirement-policy.ts';
-import { derivedAffiliatedOrganizations } from '../lib/affiliated-organization-utils.ts';
 import {
   documentNeedsFilenameNormalization,
   insideArchiveTree,
@@ -137,7 +120,6 @@ import {
 } from '../application/document-renamer-utils.ts';
 import { errorAuditAction, errorDetail, oneLineText as oneLine } from '../lib/error-utils.ts';
 import { evidenceValidationCacheVersion } from '../lib/version.ts';
-import { mergeExtractionProvenance } from '../application/extraction-provenance.ts';
 import { indexEvidenceByIdentity } from '../lib/evidence-match-utils.ts';
 import {
   keepScanAfterRenames,
@@ -145,7 +127,6 @@ import {
 } from '../application/renamed-evidence.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 import { requiredKinds } from '../application/user-status-utils.ts';
-import { normalizePrivilegedTypes } from '../lib/privileged-type-utils.ts';
 import { notify } from '../components/NotificationCenter.tsx';
 import { recordsFingerprint } from '../application/last-results.ts';
 import { renamerProposalState } from '../application/renamer-review-service.ts';
@@ -153,7 +134,6 @@ import { runEvidenceMoveBatches } from '../application/evidence-move-batch.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import { showOperationalError, validEmail } from './page-helpers.ts';
 import { startLauncherProtectedOperation } from '../infrastructure/launcher-session-client.ts';
-import { verifySyncProvenance } from '../lib/provenance-utils.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
 import { type PageContext } from './page-context.ts';
 import { duplicateArchiveCandidates } from './sync-archive-candidates.ts';
@@ -162,6 +142,8 @@ import { type CollisionDraft, type SaarAccountFile } from './sync-phase-types.ts
 import { matchSyncEvidence } from './sync-evidence-matching.ts';
 import { proposeSyncNewUsers } from './sync-new-users.ts';
 import { findSyncDuplicateCandidates } from './sync-duplicate-candidates.ts';
+import { applySyncReviewToUsers } from './sync-apply-records.ts';
+import { verifyAppliedSyncEvidence } from './sync-apply-verification.ts';
 import { reviewSyncCollisions } from './sync-collision-review.ts';
 import { identityOrganizationKey } from './sync-identity.ts';
 
@@ -2111,348 +2093,54 @@ export function createSyncSession(context: SyncSessionContext) {
           };
         }),
         touchedArtifactKeys = new Set<string>();
-      for (const [userId, matches] of byUser)
-        for (const match of matches) touchedArtifactKeys.add(`${userId}:${match.kind}`);
-      for (const item of newDiscoveries)
-        for (const artifact of item.record.artifacts)
-          touchedArtifactKeys.add(`${item.record.id}:${artifact.kind}`);
-      for (const user of pendingSync.users)
-        for (const artifact of user.artifacts)
-          if (compressionNames.has(artifact.filename))
-            touchedArtifactKeys.add(`${user.id}:${artifact.kind}`);
-      for (const key of collisionWinners.keys()) touchedArtifactKeys.add(key);
-      const structuralUsers = baseUsers.map(user => {
-        const matches = byUser.get(user.id) ?? [],
-          replacements = new Map<string, Artifact>(
-            matches.map(match => {
-              const compressedResult = compressionResults.get(scanPathKey(match.path));
-              return [
-                match.kind,
-                {
-                  kind: match.kind,
-                  filename: compressedResult?.filename ?? match.filename,
-                  path: compressedResult?.path ?? match.path
-                }
-              ];
-            })
-          ),
-          organization =
-            matches.find(match => match.organization)?.organization ?? user.organization,
-          email = matches.find(match => match.email)?.email ?? user.email,
-          affiliatedOrganizations =
-            matches.find(match => match.affiliatedOrganizations)?.affiliatedOrganizations ??
-            derivedAffiliatedOrganizations({ ...user, organization, email }),
-          extractionProvenance = matches.reduce(
-            (current, match) =>
-              match.extractionProvenance
-                ? mergeExtractionProvenance(current, match.extractionProvenance)
-                : current,
-            user.extractionProvenance
-          ),
-          archivedForUser = successfulArchives.filter(
-            candidate =>
-              candidate.userId === user.id && candidate.filename !== candidate.currentFilename
-          ),
-          collisionReplacements = Array.from(collisionWinners.entries()).filter(([key]) =>
-            key.startsWith(`${user.id}:`)
-          );
-        for (const [, winner] of collisionReplacements)
-          replacements.set(winner.kind, {
-            kind: winner.kind,
-            filename: winner.filename,
-            path: winner.path
-          });
-        const collisionChanges = collisionReplacements.map(([, winner]): ChangeRecord => ({
-          timestamp: new Date().toISOString(),
-          actor: currentActor(),
-          action: 'Resolve evidence filename collision',
-          description: `The operator selected ${winner.incoming ? 'the incoming' : 'the already organized'} ${winner.kind} file as authoritative.`,
-          rolesBefore: [...user.roles],
-          rolesAfter: [...user.roles],
-          files: [winner.filename]
-        }));
-        return {
-          ...user,
-          organization,
-          email,
-          affiliatedOrganizations,
-          extractionProvenance,
-          artifacts: [
-            ...user.artifacts.filter(
-              artifact =>
-                !replacements.has(canonicalArtifactKind(artifact.kind)) &&
-                !archivedForUser.some(
-                  candidate =>
-                    candidate.kind === canonicalArtifactKind(artifact.kind) &&
-                    candidate.filename === artifact.filename
-                )
-            ),
-            ...replacements.values()
-          ],
-          changes: [...(user.changes ?? []), ...collisionChanges]
-        };
+      const { structuralUsers } = applySyncReviewToUsers({
+        baseUsers,
+        byUser,
+        collisionWinners,
+        compressionNames,
+        compressionResults,
+        newDiscoveries,
+        pendingSync,
+        successfulArchives,
+        touchedArtifactKeys
       });
-      const currentProvenanceEvidence = (items: ScannedEvidence[]) =>
-          items
-            .filter(item => !insidePermanentSaarArchive(item.path))
-            .map(item => ({
-              ...item,
-              folderOrganization: organizationFromFolderPath(
-                item.path,
-                pendingSync.handle.name,
-                identityFromFilename(item.filename)
-              )
-            })),
-        provenanceTargets = structuralUsers.flatMap(user =>
-          user.artifacts
-            .filter(artifact => touchedArtifactKeys.has(`${user.id}:${artifact.kind}`))
-            .map(artifact => ({ user, artifact }))
-        );
-      let currentEvidence: ScannedEvidence[];
-      if (isPortableRoot(pendingSync.handle)) {
-        const portableHandle = pendingSync.handle,
-          byPath = new Map(pendingSync.evidence.map(item => [scanPathKey(item.path), item])),
-          remove = (path: string) => byPath.delete(scanPathKey(path)),
-          add = (path: string, filename: string) =>
-            byPath.set(scanPathKey(path), {
-              id: path,
-              path,
-              filename,
-              ref: { kind: 'portable', systemId: portableHandle.systemId, path, name: filename }
-            });
-        for (const move of matchedEvidenceMoves) {
-          if (move.before.path) remove(move.before.path);
-          if (move.after.path) add(move.after.path, move.after.filename);
-        }
-        for (const candidate of successfulRework) remove(candidate.path);
-        for (const candidate of successfulArchives) remove(candidate.path);
-        for (const candidate of selectedZips)
-          if (compressedIds.has(candidate.id)) remove(candidate.path);
-        for (const result of compressionResults.values()) add(result.path, result.filename);
-        for (const candidate of selectedCollisions)
-          if (collisionResolvedIds.has(candidate.id)) {
-            remove(candidate.incoming.path);
-            remove(candidate.existing.path);
-            const result = collisionEvidenceResults.get(candidate.id);
-            if (result) add(result.path, result.filename);
-          }
-        currentEvidence = currentProvenanceEvidence(Array.from(byPath.values()));
-      } else {
-        updateProcessing(
-          'Refreshing Current Evidence Locations',
-          processedActions,
-          actionTotal,
-          'Reading filenames, paths, sizes, and modified times only; PDF contents are not reopened.',
-          'actions'
-        );
-        const provenanceLocations = await refreshEvidenceLocations(
-          pendingSync.handle,
-          undefined,
-          undefined,
-          pendingSync.organization,
-          pendingSync.fullRescan
-        );
-        currentEvidence = currentProvenanceEvidence(provenanceLocations.evidence);
-      }
-      const verifyProvenance = (targets: typeof provenanceTargets, phase: string) =>
-        verifySyncProvenance(
-          targets,
-          currentEvidence,
-          match => hashEvidenceContainer(match.ref, match.filename),
-          {
-            concurrency: 4,
-            onCompleted: (completed, total, index) =>
-              updateProcessing(phase, completed, total, targets[index].artifact.filename, 'files')
-          }
-        );
-      let provenanceResult = await verifyProvenance(
-        provenanceTargets,
-        'Verifying Updated Evidence Provenance'
-      );
-      const provenanceVerified = [...provenanceResult.verified];
-      if (provenanceResult.failures.length) {
-        updateProcessing(
-          'Refreshing Stale Evidence References',
-          0,
-          provenanceResult.failures.length,
-          'Refreshing filenames and paths once without reopening unrelated PDF contents.',
-          'files'
-        );
-        const retryLocations = await refreshEvidenceLocations(
-          pendingSync.handle,
-          undefined,
-          undefined,
-          pendingSync.organization,
-          pendingSync.fullRescan
-        );
-        currentEvidence = currentProvenanceEvidence(retryLocations.evidence);
-        provenanceResult = await verifyProvenance(
-          provenanceResult.failures.map(result => result.target),
-          'Retrying Updated Evidence Provenance'
-        );
-        provenanceVerified.push(...provenanceResult.verified);
-      }
-      const provenanceFailures = provenanceResult.failures.map(
-          result => `${result.target.artifact.filename}: ${oneLine(result.error)}`
-        ),
-        failedArtifactKeys = new Set(
-          provenanceResult.failures.map(
-            result =>
-              `${result.target.user.id}:${canonicalArtifactKind(result.target.artifact.kind ?? '')}`
-          )
-        ),
-        discoveredUserIds = new Set(newDiscoveries.map(item => item.record.id)),
-        failedNewUserIds = new Set(
-          provenanceResult.failures
-            .filter(
-              result =>
-                discoveredUserIds.has(result.target.user.id) &&
-                canonicalArtifactKind(result.target.artifact.kind ?? '') === 'SAAR'
-            )
-            .map(result => result.target.user.id)
-        ),
-        priorUsersById = new Map(pendingSync.users.map(user => [user.id, user])),
-        eligibleStructuralUsers = structuralUsers
-          .filter(user => !failedNewUserIds.has(user.id))
-          .map(user => {
-            const failedKinds = new Set(
-              Array.from(failedArtifactKeys)
-                .filter(key => key.startsWith(`${user.id}:`))
-                .map(key => key.slice(user.id.length + 1))
-            );
-            if (!failedKinds.size) return user;
-            const artifacts = user.artifacts.filter(
-                artifact => !failedKinds.has(canonicalArtifactKind(artifact.kind))
-              ),
-              prior = priorUsersById.get(user.id);
-            if (prior)
-              for (const artifact of prior.artifacts)
-                if (failedKinds.has(canonicalArtifactKind(artifact.kind))) artifacts.push(artifact);
-            return {
-              ...user,
-              email: prior && failedKinds.has('SAAR') ? prior.email : user.email,
-              artifacts
-            };
-          }),
-        verifiedTouchedArtifactKeys = new Set(
-          Array.from(touchedArtifactKeys).filter(
-            key =>
-              !failedArtifactKeys.has(key) && !failedNewUserIds.has(key.slice(0, key.indexOf(':')))
-          )
-        ),
-        successfulReactivationIds = new Set(
-          Array.from(approvedReactivations).filter(userId =>
-            verifiedTouchedArtifactKeys.has(`${userId}:SAAR`)
-          )
-        ),
-        reactivationById = new Map(
-          pendingSync.reactivationCandidates.map(item => [item.userId, item])
-        ),
-        reactivationTimestamp = new Date().toISOString(),
-        accountUpdatedUsers = eligibleStructuralUsers.map(user => {
-          const match = (byUser.get(user.id) ?? []).find(
-            candidate =>
-              candidate.kind === 'SAAR' &&
-              candidate.roles &&
-              verifiedTouchedArtifactKeys.has(`${user.id}:SAAR`)
-          );
-          if (!match?.roles) return user;
-          const roles = [...match.roles],
-            privilegedTypes = normalizePrivilegedTypes(match.privilegedTypes ?? []);
-          if (
-            !saarAccountMetadataChanged(
-              user,
-              roles.includes('Privileged') ? 'Privileged' : 'General',
-              privilegedTypes
-            )
-          )
-            return user;
-          const change: ChangeRecord = {
-            timestamp: reactivationTimestamp,
-            actor: currentActor(),
-            action: 'Update account role from verified SAAR',
-            description: changeDescription(
-              `Verified SAAR ${match.filename} changed the account metadata to ${roles.join(', ')}${privilegedTypes.length ? ` (${privilegedTypes.map(type => `_${type}`).join(', ')})` : ''}.`
-            ),
-            rolesBefore: [...user.roles],
-            rolesAfter: roles,
-            files: [match.filename]
-          };
-          return {
-            ...user,
-            roles,
-            privilegedTypes,
-            privilegedUsernames: roles.includes('Privileged') ? user.privilegedUsernames : [],
-            changes: [...(user.changes ?? []), change]
-          };
-        }),
-        statusUpdatedUsers = accountUpdatedUsers.map(user => {
-          if (!successfulReactivationIds.has(user.id)) return user;
-          const item = reactivationById.get(user.id);
-          if (!item) return user;
-          const change: ChangeRecord = {
-            timestamp: reactivationTimestamp,
-            actor: currentActor(),
-            action: 'Re-enable user from operator-approved Sync review',
-            description: `Operator approved reactivation after verifying active SAAR ${item.filename} dated ${item.activeDate} is newer than disabled SAAR date ${item.disabledDate}.`,
-            rolesBefore: [...user.roles],
-            rolesAfter: [...user.roles],
-            files: [item.filename]
-          };
-          return { ...user, disabled: false, changes: [...(user.changes ?? []), change] };
-        }),
-        cleanupUpdatedUserIds = new Set([
-          ...successfulArchives.map(candidate => candidate.userId),
-          ...pendingSync.users
-            .filter(user =>
-              user.artifacts.some(
-                artifact => artifact.path && reworkedPathKeys.has(scanPathKey(artifact.path))
-              )
-            )
-            .map(user => user.id),
-          ...Array.from(collisionWinners.keys(), key => key.slice(0, key.indexOf(':')))
-        ]),
-        updatedUserIds = new Set([
-          ...Array.from(verifiedTouchedArtifactKeys, value => value.slice(0, value.indexOf(':'))),
-          ...pendingSync.disabledStatusUpdates.map(item => item.userId),
-          ...successfulReactivationIds,
-          ...cleanupUpdatedUserIds
-        ]),
-        provenanceEvidence = provenanceVerified.map(result => result.evidence),
-        nextUsers = applySyncArtifactProvenance(
-          statusUpdatedUsers,
-          verifiedTouchedArtifactKeys,
-          provenanceEvidence,
-          reactivationTimestamp,
-          currentActor()
-        ).map(user =>
-          updatedUserIds.has(user.id) ? clearComplianceNotificationHistory(user) : user
-        ),
-        remainingCandidates = retryableSyncCandidates(
-          pendingSync.candidates,
-          matchedResult.candidates,
-          approved,
-          failedArtifactKeys
-        ),
-        remainingReactivationCandidates = pendingSync.reactivationCandidates.filter(
-          item =>
-            approvedReactivations.has(item.userId) && !successfulReactivationIds.has(item.userId)
-        ),
-        remainingNewUsers = [
-          ...newDiscoveries.filter(item => failedNewUserIds.has(item.record.id)),
-          ...matchedDiscoveryRemaining
-        ],
-        appliedCandidateCount = Math.max(
-          0,
-          approved.size -
-            remainingCandidates.filter(candidate => !candidate.id.startsWith('identity-match:'))
-              .length
-        ),
-        appliedNewUserCount = Math.max(0, newDiscoveries.length - failedNewUserIds.size),
-        appliedExistingMatchCount = successfulMatchedProfileCount(
-          matchedResult.candidates,
-          verifiedTouchedArtifactKeys
-        );
+      const {
+        nextUsers,
+        provenanceFailures,
+        appliedExistingMatchCount,
+        currentEvidence,
+        remainingCandidates,
+        remainingNewUsers,
+        failedNewUserIds,
+        appliedCandidateCount,
+        appliedNewUserCount,
+        successfulReactivationIds,
+        remainingReactivationCandidates
+      } = await verifyAppliedSyncEvidence({
+        actionTotal,
+        approved,
+        approvedReactivations,
+        byUser,
+        collisionEvidenceResults,
+        collisionResolvedIds,
+        collisionWinners,
+        compressedIds,
+        compressionResults,
+        matchedDiscoveryRemaining,
+        matchedEvidenceMoves,
+        matchedResult,
+        newDiscoveries,
+        pendingSync,
+        processedActions,
+        reworkedPathKeys,
+        selectedCollisions,
+        selectedZips,
+        structuralUsers,
+        successfulArchives,
+        successfulRework,
+        touchedArtifactKeys,
+        updateProcessing
+      });
       updateProcessing('Saving Verified Database and Backup', processedActions, actionTotal);
       setSystems(pendingSync.systems);
       setUsers(nextUsers);

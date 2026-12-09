@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pageFunction, readPageSource } from './page-source.ts';
+import { readPageSource, syncApplySource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
 const page = readPageSource();
-const apply = pageFunction('applyVerifiedSync');
+const apply = syncApplySource();
 
 test('Verified Sync isolates per-file provenance failures and commits successful work', () => {
   codeDoesNotMatch(

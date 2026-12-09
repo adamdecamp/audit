@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { pageFunction, readPageSource } from './page-source.ts';
+import { pageFunction, readPageSource, syncApplySource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
 const page = readPageSource();
@@ -93,7 +93,7 @@ test('shared Sync indexes are checksum-protected and sharded by organization', (
 });
 
 test('portable Verified Sync uses exact mutation paths before any broad location fallback', () => {
-  const apply = pageFunction('applyVerifiedSync');
+  const apply = syncApplySource();
   codeMatch(
     apply,
     /if\(isPortableRoot\(pendingSync\.handle\)\)[\s\S]*?byPath=new Map\(pendingSync\.evidence/
