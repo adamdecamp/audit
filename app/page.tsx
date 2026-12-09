@@ -54,8 +54,7 @@ import {
 import { sha256Hex } from './application/backup-utils.ts';
 
 import { csvRows, filteredDirectoryCsvRows } from './application/csv-utils.ts';
-import { insideArchiveTree } from './application/document-renamer-utils.ts';
-import { errorDetail, isMissingEvidenceError, oneLineText as oneLine } from './lib/error-utils.ts';
+import { errorDetail } from './lib/error-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { emptyLastLogonRecord } from './application/last-logon-utils.ts';
 import { artifactKindFromFilename } from './lib/filename-utils.ts';
@@ -83,7 +82,6 @@ import {
   organizationStatusTrustNote,
   parseOrganizationStatusPackage
 } from './application/organization-status-package.ts';
-import { withOperationTimeout } from './lib/operation-timeout.ts';
 import {
   defaultDirectoryPageSize,
   directoryPageSize,
@@ -92,7 +90,6 @@ import {
 import {
   PortableStorageBusyError,
   SessionLeaseLostError,
-  portableFetch,
   startPortablePresenceHeartbeat
 } from './lib/portable-request-utils.ts';
 import { normalizePrivilegedTypes, privilegedTypeMatches } from './lib/privileged-type-utils.ts';
@@ -163,8 +160,6 @@ import type {
 } from './application/tracker-workflow-types.ts';
 import { readOnlyRecoveryFor, type ReadOnlyRecovery } from './application/read-only-recovery.ts';
 import { isOfflineSnapshotSystem, offlineSnapshotRecords } from './application/offline-snapshot.ts';
-
-import { editedUserEvidenceReconciliation } from './application/sync-user-match-application.ts';
 import { advanceSyncJob, syncStageForProgress } from './application/sync-job-state.ts';
 import {
   clearLastResult,
@@ -185,7 +180,6 @@ import {
   recordedEvidenceKeys,
   signatureRequiredFor
 } from './lib/evidence-signature.ts';
-import { runPendingEvidenceMoves } from './application/pending-evidence-commit.ts';
 
 import { decodeJsonResponse } from './infrastructure/runtime-decoders.ts';
 
@@ -231,10 +225,8 @@ import {
   reportOperationalError,
   requireActiveLease,
   rootFor,
-  shutdownPublicationTimeoutMs,
   systemRoots,
-  trackerWindow,
-  waitForPortableStorageIdle
+  trackerWindow
 } from './services/storage-session.ts';
 import {
   flushPendingErrorReports,
@@ -244,32 +236,20 @@ import {
   readSyncJob,
   releaseLease,
   safeFilePart,
-  shutdownLeaseReleaseTimeoutMs,
   trackedBackupWrite,
   verifyMappedStorageHealth,
   warnAuditFailure,
-  withStorageMutationTimeout,
   writeTextFile,
   writeVersionedBackup
 } from './services/system-storage.ts';
-import {
-  archiveArtifactsBatch,
-  archiveAllUserEvidence,
-  archiveEvidence,
-  artifactEvidenceReference,
-  hashEvidencePdf,
-  organizationFolderNames,
-  readSaar,
-  refreshEvidenceLocations,
-  relabelUserArtifacts,
-  restoreDisabledSaarForReactivation
-} from './services/evidence-storage.ts';
+import { hashEvidencePdf, organizationFolderNames, readSaar } from './services/evidence-storage.ts';
 import { outlookRequest, showOperationalError, uid, validEmail } from './services/page-helpers.ts';
 import { type ReportPreset, organizationServices } from './services/report-presets.ts';
 import { createFolderMapping } from './services/folder-mapping.ts';
 import { createReconciliationSession } from './services/reconciliation-session.ts';
 import { createUserRecordSession } from './services/user-record-session.ts';
 import { createSystemRecordSession } from './services/system-record-session.ts';
+import { createSessionShutdown } from './services/session-shutdown.ts';
 import { createSessionLifecycle } from './services/session-lifecycle.ts';
 import { createStorageMaintenanceSession } from './services/storage-maintenance-session.ts';
 import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
@@ -2180,245 +2160,29 @@ export default function Home() {
         publicationBySystem.current.delete(systemId);
     }
   }
-  // Runs the file moves record changes queued for this system, saves the result locally, and returns the records to publish.
-  async function runQueuedEvidenceMoves(
-    root: StorageRoot,
-    systemId: string,
-    progress?: (done: number, total: number, label: string) => void
-  ) {
-    const system = systems.find(item => item.id === systemId);
-    if (!system?.pendingEvidenceMoves?.length) return { systems, users, warnings: [] as string[] };
-    const result = await runPendingEvidenceMoves(system, users, {
-      archiveMany: (owner, artifacts) => archiveArtifactsBatch(root, owner, artifacts),
-      archive: async (owner, artifact) => {
-        const located = await artifactEvidenceReference(root, owner as UserRecord, artifact);
-        return withStorageMutationTimeout(`Archiving ${artifact.filename}`, signal =>
-          archiveEvidence(
-            root,
-            {
-              id: `commit:${owner.id}:${located.path}`,
-              userId: owner.id,
-              kind: artifact.kind,
-              filename: artifact.filename,
-              path: located.path,
-              currentFilename: artifact.filename,
-              ref: located.ref
-            },
-            signal
-          )
-        );
-      },
-      relabel: async user => {
-        const relabeled = await relabelUserArtifacts(root, user, user),
-          { issueDetails, reconciledRecord } = editedUserEvidenceReconciliation(
-            user,
-            user.artifacts,
-            relabeled.moves,
-            relabeled.issues,
-            currentActor()
-          );
-        return { user: reconciledRecord, issues: relabeled.issues.length, detail: issueDetails };
-      },
-      restoreSaar: user => restoreDisabledSaarForReactivation(root, user),
-      archiveDeletedUser: (user, systemUsers) =>
-        archiveAllUserEvidence(root, user as unknown as UserRecord, systemUsers, target =>
-          refreshEvidenceLocations(target)
-        ),
-      isArchived: insideArchiveTree,
-      isMissing: isMissingEvidenceError,
-      isFatal: error => error instanceof SessionLeaseLostError,
-      describe: error => errorDetail(error, 'The file could not be moved.'),
-      actor: currentActor(),
-      onProgress: progress
-    });
-    const nextSystems = systems.map(item => (item.id === systemId ? result.system : item));
-    await writeSystemManifest(root, systemId, nextSystems, result.users);
-    setSystems(nextSystems);
-    setUsers(result.users);
-    for (const line of result.audit) warnAuditFailure(await appendAudit(line, systemId));
-    return { systems: nextSystems, users: result.users, warnings: result.warnings };
-  }
-  async function publishForShutdown(root: StorageRoot, systemId: string) {
-    const queued = await runQueuedEvidenceMoves(root, systemId),
-      result = await withOperationTimeout(
-        signal => publishSystemWorkspace(root, systemId, queued.systems, queued.users, signal),
-        {
-          timeoutMs: shutdownPublicationTimeoutMs,
-          maxTimeoutMs: shutdownPublicationTimeoutMs,
-          message: 'Final shared publication is still running in the Windows launcher.'
-        }
-      );
-    return { performed: result.noChanges !== true, result };
-  }
-  async function releaseLeaseForShutdown(root: StorageRoot) {
-    return withOperationTimeout(signal => releaseLease(root, sessionId, signal), {
-      timeoutMs: shutdownLeaseReleaseTimeoutMs,
-      maxTimeoutMs: shutdownLeaseReleaseTimeoutMs,
-      message:
-        'The shared-folder lease release did not finish within 15 seconds. Its short expiration period will still make the session recoverable.'
-    });
-  }
-  async function disconnectForInactivity(systemId: string, root?: StorageRoot) {
-    if (idleDisconnectPending.current) return;
-    idleDisconnectPending.current = true;
-    try {
-      if (trackerWindow().__portableHost) {
-        const request = await portableFetch(
-          fetch,
-          '/api/logoff',
-          'idle logoff',
-          {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            keepalive: true,
-            headers: launcherHeaders()
-          },
-          false,
-          0,
-          10000
-        );
-        if (!request.ok)
-          throw new Error('The Windows launcher did not accept the idle shutdown request.');
-      }
-      if (root && isPortableRoot(root) && !publicationBySystem.current.has(systemId))
-        await waitForPortableStorageIdle(operation =>
-          setSessionMessage(
-            `The inactivity limit was reached. Waiting for ${operation} to finish before the final verified save and shutdown…`
-          )
-        );
-      if (accessMode === 'read-only') {
-        if (
-          root &&
-          !(await appendAudit(
-            'READ-ONLY SESSION END: inactivity timeout after 15 minutes',
-            systemId
-          ))
-        )
-          throw new Error(
-            'The tamper-evident audit record could not be extended before idle shutdown.'
-          );
-      } else if (root) {
-        let publication;
-        try {
-          publication = await publishForShutdown(root, systemId);
-        } catch (error) {
-          if (!(error instanceof PortableStorageBusyError) || !isPortableRoot(root)) throw error;
-          await waitForPortableStorageIdle(
-            operation =>
-              setSessionMessage(
-                `The inactivity limit was reached. Waiting for ${operation} to finish before retrying the final verified save…`
-              ),
-            30_000
-          );
-          publication = await publishForShutdown(root, systemId);
-        }
-        if (
-          !(await appendAudit(
-            publication.performed
-              ? 'FULL ACCESS SESSION IDLE: local workspace published and shared backup completed before operator disconnect'
-              : 'FULL ACCESS SESSION IDLE: protected local status confirmed no pending database, evidence, or recovery changes before operator disconnect',
-            systemId
-          ))
-        )
-          throw new Error(
-            'The tamper-evident audit record could not be extended after the final idle publication check.'
-          );
-        await releaseLeaseForShutdown(root);
-      }
-      if (trackerWindow().__portableHost) {
-        setSessionMessage(
-          'The inactivity limit was reached. The final save is complete and A.U.D.I.T. is closing.'
-        );
-        setSessionState('logged-off');
-        const ready = await portableFetch(
-          fetch,
-          '/api/shutdown-ready',
-          'idle shutdown ready',
-          {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            keepalive: true,
-            headers: launcherHeaders()
-          },
-          false,
-          0,
-          10000
-        );
-        if (!ready.ok)
-          throw new Error('The Windows launcher could not confirm idle shutdown readiness.');
-      } else {
-        setSessionMessage(
-          `Your ${accessMode === 'read-only' ? 'Read-Only' : 'Full Access'} session was disconnected after 15 minutes without activity.`
-        );
-        setSessionState('idle');
-      }
-    } catch (error) {
-      if (trackerWindow().__portableHost) {
-        void reportOperationalError(
-          'Idle disconnect publication failed; protected local recovery state was retained.',
-          error,
-          systemId
-        );
-        if (accessMode === 'full') await launcherPost('/api/backup-failed', true);
-        await launcherPost('/api/shutdown-ready', true);
-        setSessionMessage(
-          'The shared publication did not finish before the shutdown limit. The protected local workspace was retained for recovery on the next launch.'
-        );
-        setSessionState('logged-off');
-      } else {
-        const reported = await reportOperationalError(
-          'Idle disconnect publication failed.',
-          error,
-          systemId
-        );
-        setSessionMessage(
-          `${reported.message}\n\nThe session remains recoverable. Select Try to Reconnect after the active operation finishes.`
-        );
-        setSessionState('blocked');
-      }
-    } finally {
-      idleDisconnectPending.current = false;
-    }
-  }
-  async function prepareShutdown(reason: string) {
-    if (shutdownStarted.current) return;
-    shutdownStarted.current = true;
-    syncAbort.current?.abort();
-    const systemId = trackerWindow().__activeSystemId,
-      root = rootFor(systemId);
-    if (trackerWindow().__portableHost) await launcherPost('/api/browser-closing', true);
-    try {
-      if (root && systemId && sessionState === 'active') {
-        if (accessMode === 'read-only')
-          warnAuditFailure(
-            await appendAudit(`READ-ONLY SESSION END: ${oneLine(reason)}`, systemId)
-          );
-        else {
-          const publication = await publishForShutdown(root, systemId);
-          warnAuditFailure(
-            await appendAudit(
-              publication.performed
-                ? `FULL ACCESS APPLICATION SHUTDOWN: local workspace published, final backup completed; reason ${oneLine(reason)}`
-                : `FULL ACCESS APPLICATION SHUTDOWN: protected local status confirmed no pending database, evidence, or recovery changes; reason ${oneLine(reason)}`,
-              systemId
-            )
-          );
-          await releaseLeaseForShutdown(root);
-        }
-      }
-    } catch (error) {
-      void reportOperationalError(
-        'Final workspace publication failed; protected local recovery state was retained.',
-        error,
-        systemId
-      );
-      if (accessMode === 'full') await launcherPost('/api/backup-failed', true);
-    } finally {
-      await launcherPost('/api/shutdown-ready', true);
-    }
-  }
+  const {
+    runQueuedEvidenceMoves,
+    publishForShutdown,
+    releaseLeaseForShutdown,
+    disconnectForInactivity,
+    prepareShutdown
+  } = createSessionShutdown({
+    accessMode,
+    idleDisconnectPending,
+    publicationBySystem,
+    publishSystemWorkspace,
+    sessionId,
+    sessionState,
+    setSessionMessage,
+    setSessionState,
+    setSystems,
+    setUsers,
+    shutdownStarted,
+    syncAbort,
+    systems,
+    users,
+    writeSystemManifest
+  });
   // prepareShutdown closes over the same current values listed below.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
