@@ -168,7 +168,6 @@ export default function Home() {
   const directoryState = useDirectoryState(),
     {
       query,
-      setQuery,
       accountFilter,
       setAccountFilter,
       roleFilter,
@@ -181,7 +180,6 @@ export default function Home() {
       setAffiliationFilter,
       statusFilter,
       setStatusFilter,
-      complianceFilter,
       setComplianceFilter,
       artifactFilterChoice,
       setArtifactFilter,
@@ -655,25 +653,15 @@ export default function Home() {
   useEffect(() => {
     trackerWindow().__activeSystemId = effectiveSelected;
   }, [effectiveSelected]);
-  const {
-    orgFilter,
-    affiliationFilter,
-    privTypeFilter,
-    artifactFilter,
-    visible,
-    systemColumns,
-    shownColumnKinds,
-    chooseColumns,
-    shownColumns,
-    directoryPage
-  } = useDirectoryView(directoryState, {
-    users,
-    systemsById,
-    effectiveSelected,
-    orgs,
-    affiliatedOrganizations,
-    privilegedTypes
-  });
+  const { orgFilter, affiliationFilter, privTypeFilter, artifactFilter, visible, directoryProps } =
+    useDirectoryView(directoryState, {
+      users,
+      systemsById,
+      effectiveSelected,
+      orgs,
+      affiliatedOrganizations,
+      privilegedTypes
+    });
   // Tiles summarize the whole selected system so directory filters never change them.
   const stats = useMemo(
     () =>
@@ -1122,49 +1110,19 @@ export default function Home() {
         </section>
       )}
       <UserDirectory
-        accountFilter={accountFilter}
+        {...directoryProps}
         affiliatedOrganizations={affiliatedOrganizations}
-        affiliationFilter={affiliationFilter}
-        artifactFilter={artifactFilter}
         canWrite={canWrite}
         changeDirectoryPageSize={changeDirectoryPageSize}
-        chooseColumns={chooseColumns}
-        complianceFilter={complianceFilter}
         directoryAsOf={directoryAsOf}
-        directoryPage={directoryPage}
-        directoryRowsPerPage={directoryRowsPerPage}
         effectiveSelected={effectiveSelected}
-        emailFilter={emailFilter}
         exportDirectoryCsv={exportDirectoryCsv}
         openUser={openUser}
-        orgFilter={orgFilter}
         orgs={orgs}
-        privTypeFilter={privTypeFilter}
         privilegedTypes={privilegedTypes}
-        query={query}
-        resetFilters={resetFilters}
-        roleFilter={roleFilter}
-        saarFilter={saarFilter}
-        setAccountFilter={setAccountFilter}
-        setAffiliationFilter={setAffiliationFilter}
-        setArtifactFilter={setArtifactFilter}
-        setComplianceFilter={setComplianceFilter}
-        setDirectoryPageIndex={setDirectoryPageIndex}
-        setEmailFilter={setEmailFilter}
         setModal={setModal}
-        setOrgFilter={setOrgFilter}
-        setPrivTypeFilter={setPrivTypeFilter}
-        setQuery={setQuery}
-        setRoleFilter={setRoleFilter}
-        setSaarFilter={setSaarFilter}
-        setStatusFilter={setStatusFilter}
-        shownColumnKinds={shownColumnKinds}
-        shownColumns={shownColumns}
-        statusFilter={statusFilter}
         system={system}
-        systemColumns={systemColumns}
         systemUsers={systemUsers}
-        visible={visible}
       />
       {canWrite && syncScopeOpen && (
         <AccessibleModal label="Choose Sync Scope" onClose={() => setSyncScopeOpen(false)}>

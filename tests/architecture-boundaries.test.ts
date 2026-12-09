@@ -167,7 +167,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/mapped-workspace-restore.ts', 12_500],
     ['services/session-effects.ts', 12_000],
     ['services/directory-view.ts', 7_000],
-    ['hooks/useDirectoryState.ts', 6_500],
+    ['hooks/useDirectoryState.ts', 7_500],
     ['services/system-storage.ts', 38_000],
     ['services/evidence-storage.ts', 86_500]
   ] as const) {

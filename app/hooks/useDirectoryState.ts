@@ -115,20 +115,33 @@ export function useDirectoryView(
 ) {
   const {
     query,
+    setQuery,
     accountFilter,
+    setAccountFilter,
     roleFilter,
+    setRoleFilter,
     privTypeFilterChoice,
+    setPrivTypeFilter,
     orgFilterChoice,
+    setOrgFilter,
     affiliationFilterChoice,
+    setAffiliationFilter,
     statusFilter,
+    setStatusFilter,
     complianceFilter,
+    setComplianceFilter,
     artifactFilterChoice,
+    setArtifactFilter,
     directoryPageIndex,
+    setDirectoryPageIndex,
     directoryRowsPerPage,
     visibleColumnKinds,
     setVisibleColumnKinds,
     emailFilter,
-    saarFilter
+    setEmailFilter,
+    saarFilter,
+    setSaarFilter,
+    resetFilters
   } = state;
   const { orgFilter, affiliationFilter, privTypeFilter, artifactFilter } =
     availableDirectoryFilters({
@@ -210,16 +223,39 @@ export function useDirectoryView(
     () => paginateItems(visible, directoryPageIndex, directoryPageSize(directoryRowsPerPage)),
     [visible, directoryPageIndex, directoryRowsPerPage]
   );
-  return {
-    orgFilter,
+  // The props UserDirectory takes from the directory's state and view.
+  const directoryProps = {
+    accountFilter,
     affiliationFilter,
-    privTypeFilter,
     artifactFilter,
-    visible,
-    systemColumns,
-    shownColumnKinds,
     chooseColumns,
+    complianceFilter,
+    directoryPage,
+    directoryRowsPerPage,
+    emailFilter,
+    orgFilter,
+    privTypeFilter,
+    query,
+    resetFilters,
+    roleFilter,
+    saarFilter,
+    setAccountFilter,
+    setAffiliationFilter,
+    setArtifactFilter,
+    setComplianceFilter,
+    setDirectoryPageIndex,
+    setEmailFilter,
+    setOrgFilter,
+    setPrivTypeFilter,
+    setQuery,
+    setRoleFilter,
+    setSaarFilter,
+    setStatusFilter,
+    shownColumnKinds,
     shownColumns,
-    directoryPage
+    statusFilter,
+    systemColumns,
+    visible
   };
+  return { orgFilter, affiliationFilter, privTypeFilter, artifactFilter, visible, directoryProps };
 }
