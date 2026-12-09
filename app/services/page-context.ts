@@ -35,6 +35,14 @@ export type PageContext = {
   ) => Promise<void>;
   applyVerifiedSystemManifest: (systemId: string, value: unknown) => Promise<unknown>;
   effectiveSelected: string;
+  failProcessing: (phase: string, detail: string) => void;
+  finishProcessing: (
+    phase: string,
+    processed: number,
+    total?: number,
+    detail?: string,
+    unit?: string
+  ) => void;
   lastActivity: RefObject<number>;
   mappingRestoreStarted: RefObject<boolean>;
   offerLegacyWorkspaceRecovery: (
@@ -76,12 +84,26 @@ export type PageContext = {
   setStorageHealth: Dispatch<SetStateAction<Record<string, StorageHealth>>>;
   setSystems: Dispatch<SetStateAction<SystemRecord[]>>;
   setUsers: Dispatch<SetStateAction<UserRecord[]>>;
+  startProcessing: (
+    title: string,
+    phase: string,
+    total?: number,
+    unit?: string | number,
+    legacyUnit?: string
+  ) => void;
   storageHealth: Record<string, StorageHealth>;
   syncAbort: RefObject<AbortController | null>;
   syncInProgress: RefObject<boolean>;
   syncRunning: boolean;
   systems: SystemRecord[];
   updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
+  updateProcessing: (
+    phase: string,
+    processed: number,
+    total?: number,
+    detail?: string,
+    unit?: string
+  ) => void;
   users: UserRecord[];
   writeSystemManifest: (
     h: StorageRoot,

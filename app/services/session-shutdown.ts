@@ -1,13 +1,9 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { RefObject } from 'react';
 import { insideArchiveTree } from '../application/document-renamer-utils.ts';
 import { runPendingEvidenceMoves } from '../application/pending-evidence-commit.ts';
 import { editedUserEvidenceReconciliation } from '../application/sync-user-match-application.ts';
 import { type StorageRoot } from '../application/tracker-workflow-types.ts';
-import {
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import { type UserRecord } from '../domain/tracker-models.ts';
 import { launcherHeaders, launcherPost } from '../infrastructure/launcher-session-client.ts';
 import { errorDetail, isMissingEvidenceError, oneLineText as oneLine } from '../lib/error-utils.ts';
 import { withOperationTimeout } from '../lib/operation-timeout.ts';
@@ -42,49 +38,29 @@ import {
   withStorageMutationTimeout
 } from './system-storage.ts';
 import { type PublishResponse } from '../infrastructure/portable-contracts.ts';
-import { type AccessMode } from '../lib/session-utils.ts';
-
-type SessionState = 'unmapped' | 'starting' | 'active' | 'idle' | 'logged-off' | 'blocked';
+import { type PageContext } from './page-context.ts';
 
 /** What queued evidence moves, inactivity disconnect, and application shutdown use from the page. */
-export type SessionShutdownContext = {
-  accessMode: AccessMode;
+export type SessionShutdownContext = Pick<
+  PageContext,
+  | 'accessMode'
+  | 'publishSystemWorkspace'
+  | 'sessionId'
+  | 'sessionState'
+  | 'setSessionMessage'
+  | 'setSessionState'
+  | 'setSystems'
+  | 'setUsers'
+  | 'syncAbort'
+  | 'systems'
+  | 'users'
+  | 'writeSystemManifest'
+> & {
   idleDisconnectPending: RefObject<boolean>;
   publicationBySystem: RefObject<
     Map<string, { stateHash: string; promise: Promise<PublishResponse> }>
   >;
-  publishSystemWorkspace: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    onPhase?: (
-      phase: string,
-      detail?: string,
-      processed?: number,
-      total?: number,
-      unit?: string
-    ) => void
-  ) => Promise<PublishResponse>;
-  sessionId: string;
-  sessionState: SessionState;
-  setSessionMessage: Dispatch<SetStateAction<string>>;
-  setSessionState: Dispatch<SetStateAction<SessionState>>;
-  setSystems: Dispatch<SetStateAction<SystemRecord[]>>;
-  setUsers: Dispatch<SetStateAction<UserRecord[]>>;
   shutdownStarted: RefObject<boolean>;
-  syncAbort: RefObject<AbortController | null>;
-  systems: SystemRecord[];
-  users: UserRecord[];
-  writeSystemManifest: (
-    h: StorageRoot,
-    systemId: string,
-    nextSystems?: SystemRecord[],
-    nextUsers?: UserRecord[],
-    signal?: AbortSignal,
-    nextAliases?: RecognitionAlias[]
-  ) => Promise<{ saved: string; backup: string; unchanged: boolean }>;
 };
 
 /**

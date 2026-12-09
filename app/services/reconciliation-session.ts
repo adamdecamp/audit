@@ -10,7 +10,7 @@ import {
 } from '../application/workflow-utils.ts';
 import { type LastResultsState } from '../components/LastResultsPanel.tsx';
 import { notify } from '../components/NotificationCenter.tsx';
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import { type SystemRecord } from '../domain/tracker-models.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 import { errorDetail } from '../lib/error-utils.ts';
 import { applicationVersion, complianceRuleSetVersion } from '../lib/version.ts';
@@ -22,18 +22,18 @@ import {
 import { outlookRequest, showOperationalError } from './page-helpers.ts';
 import { appendAudit, currentActor, reportOperationalError, rootFor } from './storage-session.ts';
 import { safeFilePart, scanPathKey } from './system-storage.ts';
+import { type PageContext } from './page-context.ts';
 
 /** What the reconciliation check uses from the page: its current state, setters, and page operations. */
-export type ReconciliationContext = {
-  effectiveSelected: string;
-  failProcessing: (phase: string, detail: string) => void;
-  finishProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
+export type ReconciliationContext = Pick<
+  PageContext,
+  | 'effectiveSelected'
+  | 'failProcessing'
+  | 'finishProcessing'
+  | 'startProcessing'
+  | 'updateProcessing'
+  | 'users'
+> & {
   reconciliationError: string;
   reconciliationIssues: ReconciliationIssue[];
   reconciliationLoading: boolean;
@@ -45,22 +45,7 @@ export type ReconciliationContext = {
   setReconciliationReportGenerating: Dispatch<SetStateAction<boolean>>;
   setReconciliationReportStatus: Dispatch<SetStateAction<string>>;
   setReconciliationSavedAt: Dispatch<SetStateAction<string>>;
-  startProcessing: (
-    title: string,
-    phase: string,
-    total?: number,
-    unit?: string | number,
-    legacyUnit?: string
-  ) => void;
   system: SystemRecord | undefined;
-  updateProcessing: (
-    phase: string,
-    processed: number,
-    total?: number,
-    detail?: string,
-    unit?: string
-  ) => void;
-  users: UserRecord[];
 };
 
 /**

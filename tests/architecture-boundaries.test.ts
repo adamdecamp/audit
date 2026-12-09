@@ -135,6 +135,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
   );
   for (const [file, limit] of [
     ['services/access-mode-session.ts', 10_000],
+    ['services/page-context.ts', 5_000],
     ['services/folder-mapping.ts', 14_000],
     ['services/reconciliation-session.ts', 10_000],
     ['services/session-lifecycle.ts', 14_000],
