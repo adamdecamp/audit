@@ -297,12 +297,15 @@ test('evidence that fails canonical folder routing cannot enter database matchin
 });
 
 test('same-year supporting evidence can propose a missing-SAAR user in either Sync mode', () => {
-  const sync = pageFunction('syncMapped');
+  // The new-user step was split out of syncMapped; the same rules hold in both.
+  const sync = pageFunction('syncMapped'),
+    newUsers = pageFunction('proposeSyncNewUsers');
   codeMatch(
-    sync,
+    newUsers,
     /sameYearSupportingEvidenceEligible\(item\.filename,scanDate,complianceTimeZoneFor\(sourceSystem\.id\)\)/
   );
   codeDoesNotMatch(sync, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
+  codeDoesNotMatch(newUsers, /if\(legacyImport\)\{for\(const item of activeEvidence\)/);
 });
 
 test('a live heartbeat cancels only a pending browser-closed shutdown', () => {
