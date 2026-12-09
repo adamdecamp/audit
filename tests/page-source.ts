@@ -26,7 +26,15 @@ export const pageSourceFiles = [
   '../app/services/sync-collision-review.ts',
   '../app/services/sync-evidence-matching.ts',
   '../app/services/sync-new-users.ts',
+  '../app/services/sync-filename-normalization.ts',
+  '../app/services/sync-content-renames.ts',
+  '../app/services/sync-saar-preparation.ts',
+  '../app/services/sync-saar-classification.ts',
+  '../app/services/sync-rework-promotion.ts',
+  '../app/services/sync-identity-groups.ts',
   '../app/services/sync-duplicate-candidates.ts',
+  '../app/services/sync-apply-collisions.ts',
+  '../app/services/sync-apply-moves.ts',
   '../app/services/sync-apply-records.ts',
   '../app/services/sync-apply-verification.ts',
   '../app/services/system-storage.ts',
@@ -79,7 +87,35 @@ export function pageFunction(name: string) {
  * whole apply workflow still see every step.
  */
 export function syncApplySource() {
-  return ['applyVerifiedSync', 'applySyncReviewToUsers', 'verifyAppliedSyncEvidence']
+  return [
+    'applyVerifiedSync',
+    'resolveApprovedCollisions',
+    'runApprovedEvidenceMoves',
+    'applySyncReviewToUsers',
+    'verifyAppliedSyncEvidence'
+  ]
+    .map(pageFunction)
+    .join('\n');
+}
+
+/**
+ * A Sync scan and review: syncMapped followed by the steps split out of it, in the order they run, so checks on the
+ * whole Sync workflow still see every step.
+ */
+export function syncMappedSource() {
+  return [
+    'syncMapped',
+    'normalizeSyncFilenames',
+    'renameSyncEvidenceFromContent',
+    'prepareSyncSaars',
+    'classifyFlattenedSaars',
+    'promoteCorrectedRework',
+    'reviewSyncCollisions',
+    'groupSyncIdentities',
+    'matchSyncEvidence',
+    'proposeSyncNewUsers',
+    'findSyncDuplicateCandidates'
+  ]
     .map(pageFunction)
     .join('\n');
 }
