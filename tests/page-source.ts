@@ -26,6 +26,7 @@ export const pageSourceFiles = [
   '../app/services/workspace-recovery.ts',
   '../app/services/workspace-publication.ts',
   '../app/services/workspace-shutdown.ts',
+  '../app/services/workspace-map-folder.ts',
   '../app/services/record-edits.ts',
   '../app/services/reports-recovery.ts',
   '../app/services/page-actions.ts',
