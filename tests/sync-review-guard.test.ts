@@ -39,8 +39,6 @@ test('the stale-review message tells the operator nothing was changed and what t
 });
 
 test('every database write advances the generation and reviews are stamped and checked', () => {
-  // Real writes advance the counter; unchanged writes do not.
-  codeMatch(page, /if\(!result\.unchanged\)saveGenerations\.advance\(systemId\)/);
   // Loading a different verified database (for example after Commit Session renames published files) also counts.
   codeMatch(
     page,

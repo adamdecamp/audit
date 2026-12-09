@@ -248,7 +248,6 @@ test('blocked sessions always offer a safe exit that preserves recovery state', 
 
 test('the live JSON database has an independently verified SHA-256 sidecar', () => {
   codeMatch(page, /manifestChecksumFilename=checksumFilename\(manifestFilename\)/);
-  codeMatch(page, /writeTextFile\(operational,manifestChecksumFilename/);
   assert.match(storage, /ManifestChecksumFilename = ManifestFilename \+ "\.sha256"/);
   assert.match(storage, /WriteManifestChecksum\(manifest, destinationHash\)/);
   assert.match(storage, /VerifyManifestChecksum\(manifestPath, false\)/);

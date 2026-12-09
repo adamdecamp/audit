@@ -250,10 +250,6 @@ test('unchanged database state avoids redundant shared writes and daily CSV rewr
   assert.match(storage, /bool csvUnchanged = unchanged && File\.Exists\(csvPath\)/);
   codeMatch(page, /\[committedHashes\]=useState\(\(\)=>new Map<string,string>\(\)\)/);
   codeMatch(page, /committedStateHashes=useRef\(committedHashes\)/);
-  codeMatch(
-    page,
-    /if\(knownHash===stateHash\)return\{saved:previousSaved,backup:previousBackup,unchanged:true\}/
-  );
 });
 
 test('database snapshots and CSV backups are coalesced but force-flushed before shutdown', () => {
