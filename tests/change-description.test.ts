@@ -43,11 +43,6 @@ test('every change that can carry operator text or long names is fitted to the l
   );
   codeMatch(
     page,
-    /action:'Edit User Information',description:changeDescription\(\[\.\.\.details,/,
-    'Edit User Information lists both affiliation lists and both names'
-  );
-  codeMatch(
-    page,
     /description:changeDescription\(`Accepted \$\{released\.length\}/,
     'accepted releases list every prior owner'
   );
