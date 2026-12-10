@@ -24,6 +24,7 @@ import {
   removedCustomTypes,
   type RequirementPolicy
 } from '../domain/requirement-policy.ts';
+import { requirementPolicyPresets } from '../domain/requirement-policy-presets.ts';
 
 export function SystemsModal({
   systems,
@@ -339,6 +340,18 @@ export function SystemsModal({
                   />
                 </label>
                 <RequirementPolicyEditor
+                  startingPoints={[
+                    ...requirementPolicyPresets.map(preset => ({
+                      label: preset.name,
+                      policy: preset.policy
+                    })),
+                    ...systems
+                      .filter(other => other.id !== system.id && other.requirementPolicy)
+                      .map(other => ({
+                        label: `Copy from ${oneLine(other.name)}`,
+                        policy: other.requirementPolicy!
+                      }))
+                  ]}
                   draft={editRequirements}
                   onChange={draft => {
                     setEditRequirements(draft);

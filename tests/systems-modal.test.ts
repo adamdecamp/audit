@@ -271,3 +271,46 @@ test('deleting a registration is confirmed first and keeps the shared folder', a
   assert.deepEqual(run.deletes, ['system-1']);
   assert.equal(message(), 'Atlas was removed. Its shared-folder data was retained.');
 });
+
+test('a system can start from the NNSA preset and saves it as filled in', async () => {
+  const { nnsaRequirementPolicy } = await import('../app/domain/requirement-policy-presets.ts');
+  const run = open();
+  fireEvent.click(button('Edit'));
+  assert.equal((button('Fill In These Rules') as HTMLButtonElement).disabled, true);
+  fireEvent.change(screen.getByLabelText('Start From'), {
+    target: { value: 'NNSA or DOE Classified System' }
+  });
+  fireEvent.click(button('Fill In These Rules'));
+  assert.equal(
+    (screen.getByLabelText('SAAR Shown As') as unknown as HTMLInputElement).value,
+    'Access Request'
+  );
+  assert.equal(
+    (screen.getByLabelText('8140 Cert Memo Required For') as unknown as HTMLSelectElement).value,
+    'Not Required'
+  );
+  await act(async () => fireEvent.click(button('Save Changes')));
+  assert.equal(run.edits.length, 1);
+  assert.deepEqual(run.edits[0].requirementPolicy, nnsaRequirementPolicy);
+});
+
+test('a system can copy another system’s saved rules', async () => {
+  const badges = await policyWith('Badge Training', 'Badge_Training');
+  const run = open({ systems: [atlas, { ...borealis, requirementPolicy: badges }] });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+  const options = [
+    ...(screen.getByLabelText('Start From') as unknown as HTMLSelectElement).options
+  ].map(option => option.text);
+  assert.deepEqual(options, [
+    'Choose rules',
+    'DOE Unclassified System',
+    'NNSA or DOE Classified System',
+    'Copy from Borealis'
+  ]);
+  fireEvent.change(screen.getByLabelText('Start From'), {
+    target: { value: 'Copy from Borealis' }
+  });
+  fireEvent.click(button('Fill In These Rules'));
+  await act(async () => fireEvent.click(button('Save Changes')));
+  assert.deepEqual(run.edits[0].requirementPolicy, badges);
+});

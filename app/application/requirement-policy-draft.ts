@@ -113,6 +113,38 @@ export function builtInRulesKeepingCustomTypes(draft: RequirementDraft): Require
   const builtIn = draftFromPolicy();
   return { ...builtIn, rows: [...builtIn.rows, ...draft.rows.filter(row => row.custom)] };
 }
+/**
+ * The editor filled from another policy, such as a DOE or NNSA preset or another system's saved rules, keeping this
+ * system's own custom types. A custom type both list keeps this system's name and code, because stored evidence is
+ * filed under them, and takes the other policy's requirement. The other policy's remaining custom types are added as
+ * new types. Undefined when the two together would pass the custom type limit.
+ */
+export function draftStartingFrom(
+  draft: RequirementDraft,
+  policy: RequirementPolicy
+): RequirementDraft | undefined {
+  const start = draftFromPolicy(policy),
+    own = draft.rows.filter(row => row.custom),
+    matched = new Set<RequirementDraftRow>();
+  const rows = start.rows.map(row => {
+    if (!row.custom) return row;
+    const same = own.find(
+      item => !matched.has(item) && item.kind.trim().toUpperCase() === row.kind.toUpperCase()
+    );
+    const unsaved: RequirementDraftRow = { ...row };
+    delete unsaved.saved;
+    if (!same) return unsaved;
+    matched.add(same);
+    return {
+      ...unsaved,
+      kind: same.kind,
+      code: same.code,
+      ...(same.saved ? { saved: true as const } : {})
+    };
+  });
+  rows.push(...own.filter(row => !matched.has(row)));
+  return rows.filter(row => row.custom).length > maxCustomTypes ? undefined : { ...start, rows };
+}
 /** A new custom row: required for all users and renewed yearly until the operator says otherwise. */
 export function newCustomRow(): RequirementDraftRow {
   return {
