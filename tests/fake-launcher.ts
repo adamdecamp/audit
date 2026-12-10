@@ -19,19 +19,21 @@ export type FakeLauncher = {
   restore: () => void;
 };
 
+/** Pass `'*'` as the system id to answer storage requests for any system, such as a provisional one. */
 export function installFakeLauncher(
   systemId: string,
   handlers: Record<string, LauncherHandler>
 ): FakeLauncher {
   const previous = globalThis.fetch,
     requests: LauncherRequest[] = [],
-    prefix = `/api/storage/${systemId}/`;
+    prefix =
+      systemId === '*' ? /^\/api\/storage\/[^/]+\// : new RegExp(`^/api/storage/${systemId}/`);
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://127.0.0.1');
     const text = typeof init?.body === 'string' ? init.body : undefined,
       request: LauncherRequest = {
         method: init?.method ?? 'GET',
-        action: url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : url.pathname,
+        action: url.pathname.replace(prefix, ''),
         query: url.searchParams,
         headers: new Headers(init?.headers),
         body: text === undefined ? undefined : JSON.parse(text)

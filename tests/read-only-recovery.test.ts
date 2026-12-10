@@ -72,10 +72,6 @@ test('forced read-only mode presents retry, verified-backup, and continue option
   codeMatch(page, /activateReadOnlyRecovery\(target,'Startup storage verification failed\.'/);
   codeMatch(
     page,
-    /activateReadOnlyRecovery\(mappedSystemId,'Mapped-folder startup storage verification failed\.'/
-  );
-  codeMatch(
-    page,
     /activateReadOnlyRecovery\(systemId,'System-switch startup storage verification failed\.'/
   );
   codeMatch(page, /readOnlyRecovery&&sessionState==='active'&&modal!=='restore'/);

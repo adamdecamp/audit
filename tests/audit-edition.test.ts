@@ -189,8 +189,7 @@ test('the dashboard shows the selected system’s own rules up front, with an ed
 
 test('a chosen folder is only inspected until the app accepts it, so a refusal changes nothing', () => {
   const program = read('../portable-launcher/Program.cs'),
-    policy = read('../portable-launcher/LauncherPolicy.cs'),
-    page = readPageSource();
+    policy = read('../portable-launcher/LauncherPolicy.cs');
   const select = program.slice(
     program.indexOf('if (action == "select" && parts[0] == "POST")'),
     program.indexOf('else if (action == "select-confirm"')
@@ -216,26 +215,7 @@ test('a chosen folder is only inspected until the app accepts it, so a refusal c
     policy,
     /String\.Equals\(action, "select-confirm", StringComparison\.Ordinal\) \|\| String\.Equals\(action, "forget"/
   );
-  codeMatch(page, /pendingSelection=selection\.selection;/);
-  codeMatch(
-    page,
-    /if\(current&&stored\.id!==current\.id\)throw new Error\(`This folder belongs to \$\{stored\.name\}, not \$\{current\.name\}\.`\);await confirmFolder\(\);mappedSystemId=stored\.id;/,
-    'the folder is mapped only after the system check passes'
-  );
-  codeMatch(
-    page,
-    /if\(!current\)throw new Error\('Add an information system first[^']*'\);await confirmFolder\(\);mappedSystemId=current\.id/
-  );
-  codeMatch(
-    page,
-    /h=\{\.\.\.h,name:confirmed\.folderName\?\?h\.name\}\}accepted=true;await leaveOpenSystem\(\)\};/,
-    'a folder counts as accepted only once every check has passed and the launcher has confirmed it'
-  );
-  codeMatch(
-    page,
-    /showOperationalError\('System folder mapping failed\.',error,mappedSystemId\|\|targetSystemId\):undefined;if\(!accepted\)return;/,
-    'a refused folder leaves the open session mapped, with Sync and Commit still available'
-  );
+  // The app side of folder confirmation is run in tests/folder-mapping.test.ts.
 });
 
 test('A.U.D.I.T. uses its own port and local folders', () => {
