@@ -239,6 +239,12 @@ export default function Home() {
     state: 'unavailable'
   });
   const [storageHealth, setStorageHealth] = useState<Record<string, StorageHealth>>({});
+  function updateHealth(systemId: string, update: Partial<StorageHealth>) {
+    setStorageHealth(current => ({
+      ...current,
+      [systemId]: { ...(current[systemId] ?? { status: 'unmapped' }), ...update }
+    }));
+  }
   const [reconciliationReportGenerating, setReconciliationReportGenerating] = useState(false),
     [reconciliationReportStatus, setReconciliationReportStatus] = useState(''),
     [reconciliationSavedAt, setReconciliationSavedAt] = useState(''),
@@ -333,13 +339,135 @@ export default function Home() {
       })
       .catch(() => undefined);
   }, [hydrated, selected, sessionState]);
-  // Reopens the saved Sync review only while the records still match the ones it was built from.
-  /* eslint-disable react-hooks/exhaustive-deps */
-  useEffect(() => {
-    if (hydrated && sessionState === 'active' && accessModeCanWrite(accessMode))
-      void loadLastResults(selected, true).catch(() => undefined);
-  }, [hydrated, selected, sessionState, accessMode]);
-  /* eslint-enable react-hooks/exhaustive-deps */
+  // Register each system's time zone and evidence requirements before any status is computed from these systems.
+  const systemsById = useMemo(() => {
+      registerSystemTimeZones(systems);
+      registerSystemRequirementPolicies(systems);
+      return new Map(systems.map(item => [item.id, item]));
+    }, [systems]),
+    effectiveSelected = systems.some(s => s.id === selected && !s.archived)
+      ? selected
+      : (systems.find(s => !s.archived)?.id ?? selected),
+    system = systemsById.get(effectiveSelected),
+    systemUsers = useMemo(
+      () => users.filter(u => u.systemId === effectiveSelected),
+      [users, effectiveSelected]
+    ),
+    orgs = useMemo(
+      () => Array.from(new Set(systemUsers.map(u => u.organization))).sort(),
+      [systemUsers]
+    ),
+    affiliatedOrganizations = useMemo(
+      () =>
+        normalizeAffiliatedOrganizations(systemUsers.flatMap(u => u.affiliatedOrganizations)).sort(
+          (a, b) => a.localeCompare(b)
+        ),
+      [systemUsers]
+    ),
+    privilegedTypes = useMemo(
+      () => normalizePrivilegedTypes(systemUsers.flatMap(u => u.privilegedTypes)).sort(),
+      [systemUsers]
+    );
+  const {
+    activateReadOnlyRecovery,
+    offerLegacyWorkspaceRecovery,
+    completeLegacyWorkspaceRecovery,
+    continueReadOnlyAfterLegacyRecovery,
+    recordVerificationRecovery,
+    applyVerifiedSystemManifest
+  } = createStorageRecoverySession({
+    committedStateHashes,
+    lastActivity,
+    legacyRecovery,
+    saveGenerations,
+    sessionId,
+    setAccessMode,
+    setLegacyRecovery,
+    setReadOnlyRecovery,
+    setRecognitionAliases,
+    setSelected,
+    setSessionMessage,
+    setSessionState,
+    setSystems,
+    setUsers,
+    updateHealth
+  });
+  const systemCommitState = useCallback(
+    (
+      nextSystems: SystemRecord[],
+      nextUsers: UserRecord[],
+      systemId: string,
+      nextAliases = recognitionAliases
+    ) =>
+      systemPayloadCache.getState(
+        nextSystems,
+        nextUsers,
+        systemId,
+        { hashState: sha256Hex, buildCsv: csvRows },
+        nextAliases
+      ),
+    [systemPayloadCache, recognitionAliases]
+  );
+  function systemCommitPayload(
+    nextSystems: SystemRecord[],
+    nextUsers: UserRecord[],
+    systemId: string,
+    nextAliases = recognitionAliases
+  ) {
+    return systemPayloadCache.get(
+      nextSystems,
+      nextUsers,
+      systemId,
+      { hashState: sha256Hex, buildCsv: csvRows },
+      nextAliases
+    );
+  }
+  const { writeSystemManifest, saveRecognitionAliases, publishSystemWorkspace } =
+    createWorkspacePublication({
+      applyVerifiedSystemManifest,
+      committedStateHashes,
+      effectiveSelected,
+      publicationBySystem,
+      recognitionAliases,
+      saveGenerations,
+      setRecognitionAliases,
+      setUsers,
+      storageHealth,
+      systemCommitPayload,
+      systemCommitState,
+      systems,
+      updateHealth,
+      users
+    });
+  configureRecognitionAliasBridge({
+    aliases: recognitionAliases,
+    users,
+    operator: currentActor(),
+    save: saveRecognitionAliases
+  });
+  const {
+    runQueuedEvidenceMoves,
+    publishForShutdown,
+    releaseLeaseForShutdown,
+    disconnectForInactivity,
+    prepareShutdown
+  } = createSessionShutdown({
+    accessMode,
+    idleDisconnectPending,
+    publicationBySystem,
+    publishSystemWorkspace,
+    sessionId,
+    sessionState,
+    setSessionMessage,
+    setSessionState,
+    setSystems,
+    setUsers,
+    shutdownStarted,
+    syncAbort,
+    systems,
+    users,
+    writeSystemManifest
+  });
   async function loadLastResults(systemId: string, announce: boolean) {
     const root = rootFor(systemId),
       request = outlookRequest(systemId);
@@ -364,6 +492,13 @@ export default function Home() {
       notify(message, 'info', 'Saved Results Available');
     }
   }
+  // Reopens the saved Sync review only while the records still match the ones it was built from.
+  /* eslint-disable react-hooks/exhaustive-deps */
+  useEffect(() => {
+    if (hydrated && sessionState === 'active' && accessModeCanWrite(accessMode))
+      void loadLastResults(selected, true).catch(() => undefined);
+  }, [hydrated, selected, sessionState, accessMode]);
+  /* eslint-enable react-hooks/exhaustive-deps */
   const rememberSyncReview = (
     systemId: string,
     review: PendingSync | null,
@@ -502,35 +637,6 @@ export default function Home() {
       localStorage.setItem(colorSchemeStorageKey, JSON.stringify(colorScheme));
     } catch {}
   }, [colorScheme, hydrated]);
-  // Register each system's time zone and evidence requirements before any status is computed from these systems.
-  const systemsById = useMemo(() => {
-      registerSystemTimeZones(systems);
-      registerSystemRequirementPolicies(systems);
-      return new Map(systems.map(item => [item.id, item]));
-    }, [systems]),
-    effectiveSelected = systems.some(s => s.id === selected && !s.archived)
-      ? selected
-      : (systems.find(s => !s.archived)?.id ?? selected),
-    system = systemsById.get(effectiveSelected),
-    systemUsers = useMemo(
-      () => users.filter(u => u.systemId === effectiveSelected),
-      [users, effectiveSelected]
-    ),
-    orgs = useMemo(
-      () => Array.from(new Set(systemUsers.map(u => u.organization))).sort(),
-      [systemUsers]
-    ),
-    affiliatedOrganizations = useMemo(
-      () =>
-        normalizeAffiliatedOrganizations(systemUsers.flatMap(u => u.affiliatedOrganizations)).sort(
-          (a, b) => a.localeCompare(b)
-        ),
-      [systemUsers]
-    ),
-    privilegedTypes = useMemo(
-      () => normalizePrivilegedTypes(systemUsers.flatMap(u => u.privilegedTypes)).sort(),
-      [systemUsers]
-    );
   // Evidence already recorded for a user stays accepted; Sync applies a system's digital-signature setting only to new evidence.
   const recordedEvidence = useMemo(() => recordedEvidenceKeys(users), [users]);
   // What each file's content check learned during the current Sync, so its analysis does not read the same file from the share again.
@@ -591,66 +697,6 @@ export default function Home() {
       storageHealth[effectiveSelected] ??
       ({ status: rootFor(effectiveSelected) ? 'healthy' : 'unmapped' } as StorageHealth),
     snapshotView = isOfflineSnapshotSystem(effectiveSelected);
-  function updateHealth(systemId: string, update: Partial<StorageHealth>) {
-    setStorageHealth(current => ({
-      ...current,
-      [systemId]: { ...(current[systemId] ?? { status: 'unmapped' }), ...update }
-    }));
-  }
-  const {
-    activateReadOnlyRecovery,
-    offerLegacyWorkspaceRecovery,
-    completeLegacyWorkspaceRecovery,
-    continueReadOnlyAfterLegacyRecovery,
-    recordVerificationRecovery,
-    applyVerifiedSystemManifest
-  } = createStorageRecoverySession({
-    committedStateHashes,
-    lastActivity,
-    legacyRecovery,
-    saveGenerations,
-    sessionId,
-    setAccessMode,
-    setLegacyRecovery,
-    setReadOnlyRecovery,
-    setRecognitionAliases,
-    setSelected,
-    setSessionMessage,
-    setSessionState,
-    setSystems,
-    setUsers,
-    updateHealth
-  });
-  const systemCommitState = useCallback(
-    (
-      nextSystems: SystemRecord[],
-      nextUsers: UserRecord[],
-      systemId: string,
-      nextAliases = recognitionAliases
-    ) =>
-      systemPayloadCache.getState(
-        nextSystems,
-        nextUsers,
-        systemId,
-        { hashState: sha256Hex, buildCsv: csvRows },
-        nextAliases
-      ),
-    [systemPayloadCache, recognitionAliases]
-  );
-  function systemCommitPayload(
-    nextSystems: SystemRecord[],
-    nextUsers: UserRecord[],
-    systemId: string,
-    nextAliases = recognitionAliases
-  ) {
-    return systemPayloadCache.get(
-      nextSystems,
-      nextUsers,
-      systemId,
-      { hashState: sha256Hex, buildCsv: csvRows },
-      nextAliases
-    );
-  }
   useEffect(
     () =>
       watchSessionChanges({
@@ -706,29 +752,6 @@ export default function Home() {
       })
     );
   }, [users, hydrated, sessionState, syncRunning, accessMode, system, effectiveSelected]);
-  const { writeSystemManifest, saveRecognitionAliases, publishSystemWorkspace } =
-    createWorkspacePublication({
-      applyVerifiedSystemManifest,
-      committedStateHashes,
-      effectiveSelected,
-      publicationBySystem,
-      recognitionAliases,
-      saveGenerations,
-      setRecognitionAliases,
-      setUsers,
-      storageHealth,
-      systemCommitPayload,
-      systemCommitState,
-      systems,
-      updateHealth,
-      users
-    });
-  configureRecognitionAliasBridge({
-    aliases: recognitionAliases,
-    users,
-    operator: currentActor(),
-    save: saveRecognitionAliases
-  });
   const { saveOperatorIdentity, chooseAccessMode, switchAccessMode, openOrganizationStatusFile } =
     createAccessModeSession({
       accessMode,
@@ -758,29 +781,6 @@ export default function Home() {
       updateHealth,
       users
     });
-  const {
-    runQueuedEvidenceMoves,
-    publishForShutdown,
-    releaseLeaseForShutdown,
-    disconnectForInactivity,
-    prepareShutdown
-  } = createSessionShutdown({
-    accessMode,
-    idleDisconnectPending,
-    publicationBySystem,
-    publishSystemWorkspace,
-    sessionId,
-    sessionState,
-    setSessionMessage,
-    setSessionState,
-    setSystems,
-    setUsers,
-    shutdownStarted,
-    syncAbort,
-    systems,
-    users,
-    writeSystemManifest
-  });
   // prepareShutdown closes over the same current values listed below.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
