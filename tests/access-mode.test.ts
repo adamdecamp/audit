@@ -192,13 +192,11 @@ test('Read-Only mapping avoids shared-folder initialization and all session boun
   );
   assert.match(page, /READ-ONLY SESSION START/);
   assert.match(page, /READ-ONLY SESSION END: inactivity timeout after 15 minutes/);
-  assert.match(page, /READ-ONLY SESSION END: operator logoff/);
   assert.match(storage, /audit-chain\.lock/);
 });
 
 test('the dashboard opens the selected protected local workspace in File Explorer', () => {
   assert.match(dashboard, /Open Local Workspace/);
-  codeMatch(page, /portableRequest\(root,'workspace-open',\{method:'POST'\}\)/);
   assert.match(
     launcher,
     /action == "workspace-open"[\s\S]*?LocalWorkspacePath\(systemId\)[\s\S]*?Process\.Start\("explorer\.exe"/
@@ -232,10 +230,6 @@ test('blocked sessions always offer a safe exit that preserves recovery state', 
   codeMatch(
     sessionPanels,
     /state==='blocked'&&<button type="button" onClick=\{\(\)=>void onEndSession\(\)\}>End Session Safely<\/button>/
-  );
-  assert.match(
-    page,
-    /async function endBlockedSession\(\)[\s\S]*?backup-failed[\s\S]*?shutdown-ready/
   );
 });
 

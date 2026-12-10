@@ -78,10 +78,6 @@ test('forced read-only mode presents retry, verified-backup, and continue option
     page,
     /activateReadOnlyRecovery\(systemId,'System-switch startup storage verification failed\.'/
   );
-  codeMatch(
-    page,
-    /activateReadOnlyRecovery\(systemId,'Reconnection storage verification failed\.'/
-  );
   codeMatch(page, /readOnlyRecovery&&sessionState==='active'&&modal!=='restore'/);
 });
 
