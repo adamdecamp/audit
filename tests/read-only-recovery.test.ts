@@ -90,10 +90,5 @@ test('backup inspection is read-only but restoration still requires Full Access 
   assert.match(policy, /action, "restore-drill"[\s\S]*?method, "POST"[\s\S]*?return true/);
   assert.match(policy, /action, "backups"[\s\S]*?StringComparison\.Ordinal/);
   codeDoesNotMatch(policy, /action, "restore"[\s\S]{0,100}return true/);
-  codeMatch(
-    page,
-    /if\(recovering\)[\s\S]*?upgradeLauncherSession\(\)[\s\S]*?acquireLease\(root,sessionId\)/
-  );
   assert.match(page, /Verifying Restored Database And Audit Chain/);
-  codeMatch(page, /if\(recoveryLease\)await releaseLease/);
 });

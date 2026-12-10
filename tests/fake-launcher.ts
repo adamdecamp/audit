@@ -1,7 +1,8 @@
-// A stand-in for the portable launcher's loopback storage API. Installs a
-// global fetch that answers `/api/storage/{systemId}/{action}` from handlers
-// and records every request, so services that talk to a portable root can run
-// under node without the C# launcher.
+// A stand-in for the portable launcher's loopback API. Installs a global fetch
+// that answers `/api/storage/{systemId}/{action}` from the handler named by the
+// action, and any other launcher path (such as `/api/session-upgrade`) from the
+// handler named by the whole path. It records every request, so services that
+// talk to a portable root can run under node without the C# launcher.
 
 export type LauncherRequest = {
   method: string;
@@ -26,11 +27,10 @@ export function installFakeLauncher(
     prefix = `/api/storage/${systemId}/`;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://127.0.0.1');
-    if (!url.pathname.startsWith(prefix)) return new Response('not found', { status: 404 });
     const text = typeof init?.body === 'string' ? init.body : undefined,
       request: LauncherRequest = {
         method: init?.method ?? 'GET',
-        action: url.pathname.slice(prefix.length),
+        action: url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : url.pathname,
         query: url.searchParams,
         body: text === undefined ? undefined : JSON.parse(text)
       };
