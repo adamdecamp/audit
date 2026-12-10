@@ -67,19 +67,10 @@ test('offers only entire-system or immediate-organization Sync scope', () => {
 });
 
 test('starts another scoped Sync with a fresh review result set', () => {
-  const openScope = page.slice(
-    page.indexOf('async function openSyncScope'),
-    page.indexOf('function stopSync')
-  );
   const startSync = syncMappedSource();
-  codeDoesNotMatch(openScope, /if\(pendingSync\).*sync-review/);
-  codeMatch(openScope, /setModal\(null\);setSyncScopeOpen\(true\)/);
-  assert.match(syncUi, /Fresh Result Set/);
+  // Start Another Sync closing the review and offering a fresh result set is run on the whole page in
+  // tests/page-sync.test.ts.
   codeDoesNotMatch(syncUi, /Previous Results Remain Available/);
-  codeMatch(
-    syncUi,
-    /hasPendingResults\?`Start Another \$\{syncModeLabel\(syncMode\)\}`:`Start \$\{syncModeLabel\(syncMode\)\}`/
-  );
   codeMatch(startSync, /prior=pendingSyncBySystem\.current\.get\(systemId\)/);
   codeMatch(startSync, /await commitSyncRuns\(h,prior\.syncRunIds\)/);
   assert.match(startSync, /pendingSyncBySystem\.current\.delete\(systemId\)/);
