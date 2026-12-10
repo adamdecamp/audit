@@ -181,7 +181,11 @@ export async function addUser(user: {
       ]
     }
   });
-  await settle();
+  // Reading the SAAR fills in the form from the file, replacing what is typed before it finishes.
+  await until(() => {
+    const prefill = form.querySelector('.saar-prefill');
+    return !!prefill && !prefill.classList.contains('reading');
+  }, 'the SAAR to be read');
   type('Last Name', user.last);
   type('First Name', user.first);
   type('Storage Organization', organization);
