@@ -25,16 +25,7 @@ test('A.U.D.I.T. names itself, with its edition, wherever it introduces itself',
     guide = read('../app/user-guide/page.tsx'),
     layout = read('../app/layout.tsx');
   // The dashboard header's title and edition are checked in tests/operator-dashboard-header.test.ts.
-  assert.match(
-    session,
-    /A\.U\.D\.I\.T\. Session <span className="edition-badge light">\{editionLabel\}<\/span>/,
-    'the access choice shows the edition'
-  );
-  assert.match(
-    session,
-    /Verified Operator Identity <span className="edition-badge light">\{editionLabel\}<\/span>/,
-    'so does the name prompt'
-  );
+  // The access choice and the name prompt show the edition: see tests/session-panels.test.ts.
   codeMatch(
     guide,
     /<h1>A\.U\.D\.I\.T\. User Guide<\/h1><p className="guide-edition">\{editionLabel\}<\/p>/

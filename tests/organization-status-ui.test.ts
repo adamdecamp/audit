@@ -11,10 +11,6 @@ const statusModal = readFileSync(
   new URL('../app/components/OrganizationStatusModal.tsx', import.meta.url),
   'utf8'
 );
-const sessionPanels = readFileSync(
-  new URL('../app/components/SessionPanels.tsx', import.meta.url),
-  'utf8'
-);
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
 
 test('organization snapshots include disabled users and exclude sensitive storage metadata', () => {
@@ -43,7 +39,7 @@ test('the portable launcher prepares a validated ISSO To-line draft with a bound
 });
 
 test('the startup gate can import a damage-checked organization snapshot in read-only mode', () => {
-  assert.match(sessionPanels, /Open Organization Status File/);
+  // The access choice's status file picker is rendered in tests/session-panels.test.ts.
   assert.match(page, /parseOrganizationStatusPackage/);
   assert.match(page, /setAccessMode\('read-only'\)/);
   assert.match(page, /organizationStatusTrustNote\(requiresPassphrase\)/);

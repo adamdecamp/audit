@@ -617,12 +617,7 @@ test('Notices and Daily Sync use only the types the systems in scope know', () =
   );
   assert.ok(evidenceKindsForSystems(['sys-plain', 'sys-badge']).includes('Badge Training'));
   registerSystemRequirementPolicies([]);
-  const notices = read('../app/components/MessageAutomation.tsx');
-  codeMatch(
-    notices,
-    /scopeKinds=evidenceKindsForSystems\(sys==='all'\?systems\.filter\(s=>!s\.archived\)\.map\(s=>s\.id\):\[sys\]\),availableKinds=availableNotificationKinds\(state,scopeKinds\),selectedKind=notificationKindForState\(state,kind,scopeKinds\)/
-  );
-  codeMatch(notices, /setKind\(current=>notificationKindForState\(next,current,scopeKinds\)\)/);
+  // The Notices window's types per scope are rendered in tests/message-automation.test.ts.
   const page = readPageSource();
   codeMatch(
     page,
