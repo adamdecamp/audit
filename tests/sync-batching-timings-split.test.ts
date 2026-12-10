@@ -344,29 +344,33 @@ test('large pop-up windows load on first use, inside their own Suspense boundary
     'MessageAutomation',
     'ComplianceReportModal'
   ];
+  // The modal host in components/ declares them, so their paths are relative to it.
+  const modals = read('../app/components/PageModals.tsx');
   for (const name of popups) {
     codeMatch(
-      page,
+      modals,
       new RegExp(
-        `${name}=lazy\\(\\(\\)=>import\\('\\./components/${name}\\.tsx'\\)\\.then\\(module=>\\(\\{default:module\\.${name}\\}\\)\\)\\)`
+        `${name}=lazy\\(\\(\\)=>import\\('\\./${name}\\.tsx'\\)\\.then\\(module=>\\(\\{default:module\\.${name}\\}\\)\\)\\)`
       ),
       `${name} is lazy`
     );
     assert.match(
-      page,
-      new RegExp(`void import\\('\\./components/${name}\\.tsx'\\);`),
+      modals,
+      new RegExp(`void import\\('\\./${name}\\.tsx'\\);`),
       `${name} is preloaded`
     );
-    codeDoesNotMatch(
-      page,
-      new RegExp(`function ${name}\\(`),
-      `${name} is no longer defined in page.tsx`
-    );
-    codeDoesNotMatch(
-      page,
-      new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./components/${name}\\.tsx'`),
-      `${name} is not imported eagerly`
-    );
+    for (const source of [page, modals]) {
+      codeDoesNotMatch(
+        source,
+        new RegExp(`function ${name}\\(`),
+        `${name} is no longer defined in page.tsx or the modal host`
+      );
+      codeDoesNotMatch(
+        source,
+        new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./(?:components/)?${name}\\.tsx'`),
+        `${name} is not imported eagerly`
+      );
+    }
   }
   for (const name of [
     ...popups,
@@ -376,14 +380,15 @@ test('large pop-up windows load on first use, inside their own Suspense boundary
     'ReconciliationModal',
     'RecoveryCenterLayer'
   ]) {
+    const source = name === 'RecoveryCenterLayer' ? page : modals;
     const at =
-      codeIndex(page, `<${name} `) >= 0
-        ? codeIndex(page, `<${name} `)
-        : codeIndex(page, `<${name}/>`);
+      codeIndex(source, `<${name} `) >= 0
+        ? codeIndex(source, `<${name} `)
+        : codeIndex(source, `<${name}/>`);
     assert.ok(at > 0, `${name} is rendered`);
     assert.ok(
       codePattern(/<Suspense fallback=\{null\}>$/).test(
-        page.slice(Math.max(0, at - 200), at).trimEnd()
+        source.slice(Math.max(0, at - 200), at).trimEnd()
       ),
       `${name} has its own Suspense boundary, so loading it never blanks the page`
     );

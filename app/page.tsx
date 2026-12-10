@@ -38,7 +38,7 @@ import type { SessionChangeSummary } from './components/SessionChangeIndicator.t
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
 import type { RestoreCandidate, RestoreDrillResult } from './components/RecoveryPanel.tsx';
-import { Archived, DirectoryPagination, SyncScopeModal } from './components/TrackerViewParts.tsx';
+import { DirectoryPagination, SyncScopeModal } from './components/TrackerViewParts.tsx';
 import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
 import {
   normalizeAffiliatedOrganizations,
@@ -84,16 +84,12 @@ import {
   complianceTimeZoneFor,
   registerSystemTimeZones
 } from './lib/compliance-time-zone.ts';
-import { SystemTimeZoneGate } from './components/TimeZonePrompt.tsx';
-import { OrganizationContactsModal } from './components/OrganizationsModal.tsx';
-import { OrganizationStatusModal } from './components/OrganizationStatusModal.tsx';
 import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requirement-policy.ts';
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
 import { UserDirectoryTable } from './components/UserDirectoryTable.tsx';
-import { dialogLabelFor, type PageModal } from './components/dialog-labels.ts';
+import { type PageModal } from './components/dialog-labels.ts';
 import { ComplianceStatTiles } from './components/ComplianceStatTiles.tsx';
-import { ShareWithOrganizationsModal } from './components/ShareWithOrganizationsModal.tsx';
 import { complianceFilterAll, matchesComplianceFilter } from './application/user-compliance.ts';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
@@ -117,7 +113,7 @@ import {
   savedSyncReview,
   type LastResultKind
 } from './application/last-results.ts';
-import { LastResultsPanel, type LastResultsState } from './components/LastResultsPanel.tsx';
+import { type LastResultsState } from './components/LastResultsPanel.tsx';
 import { withoutReworkMarker } from './lib/rework-marker.ts';
 import {
   isRecordedEvidence,
@@ -159,7 +155,7 @@ import {
 } from './services/system-storage.ts';
 import { hashEvidencePdf, organizationFolderNames, readSaar } from './services/evidence-storage.ts';
 import { outlookRequest, showOperationalError, uid, validEmail } from './services/page-helpers.ts';
-import { type ReportPreset, organizationServices } from './services/report-presets.ts';
+import { type ReportPreset } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
 import { watchSessionChanges } from './services/session-change-watch.ts';
@@ -175,73 +171,12 @@ import { createSessionShutdown } from './services/session-shutdown.ts';
 import { createSessionLifecycle } from './services/session-lifecycle.ts';
 import { createStorageMaintenanceSession } from './services/storage-maintenance-session.ts';
 import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
-const SyncReview = lazy(() =>
-    import('./components/SyncReview.tsx').then(module => ({ default: module.SyncReview }))
-  ),
-  DocumentRenamerModal = lazy(() =>
-    import('./components/DocumentRenamerModal.tsx').then(module => ({
-      default: module.DocumentRenamerModal
-    }))
-  ),
-  SystemsModal = lazy(() =>
-    import('./components/SystemsModal.tsx').then(module => ({ default: module.SystemsModal }))
-  ),
-  EvidenceUnarchiveModal = lazy(() =>
-    import('./components/EvidenceUnarchiveModal.tsx').then(module => ({
-      default: module.EvidenceUnarchiveModal
-    }))
-  ),
-  AddUser = lazy(() =>
-    import('./components/AddUser.tsx').then(module => ({ default: module.AddUser }))
-  ),
-  UserModal = lazy(() =>
-    import('./components/UserModal.tsx').then(module => ({ default: module.UserModal }))
-  ),
-  MessageAutomation = lazy(() =>
-    import('./components/MessageAutomation.tsx').then(module => ({
-      default: module.MessageAutomation
-    }))
-  ),
-  ComplianceReportModal = lazy(() =>
-    import('./components/ComplianceReportModal.tsx').then(module => ({
-      default: module.ComplianceReportModal
-    }))
-  );
-/** Loads the pop-up windows in the background once the page is idle, so the first open is instant without slowing startup. */
-function preloadPopupWindows() {
-  void import('./components/SyncReview.tsx');
-  void import('./components/DocumentRenamerModal.tsx');
-  void import('./components/SystemsModal.tsx');
-  void import('./components/EvidenceUnarchiveModal.tsx');
-  void import('./components/AddUser.tsx');
-  void import('./components/UserModal.tsx');
-  void import('./components/MessageAutomation.tsx');
-  void import('./components/ComplianceReportModal.tsx');
-}
-const ColorSchemeModal = lazy(() =>
-  import('./components/ColorSchemeModal.tsx').then(module => ({ default: module.ColorSchemeModal }))
+import { PageModals, preloadPopupWindows } from './components/PageModals.tsx';
+const RecoveryCenterLayer = lazy(() =>
+  import('./components/OperationalPanels.tsx').then(module => ({
+    default: module.RecoveryCenterLayer
+  }))
 );
-const RestoreModal = lazy(() =>
-    import('./components/RecoveryPanel.tsx').then(module => ({ default: module.RestoreModal }))
-  ),
-  AuditLogModal = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({ default: module.AuditLogModal }))
-  ),
-  OperatorDirectoryModal = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({
-      default: module.OperatorDirectoryModal
-    }))
-  ),
-  ReconciliationModal = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({
-      default: module.ReconciliationModal
-    }))
-  ),
-  RecoveryCenterLayer = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({
-      default: module.RecoveryCenterLayer
-    }))
-  );
 const directoryColumns = [
   ['SAAR', 'SAAR'],
   ['DoD Cyber', 'DoD Cyber Cert'],
@@ -1504,7 +1439,6 @@ export default function Home() {
             message: processing.detail ?? processing.phase
           }
         : sessionChangeSummary;
-  const modalLabel = dialogLabelFor(modal);
   const { syncMapped, applyVerifiedSync } = createSyncSession({
     effectiveSelected,
     failProcessing,
@@ -1763,255 +1697,77 @@ export default function Home() {
         )
       )}
       {modal && (
-        <AccessibleModal
-          label={modalLabel}
-          onClose={() => setModal(null)}
-          closeDisabled={restoreSaving}
-          backdropClassName={modal === 'evidence' ? 'evidence-backdrop' : ''}
-          contentClassName={modal === 'evidence' || modal === 'renamer' ? 'evidence-modal' : ''}
-        >
-          {system && (
-            <SystemTimeZoneGate
-              system={system}
-              editorReady={
-                accessMode === 'full' &&
-                sessionState === 'active' &&
-                !modal &&
-                !!rootFor(system.id) &&
-                trackerWindow().__activeSystemId === system.id
-              }
-              onSave={async timeZone => {
-                await updateInformationSystem({ ...system, timeZone });
-              }}
-            />
-          )}
-          {modal === 'systems' && (
-            <Suspense fallback={null}>
-              <SystemsModal
-                systems={systems}
-                users={users}
-                setSystems={setSystems}
-                folderNames={folderNames}
-                activeSystemId={effectiveSelected}
-                onMap={systemId => void mapFolder(systemId)}
-                onEdit={updateInformationSystem}
-                onDelete={deleteInformationSystem}
-              />
-            </Suspense>
-          )}{' '}
-          {((modal === 'organizations' && rootFor(effectiveSelected)) || modal === 'contacts') &&
-            system && (
-              <OrganizationContactsModal
-                key={modal}
-                system={system}
-                users={systemUsers}
-                services={organizationServices}
-                canWrite={canWrite}
-                manage={modal === 'organizations'}
-                onContacts={async organizationContacts => {
-                  await updateInformationSystem({ ...system, organizationContacts });
-                }}
-              />
-            )}{' '}
-          {modal === 'organization-status' && system && (
-            <OrganizationStatusModal
-              system={system}
-              users={systemUsers}
-              services={organizationServices}
-              initialOrganization={statusOrganization}
-            />
-          )}{' '}
-          {modal === 'share' && system && (
-            <ShareWithOrganizationsModal
-              system={system}
-              users={systemUsers}
-              services={organizationServices}
-              onPdf={(organizations, emailing) => {
-                setReportPreset({ systemIds: [system.id], organizations, emailing });
-                setModal('report');
-              }}
-              onStatusFile={organization => {
-                setStatusOrganization(organization);
-                setModal('organization-status');
-              }}
-            />
-          )}{' '}
-          {modal === 'archived' && <Archived systems={systems} users={users} onUser={openUser} />}{' '}
-          {modal === 'add' && system && (
-            <Suspense fallback={null}>
-              <AddUser
-                system={system}
-                organizations={orgs}
-                existingEmails={users
-                  .filter(item => item.systemId === system.id)
-                  .map(item => item.email)}
-                onAdd={u => {
-                  setUsers(x => [...x, u]);
-                  setModal(null);
-                }}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'messages' && (
-            <Suspense fallback={null}>
-              <MessageAutomation
-                key={`${messagePreset}:${effectiveSelected}`}
-                systems={systems}
-                users={users}
-                initialState={messagePreset}
-                initialSystem={effectiveSelected}
-                onRecordNotices={recordNotificationDraft}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'report' && (
-            <Suspense fallback={null}>
-              <ComplianceReportModal
-                systems={systems}
-                users={users}
-                preset={reportPreset}
-                onProcessing={setProcessing}
-                persistSystem={async systemId => {
-                  const root = rootFor(systemId);
-                  if (!root) throw new Error('The selected system folder is not mapped.');
-                  await writeSystemManifest(root, systemId, systems, users);
-                }}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'user' && activeUser && system && (
-            <Suspense fallback={null}>
-              <UserModal
-                user={activeUser}
-                system={systems.find(s => s.id === activeUser.systemId) ?? system}
-                organizations={orgs}
-                onSave={saveUser}
-                onSaved={() => setModal(null)}
-                onEditInfo={editUserInformation}
-                onDelete={deleteUserRecord}
-                onPreview={(user, artifact) => void openEvidenceLocation(user, artifact)}
-                onPrepareNotification={prepareIndividualNotificationDraft}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'renamer' && system && rootFor(effectiveSelected) && (
-            <Suspense fallback={null}>
-              <DocumentRenamerModal
-                key={effectiveSelected}
-                system={system}
-                users={systemUsers}
-                root={rootFor(effectiveSelected)!}
-                onProcessing={setProcessing}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'unarchive' && system && rootFor(effectiveSelected) && (
-            <Suspense fallback={null}>
-              <EvidenceUnarchiveModal
-                key={effectiveSelected}
-                system={system}
-                root={rootFor(effectiveSelected)!}
-                onProcessing={setProcessing}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'reconciliation' && (
-            <Suspense fallback={null}>
-              <ReconciliationModal
-                issues={reconciliationIssues}
-                loading={reconciliationLoading}
-                error={reconciliationError}
-                reportGenerating={reconciliationReportGenerating}
-                reportStatus={reconciliationReportStatus}
-                onGenerateReport={() => void generateReconciliationReport()}
-                savedAt={reconciliationSavedAt}
-                onRunAgain={() => void openReconciliation()}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'last-results' && (
-            <LastResultsPanel
-              results={lastResults?.systemId === effectiveSelected ? lastResults : null}
-              onOpenSync={() => setModal('sync-review')}
-              onOpenReconciliation={() => {
-                const saved = lastResults?.reconciliation;
-                if (!saved) return;
-                setReconciliationIssues(saved.issues);
-                setReconciliationError('');
-                setReconciliationLoading(false);
-                setReconciliationReportStatus('');
-                setReconciliationSavedAt(saved.savedAtUtc);
-                setModal('reconciliation');
-              }}
-              onDiscard={kind => void discardLastResult(kind)}
-            />
-          )}{' '}
-          {modal === 'sync-review' && pendingSync && (
-            <Suspense fallback={null}>
-              <SyncReview
-                key={`${pendingSync.systemId}:${pendingSync.candidates.length}:${pendingSync.newUsers.length}:${pendingCleanupCount}`}
-                pending={pendingSync}
-                busy={processing?.state === 'running'}
-                onApply={(
-                  candidateIds,
-                  reactivationUserIds,
-                  discoveredUsers,
-                  archiveIds,
-                  zipIds,
-                  reworkIds,
-                  collisionResolutions
-                ) =>
-                  void applyVerifiedSync(
-                    candidateIds,
-                    reactivationUserIds,
-                    discoveredUsers,
-                    archiveIds,
-                    zipIds,
-                    reworkIds,
-                    collisionResolutions
-                  )
-                }
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'restore' && (
-            <Suspense fallback={null}>
-              <RestoreModal
-                candidates={restoreCandidates}
-                loading={restoreLoading}
-                saving={restoreSaving}
-                drill={restoreDrill}
-                drillLoading={restoreDrillLoading}
-                onDrill={filename => void runRestoreDrill(filename)}
-                onRestore={filename => void restoreBackup(filename)}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'audit' && (
-            <Suspense fallback={null}>
-              <AuditLogModal
-                view={auditView}
-                loading={auditLoading}
-                error={auditError}
-                onExportReceipt={() => void downloadAuditAnchor()}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'colors' && (
-            <Suspense fallback={null}>
-              <ColorSchemeModal choice={colorScheme} onChoose={setColorScheme} />
-            </Suspense>
-          )}{' '}
-          {modal === 'operators' && (
-            <Suspense fallback={null}>
-              <OperatorDirectoryModal
-                operators={operatorDirectory}
-                loading={operatorDirectoryLoading}
-                error={operatorDirectoryError}
-              />
-            </Suspense>
-          )}
-        </AccessibleModal>
+        <PageModals
+          {...{
+            modal,
+            setModal,
+            accessMode,
+            sessionState,
+            canWrite,
+            system,
+            systems,
+            setSystems,
+            users,
+            setUsers,
+            systemUsers,
+            orgs,
+            effectiveSelected,
+            folderNames,
+            activeUser,
+            openUser,
+            mapFolder,
+            updateInformationSystem,
+            deleteInformationSystem,
+            statusOrganization,
+            setStatusOrganization,
+            reportPreset,
+            setReportPreset,
+            messagePreset,
+            recordNotificationDraft,
+            processing,
+            setProcessing,
+            writeSystemManifest,
+            saveUser,
+            editUserInformation,
+            deleteUserRecord,
+            openEvidenceLocation,
+            prepareIndividualNotificationDraft,
+            reconciliationIssues,
+            setReconciliationIssues,
+            reconciliationLoading,
+            setReconciliationLoading,
+            reconciliationError,
+            setReconciliationError,
+            reconciliationReportGenerating,
+            reconciliationReportStatus,
+            setReconciliationReportStatus,
+            reconciliationSavedAt,
+            setReconciliationSavedAt,
+            openReconciliation,
+            generateReconciliationReport,
+            lastResults,
+            discardLastResult,
+            pendingSync,
+            pendingCleanupCount,
+            applyVerifiedSync,
+            restoreCandidates,
+            restoreLoading,
+            restoreSaving,
+            restoreDrill,
+            restoreDrillLoading,
+            runRestoreDrill,
+            restoreBackup,
+            auditView,
+            auditLoading,
+            auditError,
+            downloadAuditAnchor,
+            colorScheme,
+            setColorScheme,
+            operatorDirectory,
+            operatorDirectoryLoading,
+            operatorDirectoryError
+          }}
+        />
       )}
       <NotificationCenter />
       <ConfirmationCenter />
