@@ -26,8 +26,6 @@ import { userNextSteps } from '../app/application/user-next-steps.ts';
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch } from './code-match.ts';
 
-import { readPageSource } from './page-source.ts';
-
 // Synthetic records only; no operational data.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const saar = { kind: 'SAAR', audience: 'All Users' } as const;
@@ -210,15 +208,11 @@ test('the editor stores only names that differ, and refuses a name another type 
 });
 
 test('screens show the names while stored values, files, and the audit log keep the built-in names', () => {
-  const page = readPageSource(),
-    modal = read('../app/components/UserModal.tsx'),
+  const modal = read('../app/components/UserModal.tsx'),
     csv = read('../app/application/csv-utils.ts'),
     picker = read('../app/components/EvidenceFilePicker.tsx'),
     validation = read('../portable-launcher/PortableManifestValidation.cs');
-  codeMatch(
-    page,
-    /directoryColumns\.map\(\(\[label,kind\]\)=>\[policy&&kindLabelUnder\(policy,kind\)!==kind\?kindLabelUnder\(policy,kind\):label,kind\] as const\)/
-  );
+  // Directory columns under a system's display names are run on the whole page in tests/page-system-columns.test.ts.
   // The directory's artifact filter is rendered in tests/directory-header.test.ts.
   codeMatch(modal, /<strong>\{kindLabelFor\(k,draft\.systemId\)\}<\/strong>/);
   codeMatch(

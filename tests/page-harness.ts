@@ -85,6 +85,8 @@ const dialog = (name: string | RegExp) => screen.queryAllByRole('dialog', { name
 
 /** Renders a fresh page. It opens on the access choice. */
 export async function openPage() {
+  // Closing a window with unsaved choices asks to discard them; jsdom has no confirm(), so the operator agrees.
+  window.confirm = () => true;
   render(h(Home));
   await until(() => !!dialog('Choose Your Access'), 'the access choice');
 }

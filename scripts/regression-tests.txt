@@ -138,6 +138,8 @@ tests/directory-header.test.ts
 tests/document-renamer-modal.test.ts
 tests/page-access-and-display.test.ts
 tests/page-directory-filters.test.ts
+tests/page-sharing.test.ts
+tests/page-system-columns.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts
