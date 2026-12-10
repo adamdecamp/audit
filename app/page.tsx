@@ -71,7 +71,6 @@ import {
 import { applicationVersion, complianceRuleSetVersion } from './lib/version.ts';
 import { type ReconciliationIssue } from './application/workflow-utils.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracker-models.ts';
-import { decodeTrackerManifest, stripDemoData } from './application/manifest-service.ts';
 
 import {
   calendarDateIn,
@@ -91,10 +90,9 @@ import type {
   AuditView,
   EvidenceHandle,
   PendingSync,
-  StorageHealth,
-  StorageRoot
+  StorageHealth
 } from './application/tracker-workflow-types.ts';
-import { readOnlyRecoveryFor, type ReadOnlyRecovery } from './application/read-only-recovery.ts';
+import { type ReadOnlyRecovery } from './application/read-only-recovery.ts';
 import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
 import { advanceSyncJob, syncStageForProgress } from './application/sync-job-state.ts';
 import {
@@ -115,20 +113,10 @@ import {
   signatureRequiredFor
 } from './lib/evidence-signature.ts';
 
+import { launcherPost } from './infrastructure/launcher-session-client.ts';
 import {
-  downgradeLauncherSession,
-  launcherPost
-} from './infrastructure/launcher-session-client.ts';
-import {
-  isLegacyWorkspaceRecoveryRequired,
-  readLegacyWorkspaceRecovery
-} from './infrastructure/legacy-workspace-recovery.ts';
-import {
-  type LegacyWorkspaceRecoveryResult,
-  type LegacyWorkspaceRecoveryStatus,
   type OperatorDirectoryEntry,
-  type PublishResponse,
-  type StorageVerificationResponse as StorageVerificationResult
+  type PublishResponse
 } from './infrastructure/portable-contracts.ts';
 import {
   appendAudit,
@@ -141,9 +129,7 @@ import {
 } from './services/storage-session.ts';
 import {
   persistSyncJob,
-  readManifestAfterStorageSettles,
   readSyncJob,
-  releaseLease,
   safeFilePart,
   warnAuditFailure
 } from './services/system-storage.ts';
@@ -163,6 +149,10 @@ import { createSystemRecordSession } from './services/system-record-session.ts';
 import { createWorkspacePublication } from './services/workspace-publication.ts';
 import { createSessionShutdown } from './services/session-shutdown.ts';
 import { createSessionLifecycle } from './services/session-lifecycle.ts';
+import {
+  createStorageRecoverySession,
+  type LegacyRecovery
+} from './services/storage-recovery-session.ts';
 import { createStorageMaintenanceSession } from './services/storage-maintenance-session.ts';
 import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
 import { PageModals, preloadPopupWindows } from './components/PageModals.tsx';
@@ -279,11 +269,7 @@ export default function Home() {
     [reconciliationReportStatus, setReconciliationReportStatus] = useState(''),
     [reconciliationSavedAt, setReconciliationSavedAt] = useState(''),
     [lastResults, setLastResults] = useState<LastResultsState | null>(null);
-  const [legacyRecovery, setLegacyRecovery] = useState<{
-    storageId: string;
-    logicalSystemId: string;
-    status: LegacyWorkspaceRecoveryStatus;
-  } | null>(null);
+  const [legacyRecovery, setLegacyRecovery] = useState<LegacyRecovery | null>(null);
   const [readOnlyRecovery, setReadOnlyRecovery] = useState<ReadOnlyRecovery | null>(null);
   // Values fixed for the life of the page are created once by a lazy initializer, so nothing reads a ref or calls
   // an impure function while rendering.
@@ -699,132 +685,30 @@ export default function Home() {
       [systemId]: { ...(current[systemId] ?? { status: 'unmapped' }), ...update }
     }));
   }
-  function offerReadOnlyRecovery(context: string, error: unknown, systemId: string) {
-    const recovery = readOnlyRecoveryFor(systemId, context, error),
-      root = rootFor(systemId);
-    setReadOnlyRecovery(
-      root && isPortableRoot(root) ? recovery : { ...recovery, backupRestoreAvailable: false }
-    );
-  }
-  async function activateReadOnlyRecovery(
-    systemId: string,
-    context: string,
-    error: unknown,
-    message: string,
-    healthMessage: string
-  ) {
-    await downgradeLauncherSession().catch(() => undefined);
-    trackerWindow().__trackerAccessMode = 'read-only';
-    setAccessMode('read-only');
-    lastActivity.current = Date.now();
-    setSessionState('active');
-    setSessionMessage(message);
-    updateHealth(systemId, { status: 'error', message: healthMessage });
-    offerReadOnlyRecovery(context, error, systemId);
-  }
-  async function offerLegacyWorkspaceRecovery(
-    error: unknown,
-    root: StorageRoot,
-    logicalSystemId: string,
-    context: string
-  ) {
-    if (!isPortableRoot(root) || !isLegacyWorkspaceRecoveryRequired(error)) return false;
-    try {
-      const status = await readLegacyWorkspaceRecovery(root.systemId, logicalSystemId);
-      if (!status.required) return false;
-      setLegacyRecovery({ storageId: root.systemId, logicalSystemId, status });
-      lastActivity.current = Date.now();
-      setSessionState('active');
-      setSessionMessage('Full Access is paused until the legacy workspace is preserved or reset.');
-      updateHealth(logicalSystemId, {
-        status: 'error',
-        message:
-          'A stale legacy local workspace requires guided recovery before editing can continue.'
-      });
-      await reportOperationalError(context, error, logicalSystemId, { audit: false });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  async function completeLegacyWorkspaceRecovery(result: LegacyWorkspaceRecoveryResult) {
-    const systemId = legacyRecovery?.logicalSystemId;
-    if (!systemId) return;
-    if (result.manifest) await applyVerifiedSystemManifest(systemId, result.manifest);
-    recordVerificationRecovery(systemId, result);
-    setLegacyRecovery(null);
-    lastActivity.current = Date.now();
-    setSessionState('active');
-    setSessionMessage(
-      `Legacy workspace recovery completed. The stale workspace and review package remain preserved locally; Full Access now uses the newest verified shared master.`
-    );
-    updateHealth(systemId, {
-      status: 'healthy',
-      lastSaved: result.saved,
-      lastBackup: result.backup,
-      message:
-        'Legacy workspace recovery completed and the fresh protected local workspace passed integrity verification.'
-    });
-  }
-  async function continueReadOnlyAfterLegacyRecovery() {
-    const context = legacyRecovery;
-    if (!context) return;
-    const root = rootFor(context.logicalSystemId);
-    if (root) {
-      try {
-        const shared = await readManifestAfterStorageSettles(root);
-        if (shared) await applyVerifiedSystemManifest(context.logicalSystemId, shared);
-      } catch {}
-      await releaseLease(root, sessionId).catch(() => undefined);
-    }
-    await downgradeLauncherSession();
-    trackerWindow().__trackerAccessMode = 'read-only';
-    setAccessMode('read-only');
-    setLegacyRecovery(null);
-    lastActivity.current = Date.now();
-    setSessionState('active');
-    setSessionMessage(
-      'The stale protected local workspace remains preserved. Read-Only Access is active; no shared data was changed.'
-    );
-  }
-  function recordVerificationRecovery(systemId: string, result: StorageVerificationResult) {
-    if (result.backupRecoveryWarning)
-      void reportOperationalError(
-        'Storage verification recovered from an invalid or incomplete backup snapshot.',
-        new Error(result.backupRecoveryWarning),
-        systemId,
-        { audit: false }
-      );
-    if (result.workspaceRebased)
-      void appendAudit(
-        'CROSS-COMPUTER WORKSPACE RECONCILIATION: non-conflicting local changes were rebased onto the latest verified shared master before Full Access opened',
-        systemId
-      );
-  }
-  async function applyVerifiedSystemManifest(systemId: string, value: unknown) {
-    const normalized = decodeTrackerManifest(value);
-    if (!normalized || normalized.systems.length !== 1 || normalized.systems[0].id !== systemId)
-      throw new Error(
-        'The verified shared database is invalid or belongs to another information system.'
-      );
-    const clean = stripDemoData(normalized),
-      stored = clean.systems[0],
-      systemUsers = clean.users.filter(user => user.systemId === systemId),
-      systemAliases = clean.recognitionAliases.filter(alias => alias.systemId === systemId),
-      stateHash = await sha256Hex(
-        JSON.stringify({ systems: [stored], users: systemUsers, recognitionAliases: systemAliases })
-      );
-    if (committedStateHashes.current.get(systemId) !== stateHash) saveGenerations.advance(systemId);
-    committedStateHashes.current.set(systemId, stateHash);
-    setSystems(current => [...current.filter(item => item.id !== systemId), stored]);
-    setUsers(current => [...current.filter(user => user.systemId !== systemId), ...systemUsers]);
-    setRecognitionAliases(current => [
-      ...current.filter(alias => alias.systemId !== systemId),
-      ...systemAliases
-    ]);
-    setSelected(systemId);
-    return { system: stored, users: systemUsers };
-  }
+  const {
+    activateReadOnlyRecovery,
+    offerLegacyWorkspaceRecovery,
+    completeLegacyWorkspaceRecovery,
+    continueReadOnlyAfterLegacyRecovery,
+    recordVerificationRecovery,
+    applyVerifiedSystemManifest
+  } = createStorageRecoverySession({
+    committedStateHashes,
+    lastActivity,
+    legacyRecovery,
+    saveGenerations,
+    sessionId,
+    setAccessMode,
+    setLegacyRecovery,
+    setReadOnlyRecovery,
+    setRecognitionAliases,
+    setSelected,
+    setSessionMessage,
+    setSessionState,
+    setSystems,
+    setUsers,
+    updateHealth
+  });
   const systemCommitState = useCallback(
     (
       nextSystems: SystemRecord[],
