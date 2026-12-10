@@ -71,26 +71,9 @@ test('one compliance rule: every required item current, due soon still counts, d
   );
 });
 
-test('the User Directory shows a Compliance column, filters by it, and the dashboard tiles open that filter', () => {
-  const page = readPageSource();
-  codeMatch(page, /<th>Account Status<\/th><th>Compliance<\/th>/);
-  codeMatch(page, /<td><ComplianceBadge user=\{u\} asOf=\{directoryAsOf\}\/><\/td>/);
-  codeMatch(page, /\.filter\(u=>matchesComplianceFilter\(u,complianceFilter,asOf\)\)/);
-  codeMatch(
-    page,
-    /setComplianceFilter\(complianceFilterAll\);setQuery\(''\)/,
-    'Reset Filters clears the compliance filter'
-  );
-  codeMatch(
-    page,
-    /onClick=\{\(\)=>showCompliance\(complianceLabels\.compliant\)\}><span>Compliant Users/
-  );
-  codeMatch(
-    page,
-    /onClick=\{\(\)=>showCompliance\(complianceLabels\.notCompliant\)\}><span>Non-Compliant Users/
-  );
-  // The directory's compliance filter is rendered in tests/directory-header.test.ts.
-});
+// The directory's compliance filter is rendered in tests/directory-header.test.ts. The Compliance column, filtering
+// by it, Reset Filters clearing it, and the dashboard tiles are run on the whole page in
+// tests/page-directory-filters.test.ts.
 
 test('the snapshot names say what each one produces', () => {
   const modal = readFileSync(
