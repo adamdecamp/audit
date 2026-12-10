@@ -216,13 +216,7 @@ test('changed evidence is staged locally once and validated with adaptive bounde
   assert.match(storage, /private EvidenceValidationResult ValidateEvidenceFromLocalStage/);
   assert.match(storage, /EvidenceValidationCacheDirectory/);
   assert.match(storage, /Parallel\.ForEach\(validations\.Skip\(1\)/);
-  assert.match(storage, /AdaptiveValidationConcurrency/);
-  assert.match(storage, /if \(IsNetworkRoot\(root\)\) return probeMilliseconds >= 1500 \? 2 : 4/);
-  assert.match(
-    storage,
-    /if \(count <= 1 \|\| probeMilliseconds >= 3000\) return 1;/,
-    'a very slow first file still drops validation to one file at a time'
-  );
+  // How many files are validated at once is run in tests/StorageBehaviorTests.cs.
   assert.match(
     storage,
     /ReadRelativeFile[\s\S]*?StagedEvidencePath[\s\S]*?File\.ReadAllBytes\(staged\)/
@@ -237,7 +231,7 @@ test('unchanged database state avoids redundant shared writes and daily CSV rewr
     storage,
     /String\.Equals\(StateHash\(existing\), requestedStateHash[\s\S]*?"unchanged", true/
   );
-  assert.match(storage, /bool csvUnchanged = unchanged && File\.Exists\(csvPath\)/);
+  // Reuse of an unchanged daily CSV backup is run in tests/StorageBehaviorTests.cs.
   // The committed hashes live for the page in its session runtime (tests/session-runtime.test.ts).
   codeMatch(page, /\[runtime\]=useState\(\(\)=>createSessionRuntime\(openedAt\)\)/);
 });
@@ -264,24 +258,11 @@ test('audit appends reuse a protected verified checkpoint while explicit verific
 });
 
 test('startup reuses a recently fully verified audit checkpoint; explicit checks stay full-chain', () => {
-  const lastLogon = fs.readFileSync(
-    new URL('../portable-launcher/PortableLastLogon.cs', import.meta.url),
-    'utf8'
-  );
   assert.match(
     storage,
     /AuditState audit = startup \? VerifyAuditChainForStartup\([^;]*\) : VerifyAuditChain\(/
   );
-  assert.match(
-    storage,
-    /"fullVerifiedAtUtc", state\.Incremental \? state\.FullVerifiedAtUtc \?\? "" : DateTime\.UtcNow/,
-    'only a complete chain verification refreshes the full-verification time'
-  );
-  assert.match(lastLogon, /StartupAuditFullVerificationDays = 7/);
-  assert.match(
-    lastLogon,
-    /now - fullyVerified < TimeSpan\.FromDays\(StartupAuditFullVerificationDays\)/
-  );
+  // The weekly full re-verification at startup is run in tests/StorageBehaviorTests.cs.
   assert.match(
     launcher,
     /VerifyLatest\(systemId, QueryValue\(target, "logical"\), String\.Equals\(QueryValue\(target, "audit"\), "startup", StringComparison\.Ordinal\)\)/
@@ -342,16 +323,15 @@ test('authoritative database is organization-sharded while the launcher preserve
   assert.match(storage, /userShards/);
   assert.match(storage, /hash\.Substring\(0, 24\)/);
   assert.match(storage, /if \(File\.Exists\(path\)\)/);
-  assert.match(storage, /A database organization shard failed its SHA-256 integrity check/);
+  // A tampered shard failing its integrity check is run in tests/StorageBehaviorTests.cs.
   assert.match(storage, /SaveLocalManifestCache\(root, logical, actualHash\)/);
 });
 
 test('portable backups are compressed locally and remain compatible with legacy JSON snapshots', () => {
   assert.match(storage, /\.json\.gz/);
   assert.match(storage, /CompressGzip/);
-  assert.match(storage, /DecompressGzip/);
   assert.match(storage, /path\.EndsWith\("\.json"[\s\S]*?path\.EndsWith\("\.json\.gz"/);
-  assert.match(storage, /The decompressed backup exceeds the safety limit/);
+  // The decompression safety limit is run in tests/StorageBehaviorTests.cs.
 });
 
 test('Sync still reports its own phase timing, counts, staging, and concurrency in its response', () => {
