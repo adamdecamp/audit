@@ -22,6 +22,7 @@ class PdfWorker {
     void (async () => {
       const { id, ...work } = request;
       try {
+        if (work.op === 'saar-fields') await saarReadsReleased;
         const value =
           work.op === 'saar-fields'
             ? saarFormFields(work.bytes)
@@ -34,6 +35,16 @@ class PdfWorker {
     })();
   }
   terminate() {}
+}
+let saarReadsReleased: Promise<void> = Promise.resolve();
+/** Holds every SAAR form read until the returned function is called, as a slow read would. */
+export function holdSaarReads() {
+  let release = () => {};
+  saarReadsReleased = new Promise(resolve => (release = resolve));
+  return () => {
+    release();
+    saarReadsReleased = Promise.resolve();
+  };
 }
 function saarFormFields(bytes: Uint8Array) {
   const email = /%saar-email:(\S+)/.exec(new TextDecoder().decode(bytes))?.[1];
@@ -141,7 +152,7 @@ export async function openMappedPage(folder = new MemoryDirectory('ATLAS')) {
 }
 
 /** A minimal PDF whose SAAR form gives `email` as the Official Email. */
-const saarPdf = (email: string) =>
+export const saarPdf = (email: string) =>
   `%PDF-1.4\n%saar-email:${email}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`;
 
 /**
@@ -181,7 +192,11 @@ export async function addUser(user: {
       ]
     }
   });
-  await settle();
+  // Reading the SAAR fills in the form from the file, replacing what is typed before it finishes.
+  await until(() => {
+    const prefill = form.querySelector('.saar-prefill');
+    return !!prefill && !prefill.classList.contains('reading');
+  }, 'the SAAR to be read');
   type('Last Name', user.last);
   type('First Name', user.first);
   type('Storage Organization', organization);

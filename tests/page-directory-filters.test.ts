@@ -3,6 +3,8 @@ import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fireEvent, screen } from '@testing-library/react';
 
+import { filePaths, type MemoryFile } from './memory-directory.ts';
+
 // The User Directory's filters on the whole page, over users added through Add User.
 const harness = await import('./page-harness.ts');
 const { addUser, button, closePage, directoryRows, openMappedPage, settle, until } = harness;
@@ -132,4 +134,45 @@ test('the Compliance column follows Account Status, and the dashboard tiles open
   await settle();
   assert.equal(select('User Compliance Filter').value, 'Not Compliant');
   await expectRows(['Brown, Jacob', 'Green, Ann']);
+});
+
+test('Export CSV saves the filtered users, names the file by organization, and audits the filters', async () => {
+  const folder = await openMappedPage();
+  await addUser({ last: 'Brown', first: 'Jacob' });
+  await addUser({ last: 'Green', first: 'Ann', organization: 'AF' });
+  const saved: { name: string; csv: string }[] = [];
+  const blobs = new Map<string, Blob>();
+  URL.createObjectURL = (blob: Blob) => {
+    const url = `blob:test-${blobs.size}`;
+    blobs.set(url, blob);
+    return url;
+  };
+  URL.revokeObjectURL = () => undefined;
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    void blobs
+      .get(this.href)
+      ?.text()
+      .then(csv => saved.push({ name: this.download, csv }));
+  };
+  try {
+    await choose('Storage Organization Filter', 'AF');
+    await choose('SAAR Status Filter', 'SAAR present');
+    fireEvent.click(button('Export CSV'));
+    await until(() => saved.length === 1, 'the CSV');
+  } finally {
+    HTMLAnchorElement.prototype.click = click;
+  }
+  assert.match(saved[0].name, /^Atlas_AF_Compliance_\d{8}\.csv$/);
+  assert.match(saved[0].csv, /Green/);
+  assert.doesNotMatch(saved[0].csv, /Brown/);
+  const exportEntry = () =>
+    filePaths(folder)
+      .filter(path => path.startsWith('System/Audit Logs/'))
+      .flatMap(path => (folder.at(path) as MemoryFile).text().split('\n'))
+      .find(line => line.includes('EXPORT FILTERED USER DIRECTORY CSV'));
+  await until(() => !!exportEntry(), 'the export to be audited');
+  const entry = exportEntry();
+  assert.match(entry ?? '', /SAAR SAAR present; storage organization AF;/);
+  assert.match(entry ?? '', /1 users; 1 not compliant/);
 });

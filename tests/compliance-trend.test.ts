@@ -239,14 +239,7 @@ test('a document that had already expired counts as not compliant even where the
 test('the dashboard chart follows the directory filters and history is recorded only when the app may save', () => {
   const page = readPageSource(),
     chart = read('../app/components/ComplianceTrendChart.tsx');
-  codeMatch(
-    page,
-    /const trendUsers=useMemo\(\(\)=>visible\.filter\(u=>!u\.disabled\),\[visible\]\);/
-  );
-  codeMatch(
-    page,
-    /<ComplianceTrendChart users=\{trendUsers\} filtered=\{trendUsers\.length!==stats\.activeUsers\} statusFile=\{Boolean\(snapshotView\)\}\/>/
-  );
+  // The chart following the directory filters is run on the whole page in tests/page-dashboard.test.ts.
   codeMatch(
     chart,
     /const historyNote=statusFile\?'An Organization Status File holds today(?:\\u2019|’)s status only, so this chart has no history\.':/,

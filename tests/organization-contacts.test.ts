@@ -14,7 +14,7 @@ import {
   type OrganizationContact
 } from '../app/domain/organization-contacts.ts';
 import { describeSystemEdit } from '../app/application/system-edit.ts';
-import { codeMatch, codeIndex } from './code-match.ts';
+import { codeMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
 
@@ -209,10 +209,7 @@ test('contacts are edited in Manage Organizations and saved through the audited 
       new URL('../app/application/manifest-service.ts', import.meta.url),
       'utf8'
     );
-  codeMatch(
-    page,
-    /onContacts=\{async organizationContacts=>\{await updateInformationSystem\(\{\.\.\.system,organizationContacts\}\)\}\}/
-  );
+  // Saving a contact to the system from the whole page is run in tests/page-organization-contacts.test.ts.
   codeMatch(
     modal,
     /<OrganizationContacts organizations=\{organizations\} contacts=\{system\.organizationContacts\?\?\[\]\} onSave=\{onContacts\}\/>/
@@ -227,47 +224,11 @@ test('contacts are edited in Manage Organizations and saved through the audited 
 });
 
 test('Organization Contacts open directly from the User Directory and the User Administration menu, including read-only sessions', () => {
-  const page = readPageSource(),
-    directory = readFileSync(
-      new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
-      'utf8'
-    ),
-    header = readFileSync(
-      new URL('../app/components/OperatorDashboardHeader.tsx', import.meta.url),
-      'utf8'
-    ),
-    modal = readFileSync(
-      new URL('../app/components/OrganizationsModal.tsx', import.meta.url),
-      'utf8'
-    ),
-    panel = readFileSync(
-      new URL('../app/components/OrganizationContacts.tsx', import.meta.url),
-      'utf8'
-    );
-  codeMatch(
-    page,
-    /onSnapshot=\{\(\)=>setModal\('share'\)\} onContacts=\{\(\)=>setModal\('contacts'\)\}/
+  const modal = readFileSync(
+    new URL('../app/components/OrganizationsModal.tsx', import.meta.url),
+    'utf8'
   );
-  codeMatch(
-    page,
-    /onManageOrganizations=\{\(\)=>setModal\('organizations'\)\} onContacts=\{\(\)=>setModal\('contacts'\)\}/
-  );
-  codeMatch(page, /contacts:'Organization Contacts'/);
-  codeMatch(
-    page,
-    /<OrganizationContactsModal key=\{modal\}[^>]*canWrite=\{canWrite\} manage=\{modal==='organizations'\}/
-  );
-  // The button sits before the write-only actions, so read-only sessions see it too.
-  assert.ok(
-    codeIndex(directory, 'Organization Contacts</button>') <
-      codeIndex(directory, '{props.canWrite&&<>')
-  );
-  codeMatch(header, /runMenuAction\(props\.onContacts\)\}>Organization Contacts<\/button>/);
+  // Opening contacts from the User Directory and both User Administration items, and viewing them without Add, Edit or
+  // Remove in a Read-Only session, are run on the whole page in tests/page-organization-contacts.test.ts.
   codeMatch(modal, /manage&&canWrite\?<OrganizationsModal/);
-  assert.match(modal, /readOnly=\{!canWrite\}/);
-  codeMatch(panel, /\{!readOnly&&<button type="button" className="primary"/);
-  codeMatch(
-    panel,
-    /\{!readOnly&&<div className="directory-actions"><button type="button" disabled=\{busy\|\|!!draft\} onClick=\{\(\)=>startEdit\(contact\)\}>Edit/
-  );
 });

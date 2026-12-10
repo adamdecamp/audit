@@ -70,7 +70,8 @@ test('Read-Only controls expose lookup without mutation workflows', () => {
   // The header's Read-Only actions are rendered in tests/operator-dashboard-header.test.ts.
   // The User Directory's Read-Only actions are rendered in tests/directory-header.test.ts.
   codeMatch(page, /system\.archived\|\|trackerWindow\(\)\.__trackerAccessMode==='read-only'/);
-  codeMatch(page, /accessMode==='read-only'\)\{setStatusFilter\(state\)/);
+  // Read-Only dashboard tiles filtering the directory instead of preparing email are run in
+  // tests/page-dashboard.test.ts.
 });
 
 test('portable requests carry an authenticated launcher session and the launcher rejects Read-Only mutations', () => {
