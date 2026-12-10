@@ -33,7 +33,7 @@ const systemCommitService = fs.readFileSync(
 );
 
 test('portable database and CSV backup use one serialized launcher commit', () => {
-  codeMatch(page, /portableRequest\(h,'state-commit'[\s\S]*?JSON\.stringify\(\{database,csv\}/);
+  // The browser side (one state-commit request with the database and CSV) runs in tests/workspace-publication-portable.test.ts.
   assert.match(launcher, /action == "state-commit"[\s\S]*?SaveSystemState/);
   assert.match(storage, /public string SaveSystemState[\s\S]*?SaveManifest[\s\S]*?QueueBackup/);
   assert.match(storage, /private void FlushDueBackups[\s\S]*?CreateSnapshot[\s\S]*?SaveCsv/);

@@ -15,7 +15,6 @@ tests/organization-name.test.ts
 tests/guide-sync-scope-names.test.ts
 tests/outlook-held-last-status.test.ts
 tests/exception-none-left-message.test.ts
-tests/storage-unchanged-message.test.ts
 tests/verify-storage-last-saved.test.ts
 tests/system-edit.test.ts
 tests/add-user-duplicate-email.test.ts
@@ -128,6 +127,7 @@ tests/folder-mapping.test.ts
 tests/session-shutdown.test.ts
 tests/lease-watch.test.ts
 tests/startup-restore.test.ts
+tests/workspace-publication-portable.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

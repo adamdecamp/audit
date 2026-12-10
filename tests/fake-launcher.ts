@@ -12,6 +12,7 @@ export type LauncherRequest = {
   body: unknown;
 };
 
+/** A handler may also return a promise, to answer after other requests (for example, progress polls). */
 export type LauncherHandler = (request: LauncherRequest) => unknown;
 
 export type FakeLauncher = {
@@ -41,7 +42,7 @@ export function installFakeLauncher(
     requests.push(request);
     const handler = handlers[request.action];
     if (!handler) return new Response('not found', { status: 404 });
-    const result = handler(request);
+    const result = await handler(request);
     return result instanceof Response
       ? result
       : new Response(JSON.stringify(result ?? {}), {
