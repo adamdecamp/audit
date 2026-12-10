@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { calendarDateYearsLater, exceptionMaximumYears } from '../app/lib/compliance-time-zone.ts';
-import { codeMatch } from './code-match.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -18,22 +17,8 @@ test('a temporary exception may run for at most one year', () => {
   assert.equal(calendarDateYearsLater('2026-12-31', 1), '2027-12-31');
 });
 
-test('the User Record limits the expiration date and refuses a later one', () => {
-  const modal = read('../app/components/UserModal.tsx');
-  codeMatch(
-    modal,
-    /max=\{calendarDateYearsLater\(calendarDateIn\(new Date\(\),complianceTimeZoneFor\(draft\.systemId\)\),exceptionMaximumYears\)\}/
-  );
-  codeMatch(
-    modal,
-    /const latest=calendarDateYearsLater\(today,exceptionMaximumYears\);if\(exceptionExpires>latest\)\{notify\(/
-  );
-  codeMatch(
-    modal,
-    /'Exception Too Long'\);return\}const item:ComplianceException=/,
-    'the check runs before the exception is created'
-  );
-});
+// The User Record limiting the expiration date and refusing a later one is checked by rendering it in
+// tests/user-modal.test.ts.
 
 test('the User Guide states the one-year limit', () => {
   assert.match(

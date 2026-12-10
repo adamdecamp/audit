@@ -40,32 +40,19 @@ test('shared evidence picker supports drag and drop plus File Explorer', () => {
   codeMatch(picker, /if\(disabled\)return null;/);
 });
 
-test('existing-user evidence replacement uses the shared drag-and-drop picker', () => {
-  codeMatch(userModal, /<EvidenceFilePicker kind=\{k\}/);
-  assert.match(userModal, /file=\{uploads\[k\]\}/);
-  assert.match(userModal, /canonicalName=\{uploadTargets\[k\]\}/);
+// Choosing, validating, and storing a replacement file or an updated SAAR in the User Record window, and the override
+// giving way to an updated SAAR, are checked by rendering the window in tests/user-modal.test.ts.
+test('existing-user evidence replacement marks what reactivation needs and what a role change leaves Missing', () => {
   codeMatch(userModal, /required=\{reactivating&&!accessOverride\}/);
   assert.match(userModal, /Will Remain Missing After the Role Change/);
   assert.match(
     userModal,
     /newest dated disabled SAAR will be restored from the permanent SAAR Archive/
   );
-  codeMatch(userModal, /onFile=\{file=>selectEvidenceUpload\(k,file\)\}/);
 });
 
-test('updated SAAR workflow supports drag and drop and clears its override', () => {
-  codeMatch(
-    userModal,
-    /<EvidenceFilePicker kind="Updated SAAR" file=\{saar\} canonicalName=\{saarTarget\}/
-  );
-  assert.match(userModal, /onFile=\{selectUpdatedSaar\}/);
-  assert.match(userModal, /setAccessOverride\(false\)/);
-  codeDoesNotMatch(userModal, /<label>Updated SAAR<input/);
-});
-
-test('manual evidence selection invokes the Document Renamer filename gate before storage', () => {
+test('manual evidence selection reports an unexpected validation failure plainly', () => {
   assert.match(page, /async function validateManualEvidenceSelection/);
-  codeMatch(userModal, /validateManualEvidenceSelection\(draft,kind,file\)/);
   assert.match(userModal, /Document Renamer could not validate this upload/);
 });
 

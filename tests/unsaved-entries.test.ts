@@ -62,15 +62,8 @@ test('windows that save in place mark the saved section, not the whole window', 
         /aria-label="Filter Contacts by Organization" data-ignore-unsaved/
       ]
     ],
-    [
-      'UserModal.tsx',
-      [
-        /markSaved\(identityRef\.current\);setEditingInfo\(false\)/,
-        /className="change-box identity-edit" ref=\{identityRef\}/,
-        /markSaved\(exceptionRef\.current\);setDraft\(updated\)/,
-        /className="change-box exception-form" ref=\{exceptionRef\}/
-      ]
-    ]
+    // UserModal's sections are checked by rendering it in tests/user-modal.test.ts.
+    ['UserModal.tsx', []]
   ];
   for (const [name, patterns] of cases) {
     const source = read(name);
