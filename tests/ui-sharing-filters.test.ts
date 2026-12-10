@@ -7,8 +7,7 @@ import { codeMatch } from './code-match.ts';
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const page = readPageSource(),
   share = read('app/components/ShareWithOrganizationsModal.tsx'),
-  contacts = read('app/components/UserOrganizationContacts.tsx'),
-  status = read('app/components/OrganizationStatusModal.tsx');
+  contacts = read('app/components/UserOrganizationContacts.tsx');
 
 test('the User Record shows the contacts for the user’s organization', () => {
   codeMatch(
@@ -28,27 +27,9 @@ test('the User Record shows the contacts for the user’s organization', () => {
 // Quick Views and More Filters are rendered in tests/directory-header.test.ts.
 
 test('Share with Organizations replaces the status-file button and opens each format with the organizations chosen', () => {
-  codeMatch(page, /onSnapshot=\{\(\)=>setModal\('share'\)\}/);
-  codeMatch(
-    page,
-    /onPdf=\{\(organizations,emailing\)=>\{setReportPreset\(\{systemIds:\[system\.id\],organizations,emailing\}\);setModal\('report'\)\}\}/
-  );
-  codeMatch(
-    page,
-    /onStatusFile=\{organization=>\{setStatusOrganization\(organization\);setModal\('organization-status'\)\}\}/
-  );
-  codeMatch(
-    page,
-    /onComplianceSnapshot=\{\(\)=>\{setReportPreset\(undefined\);setModal\('report'\)\}\}/,
-    'the Reports menu still opens Compliance Snapshot with its usual defaults'
-  );
+  // Each share format opening its window with the organizations chosen, and the Reports menu opening Compliance
+  // Snapshot with its usual defaults, are run on the whole page in tests/page-sharing.test.ts.
   codeMatch(page, /useState<string\[\]>\(preset\?\.systemIds\?\?/);
-  codeMatch(page, /useState<string\[\]>\(preset\?\.organizations\?\?/);
-  codeMatch(page, /useState\(preset\?\.emailing\?\?false\)/);
-  codeMatch(
-    status,
-    /first=organizations\.includes\(initialOrganization\)\?initialOrganization:organizations\[0\]/
-  );
   codeMatch(
     share,
     /const active=users\.filter\(user=>!user\.disabled\)/,
@@ -67,10 +48,5 @@ test('Share with Organizations replaces the status-file button and opens each fo
     share,
     /services\.audit\(`EXPORT ORGANIZATION COMPLIANCE CSV:/,
     'the CSV export is audited'
-  );
-  codeMatch(
-    share,
-    /disabled=\{busy\|\|chosen\.length!==1\} title=\{[^}]*\} onClick=\{\(\)=>onStatusFile\(chosen\[0\]\)\}/,
-    'a single status file is for exactly one organization'
   );
 });

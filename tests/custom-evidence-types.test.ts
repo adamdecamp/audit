@@ -486,8 +486,7 @@ test('a clash already saved on two workstations never blocks other edits, but a 
 
 test('the launcher accepts each system’s custom folders, learns them on every read, and creates only built-in folders up front', () => {
   const storage = readPortableStorageSource(),
-    validation = read('../portable-launcher/PortableManifestValidation.cs'),
-    page = readPageSource();
+    validation = read('../portable-launcher/PortableManifestValidation.cs');
   assert.equal(
     storage.match(/AllArtifactDirectoryNames\(\)\./g)?.length,
     3,
@@ -511,12 +510,8 @@ test('the launcher accepts each system’s custom folders, learns them on every 
     /foreach \(string name in customNames\) KnownCustomTypeNames\[name\] = name;/
   );
   assert.match(validation, /internal const int MaxCustomTypes = 10;/);
-  codeMatch(
-    page,
-    /const customColumns=useMemo\(\(\)=>\(systemsById\.get\(effectiveSelected\)\?\.requirementPolicy\?\.customTypes\?\?\[\]\)/
-  );
-  codeMatch(page, /directoryColumns=\{systemColumns\} visibleColumnKinds=\{shownColumnKinds\}/);
-  assert.match(page, /setVisibleColumnKinds=\{chooseColumns\}/);
+  // The selected system's custom types as directory columns and chips are run on the whole page in
+  // tests/page-system-columns.test.ts.
 });
 
 test('a custom code never takes over a file that names a built-in type in full', () => {
@@ -913,11 +908,10 @@ test('removing a saved custom type is confirmed first, with how many users have 
     [],
     'a system with no saved types removes nothing'
   );
-  const page = readPageSource(),
-    editor = read('../app/components/RequirementPolicyEditor.tsx');
+  const editor = read('../app/components/RequirementPolicyEditor.tsx');
   // The confirmation before a removed type is saved, and the evidence count it shows, are checked by rendering
   // Manage Systems in tests/systems-modal.test.ts.
-  codeMatch(page, /<SystemsModal systems=\{systems\} users=\{users\} setSystems=\{setSystems\}/);
+  // Saving an edit from Manage Systems on the whole page is run in tests/page-system-columns.test.ts.
   codeDoesNotMatch(
     editor,
     /remove it and add a new type/,
