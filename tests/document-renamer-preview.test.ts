@@ -49,12 +49,11 @@ test('Document Renamer keeps a full-window in-app fallback when popups are block
     /if\(!target\)setPreview\(\{loading:true,filename:item\.filename,path:item\.path\}\)/
   );
   codeMatch(page, /import \{AccessibleModal\} from '\.\/components\/AccessibleModal\.tsx'/);
-  codeMatch(page, /<AccessibleModal label=\{`\$\{preview\.filename\} Preview`\}/);
   codeMatch(
     page,
     /backdropClassName="renamer-preview-overlay" contentClassName="renamer-preview-dialog"/
   );
-  assert.match(page, /src=\{`\$\{preview\.url\}#zoom=page-width`\}/);
+  // The in-page preview itself is rendered in tests/document-renamer-modal.test.ts.
   assert.match(
     styles,
     /\.renamer-preview-overlay\{position:fixed!important;inset:0!important;z-index:60;/
@@ -65,11 +64,7 @@ test('Document Renamer keeps a full-window in-app fallback when popups are block
   );
 });
 
-test('Document Renamer preview reports loading failures and exposes full-size access', () => {
-  assert.match(page, /Preview Unavailable:/);
-  assert.match(page, /Open Full-Size PDF/);
-  assert.match(page, /Download Validated PDF Copy/);
-});
+// Preview failures and full-size access are rendered in tests/document-renamer-modal.test.ts.
 
 test('SAAR form identity is fallback-only in Document Renamer', () => {
   codeMatch(page, /applySaarFormFallback\(parsedAnalysis,form\.identity,form\.organization\)/);
@@ -242,15 +237,9 @@ test('location refresh and discovery workflows use metadata without reopening ev
 });
 
 test('Document Renamer automatically applies unique high-confidence names and verifies by metadata only', () => {
-  codeMatch(page, /automatic\?item\.confidence==='High':item\.selected/);
-  codeMatch(
-    page,
-    /const automatic=await renameBatch\(next,true\),verification=await discoverRenamerPdfs/
-  );
+  // The automatic pass and the operator's review are run in tests/document-renamer-modal.test.ts.
   codeMatch(page, /reconcileMetadata\(automatic\.remaining,verification\)/);
   codeMatch(page, /Unique high-confidence results are renamed automatically/);
-  assert.match(page, /Needs Operator Input/);
-  assert.match(page, /Archive Trees Excluded/);
   assert.match(styles, /\.renamer-stats\{/);
 });
 
