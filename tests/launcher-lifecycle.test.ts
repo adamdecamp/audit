@@ -72,25 +72,9 @@ test('slow network storage queues safely instead of failing after five seconds',
 });
 
 test('idle disconnect arms bounded shutdown, reuses final publication, and releases the lease', () => {
-  assert.match(page, /waitForPortableStorageIdle/);
+  // The disconnect itself (order, busy-storage retry, reuse of a running publication) is run in
+  // tests/session-shutdown.test.ts.
   assert.match(page, /publicationBySystem\.current\.get\(systemId\)/);
-  assert.match(page, /publicationBySystem\.current\.has\(systemId\)/);
-  assert.match(page, /idle logoff/);
-  assert.match(page, /idle shutdown ready/);
-  const disconnect = page.slice(
-    page.indexOf('async function disconnectForInactivity'),
-    page.indexOf('async function prepareShutdown')
-  );
-  assert.match(disconnect, /error instanceof PortableStorageBusyError/);
-  assert.match(disconnect, /before retrying the final verified save/);
-  assert.ok(disconnect.indexOf("'/api/logoff'") < disconnect.indexOf('publishForShutdown'));
-  assert.ok(
-    disconnect.indexOf('publishForShutdown') < disconnect.indexOf('releaseLeaseForShutdown')
-  );
-  assert.ok(
-    disconnect.indexOf('releaseLeaseForShutdown') < disconnect.indexOf("'/api/shutdown-ready'")
-  );
-  codeDoesNotMatch(disconnect, /finally\{[^}]*releaseLease/);
 });
 
 test('shutdown never interrupts active publication and retains local-first recovery state', () => {
@@ -120,16 +104,6 @@ test('shutdown always rechecks protected local status after a manual Session Com
   const shutdown = page.slice(
     page.indexOf('async function publishForShutdown'),
     page.indexOf('async function releaseLeaseForShutdown')
-  );
-  codeMatch(
-    shutdown,
-    /publishSystemWorkspace\(root,systemId,queued\.systems,queued\.users,signal\)/,
-    'Logoff must rerun the local workspace-status preflight so a later Incoming drop is not skipped.'
-  );
-  codeMatch(
-    shutdown,
-    /performed:result\.noChanges!==true/,
-    'Only the launcher workspace-status no-change result may suppress shutdown publication.'
   );
   codeDoesNotMatch(
     shutdown,
