@@ -24,7 +24,7 @@ internal static class PortableStorageTests
         catch (TargetInvocationException error) { if (error.InnerException is FileNotFoundException) return Path.Combine(localRoot, relative);throw; }
     }
 
-    private static string RawLauncherRequest(TrackerContext context, string method, string path, byte[] body, bool includeToken, bool validOrigin, long? declaredLength = null, string leaseSession = "e2e-session")
+    internal static string RawLauncherRequest(TrackerContext context, string method, string path, byte[] body, bool includeToken, bool validOrigin, long? declaredLength = null, string leaseSession = "e2e-session")
     {
         using (var client = new TcpClient("127.0.0.1", context.E2EPort))
         using (NetworkStream stream = client.GetStream())
@@ -1657,6 +1657,7 @@ internal static class PortableStorageTests
         storage.Dispose();
         competingStorage.Dispose();
         RunLauncherE2E(Path.GetDirectoryName(root));
+        LauncherRoutingTests.Run(Path.GetDirectoryName(root));
 
         Console.WriteLine("Portable storage integration tests passed.");
         return 0;

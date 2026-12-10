@@ -13,10 +13,6 @@ const policy = readFileSync(
   'utf8'
 );
 const storage = readPortableStorageSource();
-const operatorStorage = readFileSync(
-  new URL('../portable-launcher/PortableOperatorDirectory.cs', import.meta.url),
-  'utf8'
-);
 const workspaceReconciliation = readFileSync(
   new URL('../portable-launcher/PortableWorkspaceReconciliation.cs', import.meta.url),
   'utf8'
@@ -30,20 +26,15 @@ const launcherSessionClient = readFileSync(
 test('startup requires an explicit Read-Only or Full Access choice', () => {
   // The name prompt and the access choice are rendered in tests/session-panels.test.ts; choosing each access on
   // the whole page is run in tests/page-access-and-display.test.ts.
+  // The launcher refusing a later identity change is run in tests/LauncherRoutingTests.cs.
   assert.match(page, /operatorFullName/);
-  assert.match(launcher, /operator identity can be registered only before choosing an access mode/);
 });
 
 test('lease contention identifies the verified operator without exposing a session token', () => {
   assert.match(page, /leaseHolderMessage/);
   assert.match(page, /Full Access is currently held by/);
-  assert.match(operatorStorage, /public string LeaseHolder\(string systemId\)/);
-  assert.match(operatorStorage, /"actor", holder/);
-  codeDoesNotMatch(
-    operatorStorage.slice(operatorStorage.indexOf('public string LeaseHolder')),
-    /sessionId/
-  );
-  assert.match(launcher, /storage\.ReadOperators\(systemId\)/);
+  // The holder's operator, computer and start time, without its session, are checked in
+  // tests/PortableStorageTests.cs, which also reads the operator directory through the launcher.
 });
 
 // Read-Only sessions never acquiring or renewing the editor lease is run in tests/startup-restore.test.ts,
@@ -51,7 +42,7 @@ test('lease contention identifies the verified operator without exposing a sessi
 
 test('the dashboard can switch between Read-Only and Full Access without restarting', () => {
   // Switching both ways on the whole page is run in tests/page-access-and-display.test.ts.
-  assert.match(launcher, /path == "\/api\/session-upgrade"/);
+  // The launcher switching back to Full Access is run in tests/LauncherRoutingTests.cs.
   assert.match(
     styles,
     /\.mode-switch \.secondary\{background:#fff;color:var\(--rc-17654f,#17654f\)/
@@ -77,13 +68,8 @@ test('Read-Only controls expose lookup without mutation workflows', () => {
 test('portable requests carry an authenticated launcher session and the launcher rejects Read-Only mutations', () => {
   assert.match(launcherSessionClient, /headers\.set\('X-AUDIT-Session-Token'/);
   assert.match(launcherSessionClient, /headers\.set\('X-AUDIT-Lease-Session'/);
-  assert.match(launcher, /SessionTokenMatches\(presentedToken\)/);
-  assert.match(launcher, /OpenSession\(mode\)/);
-  assert.match(launcher, /DowngradeSessionAndReleaseLeases\(\)/);
-  assert.match(launcher, /ReadOnlyStorageActionAllowed\(action, parts\[0\]\)/);
-  assert.match(launcher, /Read-Only Access cannot modify the mapped information system/);
-  assert.match(policy, /action, "audit-batch"/);
-  assert.match(policy, /action, "manifest"/);
+  // The launcher refusing a missing token and Read-Only mutations is run in tests/PortableStorageTests.cs and
+  // tests/LauncherRoutingTests.cs; its Read-Only policy is checked action by action in PortableStorageTests.cs.
   assert.match(launcher, /CreateSessionToken\(\)/);
   assert.match(launcher, /#session=/);
   codeMatch(
@@ -114,19 +100,9 @@ test('portable requests carry an authenticated launcher session and the launcher
 });
 
 test('every protected mutation is authorized by the backend lease owner', () => {
-  assert.match(launcher, /StorageActionRequiresLease\(action, parts\[0\]\)/);
-  assert.match(launcher, /storage\.OwnsLease\(systemId, leaseSession\)/);
+  // A foreign, missing or mismatched lease session being refused is run in tests/LauncherRoutingTests.cs; a
+  // release waiting for the running operation is run in tests/PortableStorageTests.cs.
   assert.match(launcher, /storage\.MapForFullSession\(systemId, pending\.Path, leaseSession\)/);
-  assert.match(
-    launcher,
-    /The exclusive Full Access lease is missing or is owned by another session/
-  );
-  assert.match(storage, /public bool OwnsLease\(string systemId, string sessionId\)/);
-  assert.match(
-    storage,
-    /public bool MapForFullSession\(string systemId, string path, string sessionId\)/
-  );
-  assert.match(policy, /String\.Equals\(action, "lease-release", StringComparison\.Ordinal\)/);
   assert.match(launcher, /The Full Access session ended while this operation was waiting to begin/);
 });
 
