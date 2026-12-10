@@ -7,10 +7,6 @@ import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
 const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
-const sessionPanels = readFileSync(
-  new URL('../app/components/SessionPanels.tsx', import.meta.url),
-  'utf8'
-);
 const directoryHeader = readFileSync(
   new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
   'utf8'
@@ -36,15 +32,11 @@ const launcherSessionClient = readFileSync(
 );
 
 test('startup requires an explicit Read-Only or Full Access choice', () => {
-  assert.match(sessionPanels, /Enter Your Full Name/);
-  assert.match(sessionPanels, /verified your Windows account/);
+  // The name prompt and the access choice are rendered in tests/session-panels.test.ts.
   assert.match(page, /operatorFullName/);
   assert.match(launcher, /operator identity can be registered only before choosing an access mode/);
-  assert.match(sessionPanels, /Choose Your Access/);
   assert.match(page, /chooseAccessMode\('read-only'\)/);
   assert.match(page, /chooseAccessMode\('full'\)/);
-  assert.match(sessionPanels, /Multiple viewers · No editor lock · 15-minute inactivity timeout/);
-  assert.match(sessionPanels, /Required startup health check · One exclusive editor/);
 });
 
 test('lease contention identifies the verified operator without exposing a session token', () => {
@@ -208,12 +200,7 @@ test('Full Access User Record evidence controls open the verified folder locatio
   );
 });
 
-test('blocked sessions always offer a safe exit that preserves recovery state', () => {
-  codeMatch(
-    sessionPanels,
-    /state==='blocked'&&<button type="button" onClick=\{\(\)=>void onEndSession\(\)\}>End Session Safely<\/button>/
-  );
-});
+// The blocked session's safe exit is rendered in tests/session-panels.test.ts.
 
 test('the live JSON database has an independently verified SHA-256 sidecar', () => {
   codeMatch(page, /manifestChecksumFilename=checksumFilename\(manifestFilename\)/);

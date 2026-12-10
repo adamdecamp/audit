@@ -311,10 +311,7 @@ test('Reconciliation provides a PDF correction report and the redundant Audit Ev
 });
 
 test('paperwork draft preparation is recorded in the User Record and cleared by updates', () => {
-  codeMatch(
-    page,
-    /onRecordNotices\(batch\.notices\.map\(notice=>notice\.user\.id\),state,selectedKind,index\+1,batches\.length\)/
-  );
+  // Recording a draft batch in each User Record is run in tests/message-automation.test.ts.
   assert.match(page, /Paperwork Notification History/);
   codeMatch(
     page,
@@ -345,23 +342,12 @@ test('individual User Record drafts include all actionable requirements and prio
 test('User Agreement and 8140 notification templates are launcher-attached and excluded from Sync', () => {
   codeMatch(page, /getDirectoryHandle\('Template',\{create:true\}\)/);
   codeMatch(page, /\['system','template','error reports'/);
-  codeMatch(page, /notificationTemplateFor\(state,selectedKind\)/);
-  codeMatch(page, /portableRequest\(draftRoot,'outlook-draft'/);
-  codeMatch(page, /templateType,auditSystemIds:systemIds/);
-  codeMatch(
-    page,
-    /subject=outlookDraftSubject\('Action Required',systemName,wording\.labels\?\.\[selectedKind\]\?\?selectedKind,notificationStateLabel\(state,wording\.dueSoonDays\)\)/
-  );
-  assert.match(page, /qualificationMemoTemplatePattern/);
+  // The Notices window's template attachments and draft requests are run in tests/message-automation.test.ts.
   assert.match(launcher, /StageOutlookTemplateAttachment/);
   assert.match(launcher, /temporaryAttachmentPath = templateLookup\.GetAwaiter\(\)\.GetResult\(\)/);
-  codeMatch(page, /auditSystemIds:systemIds/);
-  codeMatch(page, /disabled=\{draftBusyIndex!==null\}/);
-  assert.match(page, /Each system receives its own draft with Template\//);
   assert.match(launcher, /outlookThread\.SetApartmentState\(ApartmentState\.STA\)/);
   assert.match(launcher, /Interlocked\.CompareExchange\(ref outlookDraftActive/);
   assert.match(launcher, /templateLookup\.Wait\(TimeSpan\.FromMinutes\(5\)\)/);
-  assert.match(page, /A slow network share may take several minutes/);
   codeMatch(page, /isPortableRoot\(h\)\?portableNetworkWriteTimeoutMs:120000/);
   codeDoesNotMatch(
     page,

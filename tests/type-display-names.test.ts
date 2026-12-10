@@ -213,7 +213,6 @@ test('screens show the names while stored values, files, and the audit log keep 
   const page = readPageSource(),
     header = read('../app/components/DirectoryHeader.tsx'),
     modal = read('../app/components/UserModal.tsx'),
-    messages = read('../app/components/MessageAutomation.tsx'),
     csv = read('../app/application/csv-utils.ts'),
     picker = read('../app/components/EvidenceFilePicker.tsx'),
     validation = read('../portable-launcher/PortableManifestValidation.cs');
@@ -236,11 +235,7 @@ test('screens show the names while stored values, files, and the audit log keep 
     /APPROVE COMPLIANCE EXCEPTION: \$\{draft\.last\}, \$\{draft\.first\}; \$\{item\.artifact\};/,
     'the audit log keeps the stored type'
   );
-  codeMatch(messages, /<option key=\{k\} value=\{k\}>\{kindName\(k\)\}<\/option>/);
-  codeMatch(
-    messages,
-    /subject=outlookDraftSubject\('Action Required',systemName,wording\.labels\?\.\[selectedKind\]\?\?selectedKind,/
-  );
+  // The Notices window's names and draft subject are checked in tests/message-automation.test.ts.
   codeMatch(csv, /\.\.\.columns\.map\(kind=>kindLabelFor\(kind,system\.id\)\)/);
   assert.match(picker, /<strong>\{label\}<\/strong>/);
   assert.match(

@@ -251,7 +251,6 @@ test('every view, draft, and archive move reads the system’s own window and re
     browser = read('../app/services/evidence-storage.ts'),
     page = readPageSource(),
     header = read('../app/components/DirectoryHeader.tsx'),
-    messages = read('../app/components/MessageAutomation.tsx'),
     rules = read('../app/domain/compliance-rules.ts');
   codeDoesNotMatch(
     launcher,
@@ -291,8 +290,5 @@ test('every view, draft, and archive move reads the system’s own window and re
     /<option value="Due Within 30 Days">\{props\.dueSoonLabel\}<\/option>/,
     'the filter keeps its stored value while its text follows the system'
   );
-  codeMatch(
-    messages,
-    /wording=notificationWordingFor\(systemIds\.map\(requirementPolicyFor\)\),subject=outlookDraftSubject\('Action Required',systemName,wording\.labels\?\.\[selectedKind\]\?\?selectedKind,notificationStateLabel\(state,wording\.dueSoonDays\)\),body=notificationBody\(state,selectedKind,wording\)/
-  );
+  // A draft's subject and body follow the system's window: see tests/message-automation.test.ts.
 });
