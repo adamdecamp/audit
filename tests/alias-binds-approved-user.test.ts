@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   aliasesFromReviewedItems,
   approvedAliasUserId
 } from '../app/application/recognition-alias-service.ts';
-import { codeMatch } from './code-match.ts';
 
 const users = [
   { id: 'shaw', systemId: 's1', last: 'Shaw', first: 'Vivian', organization: 'GOV' },
@@ -70,12 +68,5 @@ test('the renamer passes the system users when it saves approved aliases', () =>
   });
   assert.equal(result.approved, 1);
   assert.equal(result.aliases[0].userId, 'lee');
-  const renamer = readFileSync(
-    new URL('../app/components/DocumentRenamerModal.tsx', import.meta.url),
-    'utf8'
-  );
-  codeMatch(
-    renamer,
-    /aliasesFromReviewedItems\([^;]*\{systemId:system\.id,operator:currentActor\(\),atUtc:new Date\(\)\.toISOString\(\),id:uid,users:bridge\.users\}\);/
-  );
+  // The Renamer passing its users is run in tests/document-renamer-modal.test.ts.
 });
