@@ -13,10 +13,12 @@ const root = fileURLToPath(new URL('..', import.meta.url)),
 test('the React lint analyzes Home', async () => {
   const source = readFileSync(page, 'utf8'),
     probe = '  void Math.random();\n',
-    at = source.indexOf('\n  return (\n', source.indexOf('export default function Home'));
-  assert.ok(at > 0, 'Home renders with a top-level return');
+    home = source.indexOf('export default function Home'),
+    // The checkout may use CRLF line endings.
+    at = home + source.slice(home).search(/\r?\n {2}return \(\r?\n/);
+  assert.ok(home >= 0 && at > home, 'Home renders with a top-level return');
   const [result] = await new ESLint({ cwd: root }).lintText(
-    source.slice(0, at + 1) + probe + source.slice(at + 1),
+    source.slice(0, at) + '\n' + probe + source.slice(at),
     { filePath: page }
   );
   assert.ok(
