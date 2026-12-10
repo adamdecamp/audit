@@ -17,8 +17,6 @@ import {
 } from '../app/lib/color-schemes.ts';
 import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
 
-import { readPageSource } from './page-source.ts';
-
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const globals = read('../app/globals.css'),
   css = `${globals}\n${read('../app/user-guide/user-guide.css')}`;
@@ -173,7 +171,6 @@ test('a custom color, a saved choice, and applying a scheme are all safe', () =>
 
 test('Color Scheme is in System Tools for everyone and the choice is applied and kept like Dark Mode', () => {
   const header = read('../app/components/OperatorDashboardHeader.tsx'),
-    page = readPageSource(),
     modal = read('../app/components/ColorSchemeModal.tsx');
   const tools = header.slice(
     codeIndex(header, '>System Tools</summary>'),
@@ -184,30 +181,8 @@ test('Color Scheme is in System Tools for everyone and the choice is applied and
     /<button onClick=\{\(\)=>runMenuAction\(props\.onColorScheme\)\}>Color Scheme<\/button>/,
     'available in every access mode'
   );
-  codeMatch(page, /ColorSchemeModal=lazy\(\(\)=>import\('\.\/components\/ColorSchemeModal\.tsx'\)/);
-  codeMatch(
-    page,
-    /\{modal==='colors'&&<Suspense fallback=\{null\}><ColorSchemeModal choice=\{colorScheme\} onChoose=\{setColorScheme\}\/><\/Suspense>\}/
-  );
-  assert.match(
-    page,
-    /setColorScheme\(parseColorSchemeChoice\(localStorage\.getItem\(colorSchemeStorageKey\)\)\)/
-  );
-  codeMatch(
-    page,
-    /if\(!hydrated\)return;applyColorScheme\(resolveColorScheme\(colorScheme\),document\.documentElement\);try\{localStorage\.setItem\(colorSchemeStorageKey,JSON\.stringify\(colorScheme\)\)\}catch\{\}/,
-    'the default state never overwrites a saved scheme before it is loaded'
-  );
-  codeMatch(
-    page,
-    /useLayoutEffect\(\(\)=>\{try\{applyColorScheme\(resolveColorScheme\(parseColorSchemeChoice\(localStorage\.getItem\(colorSchemeStorageKey\)\)\),document\.documentElement\)\}catch\{\}\},\[\]\);/,
-    'a saved scheme is applied before the first paint'
-  );
-  codeMatch(
-    page,
-    /useLayoutEffect\(\(\)=>\{try\{if\(localStorage\.getItem\('isut-theme'\)==='dark'\)document\.querySelector\('main\.app'\)\?\.classList\.add\('dark'\)\}catch\{\}\},\[\]\);/,
-    'saved Dark Mode is applied before the first paint'
-  );
+  // Choosing a scheme on the whole page, keeping it, and applying a saved scheme and Dark Mode before the first
+  // paint without overwriting them are run in tests/page-access-and-display.test.ts.
   codeMatch(
     modal,
     /role="radiogroup" aria-label="Color Scheme" data-ignore-unsaved>/,

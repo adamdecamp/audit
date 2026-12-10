@@ -228,7 +228,9 @@ test('tests read the page through readPageSource, so moving code out of page.tsx
   const pageOnly = [
     'page-source.ts',
     'sync-batching-timings-split.test.ts',
-    'ui-modularization.test.ts'
+    'ui-modularization.test.ts',
+    // Renders the page instead of reading its text.
+    'page-harness.ts'
   ];
   const direct = sourceFiles(join(root, 'tests'))
     .filter(path => /app\/page\.tsx'/.test(readFileSync(path, 'utf8')))

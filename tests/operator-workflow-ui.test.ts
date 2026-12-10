@@ -66,19 +66,10 @@ test('operator notices are nonblocking and blocking browser alerts are absent', 
 });
 
 test('directory choices persist without retaining the search text', () => {
-  assert.match(page, /directoryPreferencesKey/);
-  assert.match(page, /visibleColumnKinds/);
+  // Keeping filters and columns, and never the search text, is run on the whole page in
+  // tests/page-access-and-display.test.ts.
   // Columns are one-click toggle chips, and no filter hides in a pop-over: see tests/directory-header.test.ts.
   codeDoesNotMatch(directory, /<details/);
-  const persisted =
-    page.match(
-      /localStorage\.setItem\(directoryPreferencesKey,JSON\.stringify\(\{([^}]*)\}\)\)/
-    )?.[1] ?? '';
-  codeDoesNotMatch(
-    persisted,
-    /\bquery\b/,
-    'Free-text searches can contain PII and must remain session-only.'
-  );
   assert.match(styles, /\.directory \.table-wrap th:nth-child\(1\)/);
 });
 
@@ -97,7 +88,7 @@ test('high-impact operations use reviewed confirmation summaries', () => {
 });
 
 test('read-only mode is unmistakable and documented', () => {
-  assert.match(page, /read-only-mode/);
+  // The page's read-only-mode class is checked in tests/page-access-and-display.test.ts.
   assert.match(chrome, /className="read-only-banner"/);
   assert.match(styles, /\.read-only-mode/);
   assert.match(guide, /Dashboard Navigation and Status/);

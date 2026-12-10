@@ -28,11 +28,10 @@ const launcherSessionClient = readFileSync(
 );
 
 test('startup requires an explicit Read-Only or Full Access choice', () => {
-  // The name prompt and the access choice are rendered in tests/session-panels.test.ts.
+  // The name prompt and the access choice are rendered in tests/session-panels.test.ts; choosing each access on
+  // the whole page is run in tests/page-access-and-display.test.ts.
   assert.match(page, /operatorFullName/);
   assert.match(launcher, /operator identity can be registered only before choosing an access mode/);
-  assert.match(page, /chooseAccessMode\('read-only'\)/);
-  assert.match(page, /chooseAccessMode\('full'\)/);
 });
 
 test('lease contention identifies the verified operator without exposing a session token', () => {
@@ -51,8 +50,7 @@ test('lease contention identifies the verified operator without exposing a sessi
 // tests/session-lifecycle.test.ts and tests/lease-watch.test.ts.
 
 test('the dashboard can switch between Read-Only and Full Access without restarting', () => {
-  assert.match(page, /Switch to Read-Only Access/);
-  assert.match(page, /Switch to Full Access/);
+  // Switching both ways on the whole page is run in tests/page-access-and-display.test.ts.
   assert.match(launcher, /path == "\/api\/session-upgrade"/);
   assert.match(
     styles,
