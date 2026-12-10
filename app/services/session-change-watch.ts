@@ -1,6 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { type SystemCommitPayloadCache } from '../application/system-commit-service.ts';
-import { type SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
+import type { SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
 import {
   type RecognitionAlias,
   type SystemRecord,
