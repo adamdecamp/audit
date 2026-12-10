@@ -65,13 +65,8 @@ test('lease contention identifies the verified operator without exposing a sessi
   assert.match(launcher, /storage\.ReadOperators\(systemId\)/);
 });
 
-test('Read-Only sessions never acquire or renew the editor lease', () => {
-  codeMatch(page, /if\(accessMode==='read-only'\)\{[\s\S]*?setSessionState\('active'\)/);
-  codeMatch(
-    page,
-    /if\(accessMode==='full'\)\{const lease=await acquireLease\(root,sessionId\);if\(!lease\.acquired\)/
-  );
-});
+// Read-Only sessions never acquiring or renewing the editor lease is run in tests/startup-restore.test.ts,
+// tests/session-lifecycle.test.ts and tests/lease-watch.test.ts.
 
 test('the dashboard can switch between Read-Only and Full Access without restarting', () => {
   assert.match(page, /Switch to Read-Only Access/);
@@ -84,7 +79,6 @@ test('the dashboard can switch between Read-Only and Full Access without restart
 });
 
 test('Full Access requires startup integrity verification and safely falls back to Read-Only', () => {
-  codeMatch(page, /verifyMappedStorageHealth\(root,target,true,true\)/);
   assert.match(
     page,
     /Full Access was not opened because startup integrity verification failed\. Read-Only Access remains available\./

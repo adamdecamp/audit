@@ -127,6 +127,7 @@ tests/session-lifecycle.test.ts
 tests/folder-mapping.test.ts
 tests/session-shutdown.test.ts
 tests/lease-watch.test.ts
+tests/startup-restore.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts
