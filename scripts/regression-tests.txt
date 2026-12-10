@@ -128,6 +128,7 @@ tests/session-shutdown.test.ts
 tests/lease-watch.test.ts
 tests/startup-restore.test.ts
 tests/workspace-publication-portable.test.ts
+tests/session-change-watch.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts
@@ -182,7 +183,6 @@ tests/unsaved-entries.test.ts
 tests/notice-wording.test.ts
 tests/type-display-names.test.ts
 tests/role-display-names.test.ts
-tests/skip-publish-when-unchanged.test.ts
 tests/status-file-system-settings.test.ts
 tests/audit-entry.test.ts
 tests/directory-filter-scope.test.ts

@@ -46,12 +46,8 @@ test('local changes and the last five operations remain visible', () => {
   assert.match(chrome, /<SessionChangeIndicator summary=\{props\.sessionChanges\}/);
   codeMatch(page, /<LiveProcessingStatus source=\{processingLive\} history=\{operationHistory\}/);
   codeMatch(history, /\.slice\(0,5\)/);
-  assert.match(page, /'workspace-status'/);
-  codeMatch(
-    page,
-    /sessionState!=='active'\|\|!accessModeCanWrite\(accessMode\)\)\{queueMicrotask\(\(\)=>setSessionChangeSummary\(\{state:'unavailable'\}\)\);return\}/,
-    'Read-Only Access never asks the launcher for local commit status, which it would refuse'
-  );
+  // The status check behind the indicator, including Read-Only Access never asking the launcher, runs in
+  // tests/session-change-watch.test.ts.
 });
 
 test('dialogs trap focus, close with Escape, and restore focus', () => {
