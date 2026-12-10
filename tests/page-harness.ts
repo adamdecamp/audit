@@ -158,8 +158,15 @@ export async function addUser(user: {
   fireEvent.click(button(/Add User/, document.getElementById('user-directory')!));
   await until(() => screen.queryAllByLabelText('Last Name').length > 0, 'Add User');
   const form = screen.getAllByRole('dialog', { name: 'Add User' })[0];
-  const field = (label: string) =>
-    within(form).getByLabelText(new RegExp(`^${label.replace(/[()]/g, '\\$&')}`));
+  // A label also holds its hint text, so match the field by how its label starts.
+  const field = (label: string) => {
+    const found = [...form.querySelectorAll('label')].find(item =>
+      item.textContent?.startsWith(label)
+    );
+    const control = found?.querySelector('input, select, textarea');
+    if (!control) throw new Error(`Add User has no field labeled ${label}.`);
+    return control;
+  };
   const type = (label: string, value: string) =>
     fireEvent.change(field(label), { target: { value } });
   fireEvent.drop(within(form).getByRole('group', { name: 'SAAR Upload' }), {
