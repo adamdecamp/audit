@@ -8,6 +8,7 @@ export type LauncherRequest = {
   method: string;
   action: string;
   query: URLSearchParams;
+  headers: Headers;
   body: unknown;
 };
 
@@ -32,6 +33,7 @@ export function installFakeLauncher(
         method: init?.method ?? 'GET',
         action: url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : url.pathname,
         query: url.searchParams,
+        headers: new Headers(init?.headers),
         body: text === undefined ? undefined : JSON.parse(text)
       };
     requests.push(request);

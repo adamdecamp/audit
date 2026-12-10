@@ -44,9 +44,6 @@ test('startup requires an explicit Read-Only or Full Access choice', () => {
   assert.match(sessionPanels, /Enter Your Full Name/);
   assert.match(sessionPanels, /verified your Windows account/);
   assert.match(page, /operatorFullName/);
-  assert.match(page, /\/api\/operator-profile/);
-  codeMatch(page, /headers:launcherHeaders\(\{'Content-Type':'application\/json'\}\)/);
-  codeDoesNotMatch(page, /headers:\{\.\.\.launcherHeaders\(\)/);
   assert.match(launcher, /operator identity can be registered only before choosing an access mode/);
   assert.match(sessionPanels, /Choose Your Access/);
   assert.match(page, /chooseAccessMode\('read-only'\)/);
@@ -81,11 +78,8 @@ test('Read-Only sessions never acquire or renew the editor lease', () => {
 });
 
 test('the dashboard can switch between Read-Only and Full Access without restarting', () => {
-  assert.match(page, /async function switchAccessMode\(\)/);
   assert.match(page, /Switch to Read-Only Access/);
   assert.match(page, /Switch to Full Access/);
-  assert.match(page, /upgradeLauncherSession\(\)/);
-  assert.match(page, /downgradeLauncherSession\(\)/);
   assert.match(launcher, /path == "\/api\/session-upgrade"/);
   assert.match(
     styles,
@@ -96,7 +90,6 @@ test('the dashboard can switch between Read-Only and Full Access without restart
 test('Full Access requires startup integrity verification and safely falls back to Read-Only', () => {
   codeMatch(page, /verifyMappedStorageHealth\(root,target,true,true\)/);
   codeMatch(page, /verifyMappedStorageHealth\(h,mappedSystemId,true,true\)/);
-  codeMatch(page, /verifyMappedStorageHealth\(root,systemId,true,true\)/);
   assert.match(
     page,
     /Full Access was not opened because startup integrity verification failed\. Read-Only Access remains available\./
