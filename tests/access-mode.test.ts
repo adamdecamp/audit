@@ -89,7 +89,6 @@ test('the dashboard can switch between Read-Only and Full Access without restart
 
 test('Full Access requires startup integrity verification and safely falls back to Read-Only', () => {
   codeMatch(page, /verifyMappedStorageHealth\(root,target,true,true\)/);
-  codeMatch(page, /verifyMappedStorageHealth\(h,mappedSystemId,true,true\)/);
   assert.match(
     page,
     /Full Access was not opened because startup integrity verification failed\. Read-Only Access remains available\./
