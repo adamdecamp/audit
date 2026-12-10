@@ -29,7 +29,6 @@ import { LastLogonNotice } from './components/LastLogonNotice.tsx';
 import { useLastLogonNotice } from './hooks/useLastLogonNotice.ts';
 import { LegacyWorkspaceRecoveryPanel } from './components/LegacyWorkspaceRecoveryPanel.tsx';
 import { ReadOnlyRecoveryPanel } from './components/ReadOnlyRecoveryPanel.tsx';
-import { DirectoryHeader } from './components/DirectoryHeader.tsx';
 
 import { AccessibleModal } from './components/AccessibleModal.tsx';
 import { ConfirmationCenter } from './components/ConfirmationCenter.tsx';
@@ -38,73 +37,50 @@ import type { SessionChangeSummary } from './components/SessionChangeIndicator.t
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
 import type { RestoreCandidate, RestoreDrillResult } from './components/RecoveryPanel.tsx';
-import { Archived, DirectoryPagination, SyncScopeModal } from './components/TrackerViewParts.tsx';
+import { SyncScopeModal } from './components/TrackerViewParts.tsx';
 import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
-import {
-  normalizeAffiliatedOrganizations,
-  userMatchesDirectoryQuery
-} from './lib/affiliated-organization-utils.ts';
+import { normalizeAffiliatedOrganizations } from './lib/affiliated-organization-utils.ts';
 import { sha256Hex } from './application/backup-utils.ts';
 
 import { csvRows, filteredDirectoryCsvRows } from './application/csv-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 import { artifactKindFromFilename } from './lib/filename-utils.ts';
 
-import { directoryStatusFor, requiredKinds, statusFor } from './application/user-status-utils.ts';
-
 import { type NotificationState } from './application/notification-utils.ts';
-import {
-  defaultDirectoryPageSize,
-  directoryPageSize,
-  paginateItems
-} from './lib/pagination-utils.ts';
 import { startPortablePresenceHeartbeat } from './lib/portable-request-utils.ts';
-import { normalizePrivilegedTypes, privilegedTypeMatches } from './lib/privileged-type-utils.ts';
+import { normalizePrivilegedTypes } from './lib/privileged-type-utils.ts';
 import { type SyncMode } from './lib/sync-mode-utils.ts';
 import { saarReadFromFields } from './application/saar-read-result.ts';
 import { createSyncDigests } from './application/sync-file-digests.ts';
 import { accessModeCanWrite, automaticSaveAllowed, type AccessMode } from './lib/session-utils.ts';
 import {
-  dueSoonLabelFor,
-  evidenceKindsFor,
   kindLabelFor,
-  kindLabelsFor,
   registerSystemRequirementPolicies,
-  roleLabelFor,
-  requirementAppliesToUser,
   requirementPolicyFor
 } from './domain/user-requirements.ts';
 import { applicationVersion, complianceRuleSetVersion } from './lib/version.ts';
 import { type ReconciliationIssue } from './application/workflow-utils.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracker-models.ts';
-import { decodeTrackerManifest, stripDemoData } from './application/manifest-service.ts';
 
 import {
   calendarDateIn,
   complianceTimeZoneFor,
   registerSystemTimeZones
 } from './lib/compliance-time-zone.ts';
-import { SystemTimeZoneGate } from './components/TimeZonePrompt.tsx';
-import { OrganizationContactsModal } from './components/OrganizationsModal.tsx';
-import { OrganizationStatusModal } from './components/OrganizationStatusModal.tsx';
-import { signatureRequiredKindsUnder, kindLabelUnder } from './domain/requirement-policy.ts';
+import { signatureRequiredKindsUnder } from './domain/requirement-policy.ts';
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
-import { UserDirectoryTable } from './components/UserDirectoryTable.tsx';
-import { dialogLabelFor, type PageModal } from './components/dialog-labels.ts';
+import { type PageModal } from './components/dialog-labels.ts';
 import { ComplianceStatTiles } from './components/ComplianceStatTiles.tsx';
-import { ShareWithOrganizationsModal } from './components/ShareWithOrganizationsModal.tsx';
-import { complianceFilterAll, matchesComplianceFilter } from './application/user-compliance.ts';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import type {
   AuditView,
   EvidenceHandle,
   PendingSync,
-  StorageHealth,
-  StorageRoot
+  StorageHealth
 } from './application/tracker-workflow-types.ts';
-import { readOnlyRecoveryFor, type ReadOnlyRecovery } from './application/read-only-recovery.ts';
+import { type ReadOnlyRecovery } from './application/read-only-recovery.ts';
 import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
 import { advanceSyncJob, syncStageForProgress } from './application/sync-job-state.ts';
 import {
@@ -117,7 +93,7 @@ import {
   savedSyncReview,
   type LastResultKind
 } from './application/last-results.ts';
-import { LastResultsPanel, type LastResultsState } from './components/LastResultsPanel.tsx';
+import { type LastResultsState } from './components/LastResultsPanel.tsx';
 import { withoutReworkMarker } from './lib/rework-marker.ts';
 import {
   isRecordedEvidence,
@@ -125,20 +101,10 @@ import {
   signatureRequiredFor
 } from './lib/evidence-signature.ts';
 
+import { launcherPost } from './infrastructure/launcher-session-client.ts';
 import {
-  downgradeLauncherSession,
-  launcherPost
-} from './infrastructure/launcher-session-client.ts';
-import {
-  isLegacyWorkspaceRecoveryRequired,
-  readLegacyWorkspaceRecovery
-} from './infrastructure/legacy-workspace-recovery.ts';
-import {
-  type LegacyWorkspaceRecoveryResult,
-  type LegacyWorkspaceRecoveryStatus,
   type OperatorDirectoryEntry,
-  type PublishResponse,
-  type StorageVerificationResponse as StorageVerificationResult
+  type PublishResponse
 } from './infrastructure/portable-contracts.ts';
 import {
   appendAudit,
@@ -151,15 +117,13 @@ import {
 } from './services/storage-session.ts';
 import {
   persistSyncJob,
-  readManifestAfterStorageSettles,
   readSyncJob,
-  releaseLease,
   safeFilePart,
   warnAuditFailure
 } from './services/system-storage.ts';
 import { hashEvidencePdf, organizationFolderNames, readSaar } from './services/evidence-storage.ts';
-import { outlookRequest, showOperationalError, uid, validEmail } from './services/page-helpers.ts';
-import { type ReportPreset, organizationServices } from './services/report-presets.ts';
+import { outlookRequest, showOperationalError, uid } from './services/page-helpers.ts';
+import { type ReportPreset } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
 import { watchSessionChanges } from './services/session-change-watch.ts';
@@ -173,84 +137,20 @@ import { createSystemRecordSession } from './services/system-record-session.ts';
 import { createWorkspacePublication } from './services/workspace-publication.ts';
 import { createSessionShutdown } from './services/session-shutdown.ts';
 import { createSessionLifecycle } from './services/session-lifecycle.ts';
+import {
+  createStorageRecoverySession,
+  type LegacyRecovery
+} from './services/storage-recovery-session.ts';
 import { createStorageMaintenanceSession } from './services/storage-maintenance-session.ts';
 import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
-const SyncReview = lazy(() =>
-    import('./components/SyncReview.tsx').then(module => ({ default: module.SyncReview }))
-  ),
-  DocumentRenamerModal = lazy(() =>
-    import('./components/DocumentRenamerModal.tsx').then(module => ({
-      default: module.DocumentRenamerModal
-    }))
-  ),
-  SystemsModal = lazy(() =>
-    import('./components/SystemsModal.tsx').then(module => ({ default: module.SystemsModal }))
-  ),
-  EvidenceUnarchiveModal = lazy(() =>
-    import('./components/EvidenceUnarchiveModal.tsx').then(module => ({
-      default: module.EvidenceUnarchiveModal
-    }))
-  ),
-  AddUser = lazy(() =>
-    import('./components/AddUser.tsx').then(module => ({ default: module.AddUser }))
-  ),
-  UserModal = lazy(() =>
-    import('./components/UserModal.tsx').then(module => ({ default: module.UserModal }))
-  ),
-  MessageAutomation = lazy(() =>
-    import('./components/MessageAutomation.tsx').then(module => ({
-      default: module.MessageAutomation
-    }))
-  ),
-  ComplianceReportModal = lazy(() =>
-    import('./components/ComplianceReportModal.tsx').then(module => ({
-      default: module.ComplianceReportModal
-    }))
-  );
-/** Loads the pop-up windows in the background once the page is idle, so the first open is instant without slowing startup. */
-function preloadPopupWindows() {
-  void import('./components/SyncReview.tsx');
-  void import('./components/DocumentRenamerModal.tsx');
-  void import('./components/SystemsModal.tsx');
-  void import('./components/EvidenceUnarchiveModal.tsx');
-  void import('./components/AddUser.tsx');
-  void import('./components/UserModal.tsx');
-  void import('./components/MessageAutomation.tsx');
-  void import('./components/ComplianceReportModal.tsx');
-}
-const ColorSchemeModal = lazy(() =>
-  import('./components/ColorSchemeModal.tsx').then(module => ({ default: module.ColorSchemeModal }))
+import { PageModals, preloadPopupWindows } from './components/PageModals.tsx';
+import { useDirectoryState, useDirectoryView } from './hooks/useDirectoryState.ts';
+import { UserDirectory } from './components/UserDirectory.tsx';
+const RecoveryCenterLayer = lazy(() =>
+  import('./components/OperationalPanels.tsx').then(module => ({
+    default: module.RecoveryCenterLayer
+  }))
 );
-const RestoreModal = lazy(() =>
-    import('./components/RecoveryPanel.tsx').then(module => ({ default: module.RestoreModal }))
-  ),
-  AuditLogModal = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({ default: module.AuditLogModal }))
-  ),
-  OperatorDirectoryModal = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({
-      default: module.OperatorDirectoryModal
-    }))
-  ),
-  ReconciliationModal = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({
-      default: module.ReconciliationModal
-    }))
-  ),
-  RecoveryCenterLayer = lazy(() =>
-    import('./components/OperationalPanels.tsx').then(module => ({
-      default: module.RecoveryCenterLayer
-    }))
-  );
-const directoryColumns = [
-  ['SAAR', 'SAAR'],
-  ['DoD Cyber', 'DoD Cyber Cert'],
-  ['User Agreement', 'User Agreement'],
-  ['8140 Memo', '8140 Cert Memo'],
-  ['PRIV Training', 'Privileged User Training Cert'],
-  ['DTA Training', 'DTA Training']
-] as const;
-const directoryPreferencesKey = 'audit-directory-preferences-v1';
 const starterSystems: SystemRecord[] = [];
 const starterUsers: UserRecord[] = [];
 const lastResultsNoticed = new Set<string>();
@@ -272,24 +172,8 @@ export default function Home() {
     [users, setUsers] = useState<UserRecord[]>(starterUsers),
     [recognitionAliases, setRecognitionAliases] = useState<RecognitionAlias[]>([]),
     [selected, setSelected] = useState(''),
-    [query, setQuery] = useState(''),
-    [accountFilter, setAccountFilter] = useState('Active users'),
-    [roleFilter, setRoleFilter] = useState('All roles'),
-    [privTypeFilterChoice, setPrivTypeFilter] = useState('All privileged user types'),
-    [orgFilterChoice, setOrgFilter] = useState('All organizations'),
-    [affiliationFilterChoice, setAffiliationFilter] = useState('All affiliated organizations'),
-    [statusFilter, setStatusFilter] = useState('All statuses'),
-    [complianceFilter, setComplianceFilter] = useState<string>(complianceFilterAll),
     [reportPreset, setReportPreset] = useState<ReportPreset>(),
-    [statusOrganization, setStatusOrganization] = useState(''),
-    [artifactFilterChoice, setArtifactFilter] = useState('All artifacts'),
-    [directoryPageIndex, setDirectoryPageIndex] = useState(0),
-    [directoryRowsPerPage, setDirectoryRowsPerPage] = useState(defaultDirectoryPageSize),
-    [visibleColumnKinds, setVisibleColumnKinds] = useState<string[]>(
-      directoryColumns.map(([, kind]) => kind)
-    );
-  const [emailFilter, setEmailFilter] = useState('All email statuses'),
-    [saarFilter, setSaarFilter] = useState('All SAAR statuses');
+    [statusOrganization, setStatusOrganization] = useState('');
   const [modal, setModal] = useState<PageModal | null>(null),
     [activeUser, setActiveUser] = useState<UserRecord | null>(null),
     [pendingSync, setPendingSync] = useState<PendingSync | null>(null),
@@ -314,6 +198,21 @@ export default function Home() {
     [folderNames, setFolderNames] = useState<Record<string, string>>({}),
     [syncText, setSyncText] = useState('Sync'),
     [hydrated, setHydrated] = useState(false);
+  const directoryState = useDirectoryState(hydrated),
+    {
+      setStatusFilter,
+      setArtifactFilter,
+      setDirectoryPageIndex,
+      restoreDirectoryPreferences,
+      resetFilters,
+      showCompliance,
+      accountFilter,
+      emailFilter,
+      saarFilter,
+      roleFilter,
+      statusFilter,
+      query
+    } = directoryState;
   const [accessMode, setAccessMode] = useState<AccessMode>('unselected'),
     [sessionState, setSessionState] = useState<
       'unmapped' | 'starting' | 'active' | 'idle' | 'logged-off' | 'blocked'
@@ -344,11 +243,7 @@ export default function Home() {
     [reconciliationReportStatus, setReconciliationReportStatus] = useState(''),
     [reconciliationSavedAt, setReconciliationSavedAt] = useState(''),
     [lastResults, setLastResults] = useState<LastResultsState | null>(null);
-  const [legacyRecovery, setLegacyRecovery] = useState<{
-    storageId: string;
-    logicalSystemId: string;
-    status: LegacyWorkspaceRecoveryStatus;
-  } | null>(null);
+  const [legacyRecovery, setLegacyRecovery] = useState<LegacyRecovery | null>(null);
   const [readOnlyRecovery, setReadOnlyRecovery] = useState<ReadOnlyRecovery | null>(null);
   // Values fixed for the life of the page are created once by a lazy initializer, so nothing reads a ref or calls
   // an impure function while rendering.
@@ -366,7 +261,6 @@ export default function Home() {
     processingRunning = useRef(false),
     shutdownStarted = useRef(false),
     mappingRestoreStarted = useRef(false),
-    directoryPreferencesLoaded = useRef(false),
     syncAbort = useRef<AbortController | null>(null),
     syncInProgress = useRef(false),
     leaseRenewPending = useRef(false),
@@ -390,70 +284,11 @@ export default function Home() {
         localStorage.removeItem('isut-data-v2');
         setDark(localStorage.getItem('isut-theme') === 'dark');
         setColorScheme(parseColorSchemeChoice(localStorage.getItem(colorSchemeStorageKey)));
-        const raw = localStorage.getItem(directoryPreferencesKey);
-        if (raw) {
-          const value = JSON.parse(raw) as Record<string, unknown>,
-            text = (key: string, fallback: string) =>
-              typeof value[key] === 'string' && String(value[key]).length <= 400
-                ? String(value[key])
-                : fallback;
-          setAccountFilter(text('accountFilter', 'Active users'));
-          setEmailFilter(text('emailFilter', 'All email statuses'));
-          setSaarFilter(text('saarFilter', 'All SAAR statuses'));
-          setOrgFilter(text('orgFilter', 'All organizations'));
-          setAffiliationFilter(text('affiliationFilter', 'All affiliated organizations'));
-          setRoleFilter(text('roleFilter', 'All roles'));
-          setPrivTypeFilter(text('privTypeFilter', 'All privileged user types'));
-          setStatusFilter(text('statusFilter', 'All statuses'));
-          setArtifactFilter(text('artifactFilter', 'All artifacts'));
-          setDirectoryRowsPerPage(directoryPageSize(Number(value.rowsPerPage)));
-          const allowed = new Set<string>(directoryColumns.map(([, kind]) => kind)),
-            columns = Array.isArray(value.visibleColumnKinds)
-              ? value.visibleColumnKinds.filter(
-                  (item): item is string => typeof item === 'string' && allowed.has(item)
-                )
-              : [];
-          if (columns.length) setVisibleColumnKinds(Array.from(new Set(columns)));
-        }
       } catch {}
-      directoryPreferencesLoaded.current = true;
+      restoreDirectoryPreferences();
       setHydrated(true);
     });
-  }, []);
-  useEffect(() => {
-    if (!hydrated || !directoryPreferencesLoaded.current) return;
-    try {
-      localStorage.setItem(
-        directoryPreferencesKey,
-        JSON.stringify({
-          accountFilter,
-          emailFilter,
-          saarFilter,
-          orgFilter: orgFilterChoice,
-          affiliationFilter: affiliationFilterChoice,
-          roleFilter,
-          privTypeFilter: privTypeFilterChoice,
-          statusFilter,
-          artifactFilter: artifactFilterChoice,
-          rowsPerPage: directoryRowsPerPage,
-          visibleColumnKinds
-        })
-      );
-    } catch {}
-  }, [
-    hydrated,
-    accountFilter,
-    emailFilter,
-    saarFilter,
-    orgFilterChoice,
-    affiliationFilterChoice,
-    roleFilter,
-    privTypeFilterChoice,
-    statusFilter,
-    artifactFilterChoice,
-    directoryRowsPerPage,
-    visibleColumnKinds
-  ]);
+  }, [restoreDirectoryPreferences]);
   useEffect(() => {
     if (!hydrated || !trackerWindow().__portableHost) return;
     return startPortablePresenceHeartbeat(() => launcherPost('/api/presence', true));
@@ -725,30 +560,15 @@ export default function Home() {
     signal: AbortSignal
   ) =>
     syncDigests.current.find(item)?.pdfSha256 ?? hashEvidencePdf(item.ref, item.filename, signal);
-  // Filters are remembered across systems; one the selected system does not offer (another system's organization or
-  // evidence type) counts as "All" here, so the Directory never empties under a filter its lists cannot show.
-  const orgFilter =
-      orgFilterChoice === 'All organizations' || orgs.includes(orgFilterChoice)
-        ? orgFilterChoice
-        : 'All organizations',
-    affiliationFilter =
-      affiliationFilterChoice === 'All affiliated organizations' ||
-      affiliatedOrganizations.some(
-        value =>
-          value.localeCompare(affiliationFilterChoice, undefined, { sensitivity: 'accent' }) === 0
-      )
-        ? affiliationFilterChoice
-        : 'All affiliated organizations',
-    privTypeFilter =
-      privTypeFilterChoice === 'All privileged user types' ||
-      privilegedTypes.some(type => privilegedTypeMatches(type, privTypeFilterChoice))
-        ? privTypeFilterChoice
-        : 'All privileged user types',
-    artifactFilter =
-      artifactFilterChoice === 'All artifacts' ||
-      evidenceKindsFor(effectiveSelected).includes(artifactFilterChoice)
-        ? artifactFilterChoice
-        : 'All artifacts';
+  const directoryView = useDirectoryView(directoryState, {
+      users,
+      systemsById,
+      effectiveSelected,
+      orgs,
+      affiliatedOrganizations,
+      privilegedTypes
+    }),
+    { orgFilter, affiliationFilter, privTypeFilter, artifactFilter, visible } = directoryView;
   const recoveryRoot = rootFor(effectiveSelected),
     recoveryRequest =
       recoveryRoot && isPortableRoot(recoveryRoot)
@@ -777,132 +597,30 @@ export default function Home() {
       [systemId]: { ...(current[systemId] ?? { status: 'unmapped' }), ...update }
     }));
   }
-  function offerReadOnlyRecovery(context: string, error: unknown, systemId: string) {
-    const recovery = readOnlyRecoveryFor(systemId, context, error),
-      root = rootFor(systemId);
-    setReadOnlyRecovery(
-      root && isPortableRoot(root) ? recovery : { ...recovery, backupRestoreAvailable: false }
-    );
-  }
-  async function activateReadOnlyRecovery(
-    systemId: string,
-    context: string,
-    error: unknown,
-    message: string,
-    healthMessage: string
-  ) {
-    await downgradeLauncherSession().catch(() => undefined);
-    trackerWindow().__trackerAccessMode = 'read-only';
-    setAccessMode('read-only');
-    lastActivity.current = Date.now();
-    setSessionState('active');
-    setSessionMessage(message);
-    updateHealth(systemId, { status: 'error', message: healthMessage });
-    offerReadOnlyRecovery(context, error, systemId);
-  }
-  async function offerLegacyWorkspaceRecovery(
-    error: unknown,
-    root: StorageRoot,
-    logicalSystemId: string,
-    context: string
-  ) {
-    if (!isPortableRoot(root) || !isLegacyWorkspaceRecoveryRequired(error)) return false;
-    try {
-      const status = await readLegacyWorkspaceRecovery(root.systemId, logicalSystemId);
-      if (!status.required) return false;
-      setLegacyRecovery({ storageId: root.systemId, logicalSystemId, status });
-      lastActivity.current = Date.now();
-      setSessionState('active');
-      setSessionMessage('Full Access is paused until the legacy workspace is preserved or reset.');
-      updateHealth(logicalSystemId, {
-        status: 'error',
-        message:
-          'A stale legacy local workspace requires guided recovery before editing can continue.'
-      });
-      await reportOperationalError(context, error, logicalSystemId, { audit: false });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  async function completeLegacyWorkspaceRecovery(result: LegacyWorkspaceRecoveryResult) {
-    const systemId = legacyRecovery?.logicalSystemId;
-    if (!systemId) return;
-    if (result.manifest) await applyVerifiedSystemManifest(systemId, result.manifest);
-    recordVerificationRecovery(systemId, result);
-    setLegacyRecovery(null);
-    lastActivity.current = Date.now();
-    setSessionState('active');
-    setSessionMessage(
-      `Legacy workspace recovery completed. The stale workspace and review package remain preserved locally; Full Access now uses the newest verified shared master.`
-    );
-    updateHealth(systemId, {
-      status: 'healthy',
-      lastSaved: result.saved,
-      lastBackup: result.backup,
-      message:
-        'Legacy workspace recovery completed and the fresh protected local workspace passed integrity verification.'
-    });
-  }
-  async function continueReadOnlyAfterLegacyRecovery() {
-    const context = legacyRecovery;
-    if (!context) return;
-    const root = rootFor(context.logicalSystemId);
-    if (root) {
-      try {
-        const shared = await readManifestAfterStorageSettles(root);
-        if (shared) await applyVerifiedSystemManifest(context.logicalSystemId, shared);
-      } catch {}
-      await releaseLease(root, sessionId).catch(() => undefined);
-    }
-    await downgradeLauncherSession();
-    trackerWindow().__trackerAccessMode = 'read-only';
-    setAccessMode('read-only');
-    setLegacyRecovery(null);
-    lastActivity.current = Date.now();
-    setSessionState('active');
-    setSessionMessage(
-      'The stale protected local workspace remains preserved. Read-Only Access is active; no shared data was changed.'
-    );
-  }
-  function recordVerificationRecovery(systemId: string, result: StorageVerificationResult) {
-    if (result.backupRecoveryWarning)
-      void reportOperationalError(
-        'Storage verification recovered from an invalid or incomplete backup snapshot.',
-        new Error(result.backupRecoveryWarning),
-        systemId,
-        { audit: false }
-      );
-    if (result.workspaceRebased)
-      void appendAudit(
-        'CROSS-COMPUTER WORKSPACE RECONCILIATION: non-conflicting local changes were rebased onto the latest verified shared master before Full Access opened',
-        systemId
-      );
-  }
-  async function applyVerifiedSystemManifest(systemId: string, value: unknown) {
-    const normalized = decodeTrackerManifest(value);
-    if (!normalized || normalized.systems.length !== 1 || normalized.systems[0].id !== systemId)
-      throw new Error(
-        'The verified shared database is invalid or belongs to another information system.'
-      );
-    const clean = stripDemoData(normalized),
-      stored = clean.systems[0],
-      systemUsers = clean.users.filter(user => user.systemId === systemId),
-      systemAliases = clean.recognitionAliases.filter(alias => alias.systemId === systemId),
-      stateHash = await sha256Hex(
-        JSON.stringify({ systems: [stored], users: systemUsers, recognitionAliases: systemAliases })
-      );
-    if (committedStateHashes.current.get(systemId) !== stateHash) saveGenerations.advance(systemId);
-    committedStateHashes.current.set(systemId, stateHash);
-    setSystems(current => [...current.filter(item => item.id !== systemId), stored]);
-    setUsers(current => [...current.filter(user => user.systemId !== systemId), ...systemUsers]);
-    setRecognitionAliases(current => [
-      ...current.filter(alias => alias.systemId !== systemId),
-      ...systemAliases
-    ]);
-    setSelected(systemId);
-    return { system: stored, users: systemUsers };
-  }
+  const {
+    activateReadOnlyRecovery,
+    offerLegacyWorkspaceRecovery,
+    completeLegacyWorkspaceRecovery,
+    continueReadOnlyAfterLegacyRecovery,
+    recordVerificationRecovery,
+    applyVerifiedSystemManifest
+  } = createStorageRecoverySession({
+    committedStateHashes,
+    lastActivity,
+    legacyRecovery,
+    saveGenerations,
+    sessionId,
+    setAccessMode,
+    setLegacyRecovery,
+    setReadOnlyRecovery,
+    setRecognitionAliases,
+    setSelected,
+    setSessionMessage,
+    setSessionState,
+    setSystems,
+    setUsers,
+    updateHealth
+  });
   const systemCommitState = useCallback(
     (
       nextSystems: SystemRecord[],
@@ -962,122 +680,6 @@ export default function Home() {
   useEffect(() => {
     trackerWindow().__activeSystemId = effectiveSelected;
   }, [effectiveSelected]);
-  const visible = useMemo(() => {
-    const asOf = new Date();
-    return users
-      .filter(u => u.systemId === effectiveSelected && !systemsById.get(u.systemId)?.archived)
-      .filter(
-        u =>
-          accountFilter === 'All users' ||
-          (accountFilter === 'Disabled users' ? u.disabled : !u.disabled)
-      )
-      .filter(
-        u =>
-          emailFilter === 'All email statuses' ||
-          (emailFilter === 'Official Email missing'
-            ? !validEmail(u.email.trim())
-            : validEmail(u.email.trim()))
-      )
-      .filter(
-        u =>
-          saarFilter === 'All SAAR statuses' ||
-          (saarFilter === 'SAAR missing'
-            ? statusFor(u, 'SAAR', asOf) === 'Missing'
-            : statusFor(u, 'SAAR', asOf) !== 'Missing')
-      )
-      .filter(u => orgFilter === 'All organizations' || u.organization === orgFilter)
-      .filter(
-        u =>
-          affiliationFilter === 'All affiliated organizations' ||
-          u.affiliatedOrganizations.some(
-            value =>
-              value.localeCompare(affiliationFilter, undefined, { sensitivity: 'accent' }) === 0
-          )
-      )
-      .filter(u => roleFilter === 'All roles' || u.roles.includes(roleFilter))
-      .filter(
-        u =>
-          privTypeFilter === 'All privileged user types' ||
-          u.privilegedTypes.some(type => privilegedTypeMatches(type, privTypeFilter))
-      )
-      .filter(u => matchesComplianceFilter(u, complianceFilter, asOf))
-      .filter(u => userMatchesDirectoryQuery(u, query))
-      .filter(u => {
-        const required = requiredKinds(u),
-          kinds =
-            artifactFilter === 'All artifacts'
-              ? required
-              : required.includes(artifactFilter)
-                ? [artifactFilter]
-                : [];
-        return (
-          kinds.length > 0 &&
-          (statusFilter === 'All statuses' ||
-            kinds.some(k => directoryStatusFor(u, k, asOf) === statusFilter))
-        );
-      });
-  }, [
-    users,
-    systemsById,
-    effectiveSelected,
-    accountFilter,
-    emailFilter,
-    saarFilter,
-    orgFilter,
-    affiliationFilter,
-    roleFilter,
-    privTypeFilter,
-    query,
-    statusFilter,
-    artifactFilter,
-    complianceFilter
-  ]);
-  // A system's custom evidence types get their own columns. They show unless hidden here, so they never load hidden from saved preferences.
-  const customColumns = useMemo(
-      () =>
-        (systemsById.get(effectiveSelected)?.requirementPolicy?.customTypes ?? []).map(
-          type => [type.name, type.name] as const
-        ),
-      [effectiveSelected, systemsById]
-    ),
-    [hiddenCustomColumns, setHiddenCustomColumns] = useState<string[]>([]);
-  const systemColumns = useMemo(() => {
-      const policy = systemsById.get(effectiveSelected)?.requirementPolicy;
-      return [
-        ...directoryColumns.map(
-          ([label, kind]) =>
-            [
-              policy && kindLabelUnder(policy, kind) !== kind
-                ? kindLabelUnder(policy, kind)
-                : label,
-              kind
-            ] as const
-        ),
-        ...customColumns
-      ];
-    }, [customColumns, effectiveSelected, systemsById]),
-    shownColumnKinds = useMemo(
-      () => [
-        ...visibleColumnKinds,
-        ...customColumns.map(([, kind]) => kind).filter(kind => !hiddenCustomColumns.includes(kind))
-      ],
-      [visibleColumnKinds, customColumns, hiddenCustomColumns]
-    );
-  const chooseColumns = (kinds: string[]) => {
-    const custom = customColumns.map(([, kind]) => kind);
-    setVisibleColumnKinds(kinds.filter(kind => !custom.includes(kind)));
-    setHiddenCustomColumns(custom.filter(kind => !kinds.includes(kind)));
-  };
-  const shownColumns = useMemo(() => {
-    const selectedColumns = systemColumns.filter(([, kind]) => shownColumnKinds.includes(kind));
-    return visible.length
-      ? selectedColumns.filter(([, kind]) => visible.some(u => requirementAppliesToUser(u, kind)))
-      : selectedColumns;
-  }, [visible, systemColumns, shownColumnKinds]);
-  const directoryPage = useMemo(
-    () => paginateItems(visible, directoryPageIndex, directoryPageSize(directoryRowsPerPage)),
-    [visible, directoryPageIndex, directoryRowsPerPage]
-  );
   // Tiles summarize the whole selected system so directory filters never change them.
   const stats = useMemo(
     () =>
@@ -1277,28 +879,6 @@ export default function Home() {
   function stopSync() {
     syncAbort.current?.abort();
     setSyncText('Stopping…');
-  }
-  function resetFilters() {
-    setAccountFilter('Active users');
-    setEmailFilter('All email statuses');
-    setSaarFilter('All SAAR statuses');
-    setOrgFilter('All organizations');
-    setAffiliationFilter('All affiliated organizations');
-    setRoleFilter('All roles');
-    setPrivTypeFilter('All privileged user types');
-    setStatusFilter('All statuses');
-    setArtifactFilter('All artifacts');
-    setComplianceFilter(complianceFilterAll);
-    setQuery('');
-    setDirectoryPageIndex(0);
-  }
-  function showCompliance(value: string) {
-    resetFilters();
-    setComplianceFilter(value);
-  }
-  function changeDirectoryPageSize(value: number) {
-    setDirectoryRowsPerPage(directoryPageSize(value));
-    setDirectoryPageIndex(0);
   }
   function exportDirectoryCsv() {
     if (!system) return;
@@ -1504,7 +1084,6 @@ export default function Home() {
             message: processing.detail ?? processing.phase
           }
         : sessionChangeSummary;
-  const modalLabel = dialogLabelFor(modal);
   const { syncMapped, applyVerifiedSync } = createSyncSession({
     effectiveSelected,
     failProcessing,
@@ -1651,84 +1230,22 @@ export default function Home() {
           </button>
         </section>
       )}
-      <section className="directory" id="user-directory" tabIndex={-1} aria-label="User Directory">
-        <DirectoryHeader
-          title={system?.name}
-          canWrite={canWrite}
-          hasSystem={!!system}
-          hasUsers={!!systemUsers.length}
-          hasVisibleUsers={!!visible.length}
-          query={query}
-          accountFilter={accountFilter}
-          emailFilter={emailFilter}
-          saarFilter={saarFilter}
-          organizationFilter={orgFilter}
-          affiliationFilter={affiliationFilter}
-          roleFilter={roleFilter}
-          privilegedTypeFilter={privTypeFilter}
-          artifactFilter={artifactFilter}
-          statusFilter={statusFilter}
-          complianceFilter={complianceFilter}
-          setComplianceFilter={setComplianceFilter}
-          organizations={orgs}
-          affiliatedOrganizations={affiliatedOrganizations}
-          privilegedTypes={privilegedTypes}
-          artifactKinds={evidenceKindsFor(effectiveSelected)}
-          kindLabels={kindLabelsFor(effectiveSelected)}
-          roleLabels={{
-            General: roleLabelFor('General', effectiveSelected),
-            Privileged: roleLabelFor('Privileged', effectiveSelected)
-          }}
-          dueSoonLabel={dueSoonLabelFor([effectiveSelected])}
-          directoryColumns={systemColumns}
-          visibleColumnKinds={shownColumnKinds}
-          setQuery={setQuery}
-          setAccountFilter={setAccountFilter}
-          setEmailFilter={setEmailFilter}
-          setSaarFilter={setSaarFilter}
-          setOrganizationFilter={setOrgFilter}
-          setAffiliationFilter={setAffiliationFilter}
-          setRoleFilter={setRoleFilter}
-          setPrivilegedTypeFilter={setPrivTypeFilter}
-          setArtifactFilter={setArtifactFilter}
-          setStatusFilter={setStatusFilter}
-          setVisibleColumnKinds={chooseColumns}
-          onFiltersChanged={() => setDirectoryPageIndex(0)}
-          onReset={resetFilters}
-          onSnapshot={() => setModal('share')}
-          onContacts={() => setModal('contacts')}
-          onExport={exportDirectoryCsv}
-          onAdd={() => setModal('add')}
-        />
-        <div className="table-wrap">
-          <DirectoryPagination
-            {...directoryPage}
-            pageSize={directoryRowsPerPage}
-            onPage={setDirectoryPageIndex}
-            onPageSize={changeDirectoryPageSize}
-          />
-          <UserDirectoryTable
-            users={directoryPage.items}
-            shownColumns={shownColumns}
-            showPrivilegedType={roleFilter !== 'General'}
-            directoryAsOf={directoryAsOf}
-            onOpenUser={openUser}
-          />
-          {!visible.length && (
-            <div className="empty">
-              {system
-                ? 'No users match these filters.'
-                : 'Add an information system in Manage Systems to begin.'}
-            </div>
-          )}
-          <DirectoryPagination
-            {...directoryPage}
-            pageSize={directoryRowsPerPage}
-            onPage={setDirectoryPageIndex}
-            onPageSize={changeDirectoryPageSize}
-          />
-        </div>
-      </section>
+      <UserDirectory
+        directory={{ ...directoryState, ...directoryView }}
+        {...{
+          system,
+          systemUsers,
+          canWrite,
+          effectiveSelected,
+          orgs,
+          affiliatedOrganizations,
+          privilegedTypes,
+          directoryAsOf,
+          setModal,
+          exportDirectoryCsv,
+          openUser
+        }}
+      />
       {canWrite && syncScopeOpen && (
         <AccessibleModal label="Choose Sync Scope" onClose={() => setSyncScopeOpen(false)}>
           <SyncScopeModal
@@ -1763,255 +1280,77 @@ export default function Home() {
         )
       )}
       {modal && (
-        <AccessibleModal
-          label={modalLabel}
-          onClose={() => setModal(null)}
-          closeDisabled={restoreSaving}
-          backdropClassName={modal === 'evidence' ? 'evidence-backdrop' : ''}
-          contentClassName={modal === 'evidence' || modal === 'renamer' ? 'evidence-modal' : ''}
-        >
-          {system && (
-            <SystemTimeZoneGate
-              system={system}
-              editorReady={
-                accessMode === 'full' &&
-                sessionState === 'active' &&
-                !modal &&
-                !!rootFor(system.id) &&
-                trackerWindow().__activeSystemId === system.id
-              }
-              onSave={async timeZone => {
-                await updateInformationSystem({ ...system, timeZone });
-              }}
-            />
-          )}
-          {modal === 'systems' && (
-            <Suspense fallback={null}>
-              <SystemsModal
-                systems={systems}
-                users={users}
-                setSystems={setSystems}
-                folderNames={folderNames}
-                activeSystemId={effectiveSelected}
-                onMap={systemId => void mapFolder(systemId)}
-                onEdit={updateInformationSystem}
-                onDelete={deleteInformationSystem}
-              />
-            </Suspense>
-          )}{' '}
-          {((modal === 'organizations' && rootFor(effectiveSelected)) || modal === 'contacts') &&
-            system && (
-              <OrganizationContactsModal
-                key={modal}
-                system={system}
-                users={systemUsers}
-                services={organizationServices}
-                canWrite={canWrite}
-                manage={modal === 'organizations'}
-                onContacts={async organizationContacts => {
-                  await updateInformationSystem({ ...system, organizationContacts });
-                }}
-              />
-            )}{' '}
-          {modal === 'organization-status' && system && (
-            <OrganizationStatusModal
-              system={system}
-              users={systemUsers}
-              services={organizationServices}
-              initialOrganization={statusOrganization}
-            />
-          )}{' '}
-          {modal === 'share' && system && (
-            <ShareWithOrganizationsModal
-              system={system}
-              users={systemUsers}
-              services={organizationServices}
-              onPdf={(organizations, emailing) => {
-                setReportPreset({ systemIds: [system.id], organizations, emailing });
-                setModal('report');
-              }}
-              onStatusFile={organization => {
-                setStatusOrganization(organization);
-                setModal('organization-status');
-              }}
-            />
-          )}{' '}
-          {modal === 'archived' && <Archived systems={systems} users={users} onUser={openUser} />}{' '}
-          {modal === 'add' && system && (
-            <Suspense fallback={null}>
-              <AddUser
-                system={system}
-                organizations={orgs}
-                existingEmails={users
-                  .filter(item => item.systemId === system.id)
-                  .map(item => item.email)}
-                onAdd={u => {
-                  setUsers(x => [...x, u]);
-                  setModal(null);
-                }}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'messages' && (
-            <Suspense fallback={null}>
-              <MessageAutomation
-                key={`${messagePreset}:${effectiveSelected}`}
-                systems={systems}
-                users={users}
-                initialState={messagePreset}
-                initialSystem={effectiveSelected}
-                onRecordNotices={recordNotificationDraft}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'report' && (
-            <Suspense fallback={null}>
-              <ComplianceReportModal
-                systems={systems}
-                users={users}
-                preset={reportPreset}
-                onProcessing={setProcessing}
-                persistSystem={async systemId => {
-                  const root = rootFor(systemId);
-                  if (!root) throw new Error('The selected system folder is not mapped.');
-                  await writeSystemManifest(root, systemId, systems, users);
-                }}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'user' && activeUser && system && (
-            <Suspense fallback={null}>
-              <UserModal
-                user={activeUser}
-                system={systems.find(s => s.id === activeUser.systemId) ?? system}
-                organizations={orgs}
-                onSave={saveUser}
-                onSaved={() => setModal(null)}
-                onEditInfo={editUserInformation}
-                onDelete={deleteUserRecord}
-                onPreview={(user, artifact) => void openEvidenceLocation(user, artifact)}
-                onPrepareNotification={prepareIndividualNotificationDraft}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'renamer' && system && rootFor(effectiveSelected) && (
-            <Suspense fallback={null}>
-              <DocumentRenamerModal
-                key={effectiveSelected}
-                system={system}
-                users={systemUsers}
-                root={rootFor(effectiveSelected)!}
-                onProcessing={setProcessing}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'unarchive' && system && rootFor(effectiveSelected) && (
-            <Suspense fallback={null}>
-              <EvidenceUnarchiveModal
-                key={effectiveSelected}
-                system={system}
-                root={rootFor(effectiveSelected)!}
-                onProcessing={setProcessing}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'reconciliation' && (
-            <Suspense fallback={null}>
-              <ReconciliationModal
-                issues={reconciliationIssues}
-                loading={reconciliationLoading}
-                error={reconciliationError}
-                reportGenerating={reconciliationReportGenerating}
-                reportStatus={reconciliationReportStatus}
-                onGenerateReport={() => void generateReconciliationReport()}
-                savedAt={reconciliationSavedAt}
-                onRunAgain={() => void openReconciliation()}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'last-results' && (
-            <LastResultsPanel
-              results={lastResults?.systemId === effectiveSelected ? lastResults : null}
-              onOpenSync={() => setModal('sync-review')}
-              onOpenReconciliation={() => {
-                const saved = lastResults?.reconciliation;
-                if (!saved) return;
-                setReconciliationIssues(saved.issues);
-                setReconciliationError('');
-                setReconciliationLoading(false);
-                setReconciliationReportStatus('');
-                setReconciliationSavedAt(saved.savedAtUtc);
-                setModal('reconciliation');
-              }}
-              onDiscard={kind => void discardLastResult(kind)}
-            />
-          )}{' '}
-          {modal === 'sync-review' && pendingSync && (
-            <Suspense fallback={null}>
-              <SyncReview
-                key={`${pendingSync.systemId}:${pendingSync.candidates.length}:${pendingSync.newUsers.length}:${pendingCleanupCount}`}
-                pending={pendingSync}
-                busy={processing?.state === 'running'}
-                onApply={(
-                  candidateIds,
-                  reactivationUserIds,
-                  discoveredUsers,
-                  archiveIds,
-                  zipIds,
-                  reworkIds,
-                  collisionResolutions
-                ) =>
-                  void applyVerifiedSync(
-                    candidateIds,
-                    reactivationUserIds,
-                    discoveredUsers,
-                    archiveIds,
-                    zipIds,
-                    reworkIds,
-                    collisionResolutions
-                  )
-                }
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'restore' && (
-            <Suspense fallback={null}>
-              <RestoreModal
-                candidates={restoreCandidates}
-                loading={restoreLoading}
-                saving={restoreSaving}
-                drill={restoreDrill}
-                drillLoading={restoreDrillLoading}
-                onDrill={filename => void runRestoreDrill(filename)}
-                onRestore={filename => void restoreBackup(filename)}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'audit' && (
-            <Suspense fallback={null}>
-              <AuditLogModal
-                view={auditView}
-                loading={auditLoading}
-                error={auditError}
-                onExportReceipt={() => void downloadAuditAnchor()}
-              />
-            </Suspense>
-          )}{' '}
-          {modal === 'colors' && (
-            <Suspense fallback={null}>
-              <ColorSchemeModal choice={colorScheme} onChoose={setColorScheme} />
-            </Suspense>
-          )}{' '}
-          {modal === 'operators' && (
-            <Suspense fallback={null}>
-              <OperatorDirectoryModal
-                operators={operatorDirectory}
-                loading={operatorDirectoryLoading}
-                error={operatorDirectoryError}
-              />
-            </Suspense>
-          )}
-        </AccessibleModal>
+        <PageModals
+          {...{
+            modal,
+            setModal,
+            accessMode,
+            sessionState,
+            canWrite,
+            system,
+            systems,
+            setSystems,
+            users,
+            setUsers,
+            systemUsers,
+            orgs,
+            effectiveSelected,
+            folderNames,
+            activeUser,
+            openUser,
+            mapFolder,
+            updateInformationSystem,
+            deleteInformationSystem,
+            statusOrganization,
+            setStatusOrganization,
+            reportPreset,
+            setReportPreset,
+            messagePreset,
+            recordNotificationDraft,
+            processing,
+            setProcessing,
+            writeSystemManifest,
+            saveUser,
+            editUserInformation,
+            deleteUserRecord,
+            openEvidenceLocation,
+            prepareIndividualNotificationDraft,
+            reconciliationIssues,
+            setReconciliationIssues,
+            reconciliationLoading,
+            setReconciliationLoading,
+            reconciliationError,
+            setReconciliationError,
+            reconciliationReportGenerating,
+            reconciliationReportStatus,
+            setReconciliationReportStatus,
+            reconciliationSavedAt,
+            setReconciliationSavedAt,
+            openReconciliation,
+            generateReconciliationReport,
+            lastResults,
+            discardLastResult,
+            pendingSync,
+            pendingCleanupCount,
+            applyVerifiedSync,
+            restoreCandidates,
+            restoreLoading,
+            restoreSaving,
+            restoreDrill,
+            restoreDrillLoading,
+            runRestoreDrill,
+            restoreBackup,
+            auditView,
+            auditLoading,
+            auditError,
+            downloadAuditAnchor,
+            colorScheme,
+            setColorScheme,
+            operatorDirectory,
+            operatorDirectoryLoading,
+            operatorDirectoryError
+          }}
+        />
       )}
       <NotificationCenter />
       <ConfirmationCenter />
