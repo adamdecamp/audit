@@ -201,7 +201,6 @@ test('report breakdowns use the names the systems in scope share, and the built-
     /\.\.\.sharedLabelsFor\(reportUsers\.map\(user=>user\.systemId\),requirements\.map\(row=>row\.artifact\)\)\}/
   );
   const review = read('../app/components/SyncReview.tsx');
-  codeMatch(review, /const shownKind=\(kind:string\)=>kindLabelFor\(kind,pending\.systemId\);/);
   assert.equal(
     (review.match(/\{shownKind\(candidate\.kind\)\}/g) ?? []).length,
     3,

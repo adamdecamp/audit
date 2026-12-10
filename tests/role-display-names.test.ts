@@ -166,9 +166,5 @@ test('confirmation boxes and Sync Review show the system’s own role names, whi
     /changed roles from \$\{user\.roles\.join\(', '\)\|\|'none'\}/,
     'the audit entry keeps the built-in role names'
   );
-  const review = readFileSync(new URL('../app/components/SyncReview.tsx', import.meta.url), 'utf8');
-  codeMatch(
-    review,
-    /Account: \$\{candidate\.roles\.map\(role=>roleLabelFor\(role,user\?\.systemId\)\)\.join\(', '\)\}/
-  );
+  // Sync review's account roles are rendered in tests/sync-review.test.ts.
 });

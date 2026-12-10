@@ -139,12 +139,7 @@ test('disabled users retain supporting-artifact status for reactivation review',
   codeDoesNotMatch(page, /archive-locations\?organization=/);
   codeDoesNotMatch(page, /artifacts:user\.artifacts\.filter\(artifact=>!disabledSaarFilename/);
   codeDoesNotMatch(page, /if\(u\.disabled\)continue/);
-  assert.match(page, /Reactivation Approval Required/);
-  assert.match(page, /Approve Reactivation/);
-  codeMatch(
-    page,
-    /pending\.candidates\.filter\(candidate=>!reactivationCandidateIdSet\.has\(candidate\.id\)\)/
-  );
+  // Sync review's reactivation approval is rendered in tests/sync-review.test.ts.
   assert.match(page, /successfulReactivationIds/);
 });
 

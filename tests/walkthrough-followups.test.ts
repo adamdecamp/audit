@@ -14,17 +14,7 @@ test('Sync does not insert the organization into a filename with no recognizable
   );
 });
 
-test('Review Sync Results leads with counts and folds the rule explanation away', () => {
-  codeMatch(
-    page,
-    /<div className="audit-summary sync-summary"><span><b>\{pending\.scanned\}<\/b>Files Scanned<\/span>/
-  );
-  codeMatch(page, /finished in \{pending\.scanDurationMs<1000\?'under a second':/);
-  codeMatch(
-    page,
-    /<details className="hint sync-rules"><summary>How Sync checked these files<\/summary>/
-  );
-});
+// Review Sync Results' counts and folded rules are rendered in tests/sync-review.test.ts.
 
 test('an unreadable SAAR is described in plain words, not as an internal parser fault', () => {
   const reader = read('../app/application/saar-reader.ts');

@@ -11,7 +11,6 @@ import { codeMatch } from './code-match.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const modal = read('../app/components/UserModal.tsx'),
-  review = read('../app/components/SyncIdentityReview.tsx'),
   page = readPageSource();
 const record = {
   id: 'user-9',
@@ -56,14 +55,7 @@ test('names corrected in Sync review are trimmed and kept within saved-record li
     page,
     /newDiscoveries\.map\(item=>approvedNewUserRecord\(item\.record,pendingSync\.users\.map\(user=>user\.organization\)\)\)/
   );
-  codeMatch(review, /<label>Last Name<input maxLength=\{100\}/);
-  codeMatch(review, /<label>First Name<input maxLength=\{100\}/);
-  codeMatch(review, /<label>Organization<input maxLength=\{200\}/);
-  codeMatch(
-    review,
-    /return!!item\.record\.last\.trim\(\)&&!!item\.record\.first\.trim\(\)&&!!item\.record\.organization\.trim\(\)&&/,
-    'a name of only spaces cannot be approved'
-  );
+  // The review's field limits and blank names are rendered in tests/sync-identity-review.test.ts.
 });
 
 test('a privileged type change is recorded within the 500-character action limit', () => {

@@ -215,11 +215,10 @@ test('saved completed SAARs decode strictly, and an older review without them ha
 test('Daily Sync offers completed SAARs and the launcher attaches only the exact checked file', () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
   const page = readPageSource(),
-    review = read('../app/components/SyncReview.tsx'),
     panel = read('../app/components/CompletedSaarsPanel.tsx'),
     program = read('../portable-launcher/Program.cs');
   codeMatch(page, /completedSaars:completedSaarsInScan\(activeEvidence,/);
-  codeMatch(review, /<CompletedSaarsPanel saars=\{pending\.completedSaars\}/);
+  // Sync review shows the panel: see tests/sync-review.test.ts.
   // The audit line is written before the draft is requested.
   const audit = panel.indexOf('services.audit(completedSaarAuditAction'),
     draft = panel.indexOf('services.draft(system.id,');

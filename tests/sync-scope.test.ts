@@ -85,8 +85,7 @@ test('starts another scoped Sync with a fresh review result set', () => {
   assert.match(startSync, /pendingSyncBySystem\.current\.delete\(systemId\)/);
   assert.match(startSync, /setPendingSync\(null\)/);
   assert.ok(startSync.indexOf('setPendingSync(null)') < startSync.indexOf('await persistSyncJob'));
-  assert.match(page, /tracker:start-another-sync/);
-  codeMatch(page, />Start Another Sync<\/button>/);
+  // Sync review's Start Another Sync button is rendered in tests/sync-review.test.ts.
   codeDoesNotMatch(page, /setSyncText\('Review Matches'\)/);
 });
 

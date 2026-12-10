@@ -17,8 +17,8 @@ const page = dom.window as unknown as Window & typeof globalThis;
 const globals = globalThis as Record<string, unknown>;
 for (const key of Object.getOwnPropertyNames(page))
   if (!(key in globalThis)) globals[key] = (page as unknown as Record<string, unknown>)[key];
-// Node has its own FormData, which cannot read a jsdom <form>; the page's must win.
-globals.FormData = page.FormData;
+// Node has its own FormData and Event, which a jsdom <form> and window do not accept; the page's must win.
+for (const key of ['FormData', 'Event', 'CustomEvent'] as const) globals[key] = page[key];
 globals.window = page;
 globals.document = page.document;
 // React warns unless it knows tests wrap updates in act(), which Testing Library does.
