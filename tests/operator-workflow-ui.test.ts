@@ -68,11 +68,8 @@ test('operator notices are nonblocking and blocking browser alerts are absent', 
 test('directory choices persist without retaining the search text', () => {
   assert.match(page, /directoryPreferencesKey/);
   assert.match(page, /visibleColumnKinds/);
-  // Columns are one-click toggle chips, and every filter stays visible (no pop-overs to hunt through).
-  assert.match(directory, /className="column-chips" role="group"/);
-  assert.match(directory, /aria-pressed=\{props\.visibleColumnKinds\.includes\(kind\)\}/);
+  // Columns are one-click toggle chips, and no filter hides in a pop-over: see tests/directory-header.test.ts.
   codeDoesNotMatch(directory, /<details/);
-  assert.match(directory, /disabled=\{!anyActive\} onClick=\{props\.onReset\}/);
   const persisted =
     page.match(
       /localStorage\.setItem\(directoryPreferencesKey,JSON\.stringify\(\{([^}]*)\}\)\)/

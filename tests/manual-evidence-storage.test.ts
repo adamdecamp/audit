@@ -6,10 +6,6 @@ import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
-const directoryHeader = readFileSync(
-  new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
-  'utf8'
-);
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
 const policy = readFileSync(
   new URL('../portable-launcher/LauncherPolicy.cs', import.meta.url),
@@ -134,13 +130,12 @@ test('encrypted evidence requires the complete filename gate in manual storage a
     page,
     /missingEmailUsers=newDiscoveries\.filter\(item=>!failedNewUserIds\.has\(item\.record\.id\)/
   );
-  assert.match(directoryHeader, /aria-label="Official Email Filter"/);
+  // The directory's Official Email filter is rendered in tests/directory-header.test.ts.
   codeMatch(page, /emailFilter==='Official Email missing'/);
 });
 
 test('User Directory can directly isolate records with a missing SAAR', () => {
-  assert.match(directoryHeader, /aria-label="SAAR Status Filter"/);
-  assert.match(directoryHeader, /<option>SAAR missing<\/option>/);
+  // The directory's SAAR filter is rendered in tests/directory-header.test.ts.
   codeMatch(page, /saarFilter==='SAAR missing'\?statusFor\(u,'SAAR',asOf\)==='Missing'/);
   assert.match(page, /setSaarFilter\('All SAAR statuses'\)/);
   assert.match(page, /SAAR \$\{saarFilter\}/);

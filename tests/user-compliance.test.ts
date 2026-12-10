@@ -72,11 +72,7 @@ test('one compliance rule: every required item current, due soon still counts, d
 });
 
 test('the User Directory shows a Compliance column, filters by it, and the dashboard tiles open that filter', () => {
-  const page = readPageSource(),
-    header = readFileSync(
-      new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
-      'utf8'
-    );
+  const page = readPageSource();
   codeMatch(page, /<th>Account Status<\/th><th>Compliance<\/th>/);
   codeMatch(page, /<td><ComplianceBadge user=\{u\} asOf=\{directoryAsOf\}\/><\/td>/);
   codeMatch(page, /\.filter\(u=>matchesComplianceFilter\(u,complianceFilter,asOf\)\)/);
@@ -93,25 +89,16 @@ test('the User Directory shows a Compliance column, filters by it, and the dashb
     page,
     /onClick=\{\(\)=>showCompliance\(complianceLabels\.notCompliant\)\}><span>Non-Compliant Users/
   );
-  assert.match(header, /aria-label="User Compliance Filter"/);
-  codeMatch(
-    header,
-    /const shownActive=\[!!props\.query\.trim\(\),props\.complianceFilter!==complianceFilterAll,/,
-    'an active compliance filter enables Reset Filters'
-  );
+  // The directory's compliance filter is rendered in tests/directory-header.test.ts.
 });
 
 test('the snapshot names say what each one produces', () => {
-  const header = readFileSync(
-      new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
-      'utf8'
-    ),
-    modal = readFileSync(
+  const modal = readFileSync(
       new URL('../app/components/OrganizationStatusModal.tsx', import.meta.url),
       'utf8'
     ),
     page = readPageSource();
-  codeMatch(header, /onClick=\{props\.onSnapshot\}>Share with Organizations<\/button>/);
+  // The directory's Share with Organizations button is rendered in tests/directory-header.test.ts.
   assert.match(
     readFileSync(
       new URL('../app/components/ShareWithOrganizationsModal.tsx', import.meta.url),

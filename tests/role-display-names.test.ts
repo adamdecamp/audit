@@ -96,7 +96,6 @@ test('each system shows its own role names, and the editor stores only names tha
 
 test('screens show role names while stored roles, SAAR markers, and the audit log keep the built-in names', () => {
   const page = readPageSource(),
-    header = read('../app/components/DirectoryHeader.tsx'),
     modal = read('../app/components/UserModal.tsx'),
     addUser = read('../app/components/AddUser.tsx'),
     csv = read('../app/application/csv-utils.ts'),
@@ -105,11 +104,7 @@ test('screens show role names while stored roles, SAAR markers, and the audit lo
     page,
     /\{u\.roles\.map\(r=><span key=\{r\}>\{roleLabelFor\(r,u\.systemId\)\}<\/span>\)\}/
   );
-  codeMatch(
-    header,
-    /<option value="General">\{props\.roleLabels\?\.General\?\?'General'\}<\/option><option value="Privileged">\{props\.roleLabels\?\.Privileged\?\?'Privileged'\}<\/option>/,
-    'the filter value stays the stored role'
-  );
+  // The directory's role filter is rendered in tests/directory-header.test.ts.
   codeMatch(
     modal,
     /<option value="General">\{roleLabelFor\('General',draft\.systemId\)\}<\/option>/

@@ -211,7 +211,6 @@ test('the editor stores only names that differ, and refuses a name another type 
 
 test('screens show the names while stored values, files, and the audit log keep the built-in names', () => {
   const page = readPageSource(),
-    header = read('../app/components/DirectoryHeader.tsx'),
     modal = read('../app/components/UserModal.tsx'),
     csv = read('../app/application/csv-utils.ts'),
     picker = read('../app/components/EvidenceFilePicker.tsx'),
@@ -220,11 +219,7 @@ test('screens show the names while stored values, files, and the audit log keep 
     page,
     /directoryColumns\.map\(\(\[label,kind\]\)=>\[policy&&kindLabelUnder\(policy,kind\)!==kind\?kindLabelUnder\(policy,kind\):label,kind\] as const\)/
   );
-  codeMatch(
-    header,
-    /<option key=\{value\} value=\{value\}>\{props\.kindLabels\?\.\[value\]\?\?value\}<\/option>/,
-    'the filter value stays the stored type'
-  );
+  // The directory's artifact filter is rendered in tests/directory-header.test.ts.
   codeMatch(modal, /<strong>\{kindLabelFor\(k,draft\.systemId\)\}<\/strong>/);
   codeMatch(
     modal,
