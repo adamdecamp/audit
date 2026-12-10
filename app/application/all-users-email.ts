@@ -1,5 +1,6 @@
 import { notificationRecipientBatches } from './workflow-utils.ts';
 import { outlookDraftSubject, type OutlookDraftSubjectTag } from './notification-utils.ts';
+import { validEmail } from '../lib/email-utils.ts';
 
 type Recipient = { systemId: string; email: string; disabled: boolean };
 
@@ -11,9 +12,6 @@ export const allUsersEmailTags: readonly OutlookDraftSubjectTag[] = [
 export const allUsersEmailTopicLimit = 60,
   allUsersEmailDetailLimit = 60,
   allUsersEmailMessageLimit = 20000;
-
-const validEmail = (value: string) =>
-  value.length <= 254 && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
 
 /** Official Emails of every enabled user in one information system, once each. */
 export function activeUserEmails(users: readonly Recipient[], systemId: string) {
