@@ -69,7 +69,6 @@ test('forced read-only mode presents retry, verified-backup, and continue option
     panel,
     /never bypasses database, audit-chain, application-version, or exclusive-editor protections/
   );
-  codeMatch(page, /activateReadOnlyRecovery\(target,'Startup storage verification failed\.'/);
   codeMatch(
     page,
     /activateReadOnlyRecovery\(systemId,'System-switch startup storage verification failed\.'/

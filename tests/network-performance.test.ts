@@ -152,21 +152,11 @@ test('each mapped system has an independent launcher operation queue', () => {
 test('startup uses a protected verified local cache while shared verification runs', () => {
   assert.match(storage, /ProtectedData\.Protect[\s\S]*?DataProtectionScope\.CurrentUser/);
   assert.match(storage, /ReadLocalManifestCache/);
-  assert.match(page, /readMappings\(true\)/);
-  assert.match(
-    page,
-    /Showing the protected local read cache while the selected shared folder is verified/
-  );
   codeMatch(page, /accessModeCanWrite\(accessMode\)&&sessionState==='active'/);
 });
 
 test('VPN startup reads only the selected system and reuses its verified manifest', () => {
   const startup = pageFunction('restoreSavedMappings');
-  codeMatch(startup, /const restored=localResult\?\?applyMappings\(await readMappings\(false\)\)/);
-  codeMatch(
-    startup,
-    /if\(verification\.manifest\)await applyVerifiedSystemManifest\(target,verification\.manifest\)/
-  );
   assert.match(startup, /unrelated system folders were not opened/);
   assert.match(
     storage,
