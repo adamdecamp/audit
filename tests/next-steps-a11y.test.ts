@@ -121,8 +121,7 @@ test('a missing Official Email, an exception, and a disabled user each get their
 
 test('the User Record leads with next steps, the read-only banner offers the switch, and keyboard users can skip to the directory', () => {
   const page = readPageSource(),
-    header = read('app/components/OperatorDashboardHeader.tsx'),
-    modal = read('app/components/AccessibleModal.tsx');
+    header = read('app/components/OperatorDashboardHeader.tsx');
   codeMatch(page, /<UserNextStepsPanel user=\{draft\}\/><UserOrganizationContacts/);
   codeMatch(
     header,
@@ -138,15 +137,6 @@ test('the User Record leads with next steps, the read-only banner offers the swi
     page,
     /<section className="directory" id="user-directory" tabIndex=\{-1\} aria-label="User Directory">/
   );
-  codeMatch(
-    modal,
-    /focusable\.find\(item=>!item\.classList\.contains\('close'\)\)\?\?focusable\[0\]\?\?dialog/,
-    'a window starts on its first real control, not the close button'
-  );
-  codeMatch(modal, /event\.key==='Escape'&&!closeDisabled/, 'Esc still closes a window');
-  codeMatch(
-    modal,
-    /queueMicrotask\(\(\)=>returnFocus\.current\?\.focus\(\)\)/,
-    'focus still returns to where it was'
-  );
+  // Where a window's focus starts and returns, and Esc closing it, are checked by rendering it in
+  // tests/accessible-modal.test.ts.
 });

@@ -213,9 +213,6 @@ test('Color Scheme is in System Tools for everyone and the choice is applied and
     /role="radiogroup" aria-label="Color Scheme" data-ignore-unsaved>/,
     'a choice is saved at once, so closing the window never asks about unsaved changes'
   );
-  assert.match(
-    read('../app/components/AccessibleModal.tsx'),
-    /!target\.closest\('\[data-ignore-unsaved\]'\)/
-  );
+  // That the window ignores fields marked data-ignore-unsaved is checked in tests/accessible-modal.test.ts.
   assert.match(modal, /Restore Original Colors/);
 });

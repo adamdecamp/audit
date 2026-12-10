@@ -129,6 +129,8 @@ tests/lease-watch.test.ts
 tests/startup-restore.test.ts
 tests/workspace-publication-portable.test.ts
 tests/session-change-watch.test.ts
+tests/accessible-modal.test.ts
+tests/focus-trap-behavior.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

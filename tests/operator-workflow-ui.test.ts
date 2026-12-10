@@ -12,7 +12,6 @@ const operatorHeader = readFileSync('app/components/OperatorDashboardHeader.tsx'
 const chrome = `${page}\n${operatorHeader}`;
 const styles = readFileSync('app/globals.css', 'utf8');
 const guide = readFileSync('app/user-guide/page.tsx', 'utf8');
-const modal = readFileSync('app/components/AccessibleModal.tsx', 'utf8');
 const notifications = readFileSync('app/components/NotificationCenter.tsx', 'utf8');
 const confirmations = readFileSync('app/components/ConfirmationCenter.tsx', 'utf8');
 const history = readFileSync('app/hooks/useProcessingStatus.ts', 'utf8');
@@ -51,10 +50,7 @@ test('local changes and the last five operations remain visible', () => {
 });
 
 test('dialogs trap focus, close with Escape, and restore focus', () => {
-  assert.match(modal, /focusableSelector/);
-  codeMatch(modal, /event\.key==='Escape'/);
-  codeMatch(modal, /event\.key!=='Tab'/);
-  assert.match(modal, /returnFocus\.current\?\.focus/);
+  // The window's focus trap, Escape, and focus return are checked by rendering it in tests/accessible-modal.test.ts.
   assert.match(page, /<AccessibleModal label="Choose Sync Scope"/);
   // Every pop-up window goes through AccessibleModal. Checked in every component file, not only the page, so a
   // hand-built window in a split-out file cannot slip past.
