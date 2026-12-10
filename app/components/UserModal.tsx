@@ -73,6 +73,26 @@ import {
 import { baseKinds, showOperationalError, uid, validEmail } from '../services/page-helpers.ts';
 import { allUserKindsFor, kindLabelFor, roleLabelFor } from '../domain/user-requirements.ts';
 
+/** `record` with the access fields (roles, Privileged User Types and their provenance) of `access`. */
+function withAccessOf(record: UserRecord, access: UserRecord): UserRecord {
+  const accountType = access.extractionProvenance?.accountType,
+    provenance = record.extractionProvenance ? { ...record.extractionProvenance } : undefined;
+  if (provenance) delete provenance.accountType;
+  return {
+    ...record,
+    roles: access.roles,
+    privilegedTypes: access.privilegedTypes,
+    privilegedUsernames: access.privilegedUsernames,
+    extractionProvenance:
+      provenance || accountType
+        ? { ...provenance, ...(accountType ? { accountType } : {}) }
+        : undefined
+  };
+}
+
+const privilegedTypeTextFor = (user: UserRecord) =>
+  user.privilegedTypes.map(value => `_${value.replace(/^_+/, '')}`).join(', ');
+
 export function UserModal({
   user,
   system,
@@ -116,6 +136,9 @@ export function UserModal({
       return calendarDateIn(value, complianceTimeZoneFor(user.systemId));
     })(),
     [draft, setDraft] = useState(user),
+    // The record as last stored. Edits to the access fields stay pending until Submit stores them with their
+    // confirmation; the other actions here store the record with the access fields as stored.
+    [stored, setStored] = useState(user),
     [editingInfo, setEditingInfo] = useState(false),
     [identityDraft, setIdentityDraft] = useState({
       last: user.last,
@@ -128,9 +151,7 @@ export function UserModal({
     [affiliatedOrganizationText, setAffiliatedOrganizationText] = useState(
       formatAffiliatedOrganizations(user.affiliatedOrganizations)
     ),
-    [privilegedTypeText, setPrivilegedTypeText] = useState(
-      user.privilegedTypes.map(value => `_${value.replace(/^_+/, '')}`).join(', ')
-    ),
+    [privilegedTypeText, setPrivilegedTypeText] = useState(privilegedTypeTextFor(user)),
     [modify, setModify] = useState(false),
     [statusChange, setStatusChange] = useState(false),
     [saar, setSaar] = useState<File | null>(null),
@@ -305,7 +326,8 @@ export function UserModal({
         organization: existingOrganizationName(identityDraft.organization, organizations),
         affiliatedOrganizations: parseAffiliatedOrganizations(affiliatedOrganizationText)
       });
-      setDraft(updated);
+      setStored(updated);
+      setDraft(current => withAccessOf(updated, current));
       setIdentityDraft({
         last: updated.last,
         first: updated.first,
@@ -365,7 +387,7 @@ export function UserModal({
       },
       exceptions = [...(draft.exceptions ?? []), item],
       updated = clearComplianceNotificationHistory(
-        committedRecordWithExceptions(draft, exceptions)
+        committedRecordWithExceptions(withAccessOf(draft, stored), exceptions)
       );
     setSaving(true);
     try {
@@ -374,7 +396,8 @@ export function UserModal({
         `APPROVE COMPLIANCE EXCEPTION: ${draft.last}, ${draft.first}; ${item.artifact}; approved by ${item.approvedBy}; expires ${item.expiresOn}; reason ${item.reason}`
       );
       markSaved(exceptionRef.current);
-      setDraft(updated);
+      setStored(updated);
+      setDraft(current => withAccessOf(updated, current));
       setExceptionReason('');
       setExceptionApprover('');
     } catch (error) {
@@ -394,7 +417,7 @@ export function UserModal({
           : value
       ),
       updated = clearComplianceNotificationHistory(
-        committedRecordWithExceptions(draft, exceptions)
+        committedRecordWithExceptions(withAccessOf(draft, stored), exceptions)
       );
     setSaving(true);
     try {
@@ -402,7 +425,8 @@ export function UserModal({
         updated,
         `REVOKE COMPLIANCE EXCEPTION: ${draft.last}, ${draft.first}; ${item.artifact}; exception ${item.id}`
       );
-      setDraft(updated);
+      setStored(updated);
+      setDraft(current => withAccessOf(updated, current));
     } catch (error) {
       await showOperationalError(
         `Compliance exception revocation failed for ${draft.last}, ${draft.first}.`,
@@ -419,7 +443,8 @@ export function UserModal({
     setNotificationStatus('Preparing and auditing the individual Outlook draft…');
     try {
       const result = await onPrepareNotification(draft, notificationIssues, ccContactIds);
-      setDraft(result.user);
+      setStored(result.user);
+      setDraft(current => withAccessOf(result.user, current));
       setNotificationStatus(result.message);
     } catch (error) {
       setNotificationStatus('The Outlook draft could not be prepared.');
@@ -551,7 +576,7 @@ export function UserModal({
           files: Array.from(replacements.values(), a => a.filename)
         },
         updated = clearComplianceNotificationHistory({
-          ...draft,
+          ...(modify ? draft : withAccessOf(draft, stored)),
           email: draft.email.trim(),
           disabled: statusChange ? !user.disabled : user.disabled,
           artifacts,
@@ -1020,6 +1045,10 @@ export function UserModal({
                   if (e.target.checked) {
                     setAccessOverride(false);
                     setAccessOverrideComment('');
+                  } else {
+                    // Clearing Modify Privileges discards the access changes made under it.
+                    setDraft(current => withAccessOf(current, stored));
+                    setPrivilegedTypeText(privilegedTypeTextFor(stored));
                   }
                 }}
               />{' '}
