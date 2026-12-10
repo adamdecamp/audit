@@ -10,10 +10,6 @@ const workflowTypes = readFileSync(
   new URL('../app/application/tracker-workflow-types.ts', import.meta.url),
   'utf8'
 );
-const identityReview = readFileSync(
-  new URL('../app/components/SyncIdentityReview.tsx', import.meta.url),
-  'utf8'
-);
 const userMatching = readFileSync(
   new URL('../app/application/user-match-service.ts', import.meta.url),
   'utf8'
@@ -24,9 +20,7 @@ const matchApplication = readFileSync(
 );
 
 test('Sync requires operator review before a similar identity can create or update a profile', () => {
-  assert.match(identityReview, /Select An Existing Profile Or Confirm A New User/);
-  assert.match(identityReview, /None Of These — Create A New User/);
-  assert.match(identityReview, /Nothing is matched automatically; an operator must choose/);
+  // The operator's choice is rendered in tests/sync-identity-review.test.ts.
   codeMatch(workflowTypes, /possibleMatches\?:PossibleExistingUserMatch\[\]/);
   codeMatch(workflowTypes, /matchToUserId\?:string/);
 });
@@ -34,7 +28,6 @@ test('Sync requires operator review before a similar identity can create or upda
 test('operator-confirmed identity matching relabels evidence and displays the destination profile', () => {
   assert.match(page, /applyConfirmedUserMatches/);
   codeMatch(matchApplication, /relabel\(item\.record,\{\.\.\.target,roles:item\.record\.roles/);
-  assert.match(identityReview, /Matched User Profile:/);
   assert.match(page, /operator-confirmed existing profile match/);
 });
 

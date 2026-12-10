@@ -20,10 +20,6 @@ const storageRequest = readFileSync(
   new URL('../app/infrastructure/portable-storage-request.ts', import.meta.url),
   'utf8'
 );
-const identityReview = readFileSync(
-  new URL('../app/components/SyncIdentityReview.tsx', import.meta.url),
-  'utf8'
-);
 const store = page.slice(
   page.indexOf('type StoredEvidenceResult'),
   page.indexOf('function ensureBrowserOrganizationDocumentFolders')
@@ -133,8 +129,7 @@ test('encrypted evidence requires the complete filename gate in manual storage a
     page,
     /const activeSaarEvidence=scanResult\.evidence\.filter\(item=>!item\.encryptedPdf/
   );
-  assert.match(identityReview, /readOnly=\{!item\.missingOfficialEmail\}/);
-  assert.match(identityReview, /Official Email Missing/);
+  // Typing a missing Official Email in Sync review is rendered in tests/sync-identity-review.test.ts.
   codeMatch(
     page,
     /missingEmailUsers=newDiscoveries\.filter\(item=>!failedNewUserIds\.has\(item\.record\.id\)/

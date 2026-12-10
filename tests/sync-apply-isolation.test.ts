@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readPageSource, syncApplySource } from './page-source.ts';
+import { syncApplySource } from './page-source.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
-const page = readPageSource();
 const apply = syncApplySource();
 
 test('Verified Sync isolates per-file provenance failures and commits successful work', () => {
@@ -28,9 +27,7 @@ test('a partial verification failure leaves the scan index retryable', () => {
   assert.match(apply, /available for retry without rescanning/);
 });
 
-test('Sync review labels an Official Email it detected (behavior: sync-evidence-matching.test.ts)', () => {
-  assert.match(page, /Official Email Detected/);
-});
+// Sync review's detected Official Email is rendered in tests/sync-review.test.ts.
 
 test('post-apply cleanup discovery reapplies active-folder and strict-filename gates', () => {
   codeMatch(
