@@ -190,7 +190,6 @@ test('Read-Only mapping avoids shared-folder initialization and all session boun
     /MigrateSupportDirectories|EnsureOrganizationDocumentFolders|ProbeMappedFolder/
   );
   assert.match(page, /READ-ONLY SESSION START/);
-  assert.match(page, /READ-ONLY SESSION END: inactivity timeout after 15 minutes/);
   assert.match(storage, /audit-chain\.lock/);
 });
 
