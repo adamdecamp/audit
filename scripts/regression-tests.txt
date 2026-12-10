@@ -124,6 +124,7 @@ tests/workspace-save.test.ts
 tests/reconciliation-session.test.ts
 tests/storage-maintenance-session.test.ts
 tests/access-mode-session.test.ts
+tests/session-lifecycle.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

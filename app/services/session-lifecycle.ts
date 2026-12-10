@@ -1,6 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { type StorageRoot } from '../application/tracker-workflow-types.ts';
-import { type SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
+import type { SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
 import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
 import {
   launcherHeaders,

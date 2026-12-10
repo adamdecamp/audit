@@ -139,28 +139,12 @@ test('Session Commit reports distinct local, publication, verification, and fina
 });
 
 test('Session Commit owns a renewable long-operation hold until its final result', () => {
-  const commit = page.slice(
-    page.indexOf('async function commitSession'),
-    page.indexOf('async function logOff')
-  );
-  assert.ok(
-    commit.indexOf('syncInProgress.current=true') <
-      commit.indexOf("startProcessing('Commit Session'"),
-    'The browser idle guard must be active before Commit starts.'
-  );
-  assert.ok(
-    commit.indexOf('startLauncherProtectedOperation()') < commit.indexOf('publishSystemWorkspace'),
-    'The launcher hold must be active before publication starts.'
-  );
+  // The order of the idle guard, launcher hold, and publication is checked by running Commit in
+  // tests/session-lifecycle.test.ts.
   codeMatch(
     launcherSession,
     /setInterval\(\(\)=>void setLauncherLongOperation\(true,true\),30\*1000\)/,
     'A slow publication must renew its launcher hold.'
-  );
-  codeMatch(
-    commit,
-    /finally\{finishLauncherOperation\?\.\(\);syncInProgress\.current=false;lastActivity\.current=Date\.now\(\)\}/,
-    'The idle timer must restart only after Commit finishes.'
   );
   codeMatch(
     launcherSession,

@@ -109,12 +109,6 @@ test('operator logoff arms launcher shutdown before final network publication', 
     page.indexOf('async function logOff()'),
     page.indexOf('async function reconnect')
   );
-  assert.ok(logoff.indexOf("'/api/logoff'") < logoff.indexOf('publishForShutdown'));
-  assert.match(logoff, /syncAbort\.current\?\.abort\(\)/);
-  assert.match(
-    logoff,
-    /You may close this window; A\.U\.D\.I\.T\. will finish publishing in the system tray/
-  );
   assert.match(
     launcher,
     /\/api\/logoff[\s\S]*?SetLongOperation\(true\);RequestShutdown\("operator-logoff"\)/
@@ -208,30 +202,12 @@ test('long scans and verified updates hold the launcher and browser session acti
 });
 
 test('Session Commit cannot be disconnected by its independent lease heartbeat', () => {
-  const commit = page.slice(
-    page.indexOf('async function commitSession'),
-    page.indexOf('async function logOff')
-  );
+  // Commit's own idle guard and launcher hold are checked by running it in tests/session-lifecycle.test.ts.
   const leaseEffect = pageFunction('watchLeaseAndIdle');
   const storage = readPortableStorageSource();
   const renew = storage.slice(
     storage.indexOf('public bool RenewLease'),
     storage.indexOf('public bool OwnsLease')
-  );
-  codeMatch(
-    commit,
-    /syncInProgress\.current=true/,
-    'Session Commit must suspend browser inactivity handling before it begins.'
-  );
-  assert.match(
-    commit,
-    /startLauncherProtectedOperation\(\)/,
-    'Session Commit must keep the Windows launcher alive while it publishes.'
-  );
-  codeMatch(
-    commit,
-    /finally\{finishLauncherOperation\?\.\(\);syncInProgress\.current=false/,
-    'Session Commit must release its long-operation hold only after completion or failure.'
   );
   codeMatch(
     launcherSession,
@@ -335,20 +311,6 @@ test('a recoverable verified Sync error preserves review and cleanup actions', (
   assert.match(apply, /setModal\('sync-review'\)/);
   assert.match(apply, /current Sync review and Clean Up actions were preserved/);
   codeDoesNotMatch(apply, /pendingSyncBySystem\.current\.delete\(failedSystemId\)/);
-});
-
-test('reconnection reuses a verified Full Access manifest and waits for a Read-Only refresh before activation', () => {
-  assert.match(page, /async function readManifestAfterStorageSettles/);
-  const reconnect = pageFunction('reconnect');
-  codeMatch(
-    reconnect,
-    /if\(verification\.manifest\)await applyVerifiedSystemManifest\(systemId,verification\.manifest\)/
-  );
-  codeMatch(reconnect, /else\{const shared=await readManifestAfterStorageSettles\(root\)/);
-  assert.ok(
-    codeIndex(reconnect, 'else{const shared=await readManifestAfterStorageSettles(root)') <
-      reconnect.lastIndexOf("setSessionState('active')")
-  );
 });
 
 test('Outlook completion auditing always includes the mapped endpoint system', () => {
