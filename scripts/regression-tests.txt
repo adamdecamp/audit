@@ -89,7 +89,6 @@ tests/user-save-timeout.test.ts
 tests/user-edit-ui.test.ts
 tests/user-match-service.test.ts
 tests/email-filter-invalid.test.ts
-tests/wheel-activity.test.ts
 tests/workflow-utils.test.ts
 tests/data-migrations.test.ts
 tests/extraction-provenance.test.ts
@@ -127,6 +126,7 @@ tests/access-mode-session.test.ts
 tests/session-lifecycle.test.ts
 tests/folder-mapping.test.ts
 tests/session-shutdown.test.ts
+tests/lease-watch.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

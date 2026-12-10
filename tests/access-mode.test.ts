@@ -69,10 +69,6 @@ test('Read-Only sessions never acquire or renew the editor lease', () => {
   codeMatch(page, /if\(accessMode==='read-only'\)\{[\s\S]*?setSessionState\('active'\)/);
   codeMatch(
     page,
-    /if\(!root\|\|accessMode!=='full'\|\|leaseRenewPending\.current\|\|protectedWork\)return/
-  );
-  codeMatch(
-    page,
     /if\(accessMode==='full'\)\{const lease=await acquireLease\(root,sessionId\);if\(!lease\.acquired\)/
   );
 });

@@ -177,7 +177,6 @@ test('long scans and verified updates hold the launcher and browser session acti
 
 test('Session Commit cannot be disconnected by its independent lease heartbeat', () => {
   // Commit's own idle guard and launcher hold are checked by running it in tests/session-lifecycle.test.ts.
-  const leaseEffect = pageFunction('watchLeaseAndIdle');
   const storage = readPortableStorageSource();
   const renew = storage.slice(
     storage.indexOf('public bool RenewLease'),
@@ -188,20 +187,7 @@ test('Session Commit cannot be disconnected by its independent lease heartbeat',
     /return\(\)=>\{window\.clearInterval\(keepalive\);void setLauncherLongOperation\(false,true\)\}/,
     'The shared protected-operation guard must always expose a matching release.'
   );
-  codeMatch(
-    leaseEffect,
-    /protectedOperationActive=\(systemId:string\)=>syncInProgress\.current\|\|publicationBySystem\.current\.has\(systemId\)/
-  );
-  codeMatch(
-    leaseEffect,
-    /leaseRenewPending\.current\|\|protectedWork\)return/,
-    'The periodic lease request must not compete with an active commit or Sync.'
-  );
-  codeMatch(
-    leaseEffect,
-    /if\(protectedOperationActive\(systemId\)\)return;syncAbort/,
-    'A late lease response must not falsely block protected work that is still active.'
-  );
+  // The lease heartbeat skipping protected work, and ignoring a late answer, is run in tests/lease-watch.test.ts.
   assert.match(
     renew,
     /held\.LastRenewedUtc = DateTime\.UtcNow/,
@@ -261,11 +247,7 @@ test('a live heartbeat cancels only a pending browser-closed shutdown', () => {
 });
 
 test('lease loss stops active work and preserves the current Sync review', () => {
-  assert.match(page, /async function renewOrReacquireLease/);
-  codeMatch(
-    page,
-    /renewOrReacquireLease\(root,sessionId\)\.then\(result=>\{if\(!result\.acquired\)\{if\(protectedOperationActive\(systemId\)\)return;syncAbort\.current\?\.abort\(\)/
-  );
+  // Lease loss stopping active work is run in tests/lease-watch.test.ts.
   const apply = syncApplySource();
   codeMatch(apply, /if\(error instanceof SessionLeaseLostError\)throw error/g);
   codeMatch(apply, /pendingSyncBySystem\.current\.set\(failedSystemId,pendingSync\)/);
