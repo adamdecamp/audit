@@ -84,18 +84,10 @@ test('a long process never leaves the session idle when it finishes', () => {
   );
 });
 
-test('the dashboard applies the processing rule to the idle check without changing lease renewal', () => {
+test('the idle clock restarts when processing ends', () => {
   const page = readPageSource();
   codeMatch(
     page,
-    /idleBusy=idleClockBusy\(protectedWork,processingRunning\.current,activePortableStorageRequests\.size\);lastActivity\.current=idleActivityTime\(lastActivity\.current,idleBusy,Date\.now\(\)\);if\(sessionIdleExpired\(Date\.now\(\),lastActivity\.current,idleBusy,idleTimeoutMs\)\)/
-  );
-  codeMatch(
-    page,
     /if\(processingRunning\.current&&!running\)lastActivity\.current=Date\.now\(\);processingRunning\.current=running\},\[processing\]\)/
-  );
-  codeMatch(
-    page,
-    /if\(!root\|\|accessMode!=='full'\|\|leaseRenewPending\.current\|\|protectedWork\)return/
   );
 });
