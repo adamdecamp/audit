@@ -427,8 +427,7 @@ test('the database carries the policy: decoded strictly, rolled back cleanly, va
   const service = read('../app/application/manifest-service.ts'),
     storage = readPortableStorageSource(),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
-    page = readPageSource(),
-    modal = read('../app/components/SystemsModal.tsx');
+    page = readPageSource();
   codeMatch(
     service,
     /const requirementPolicy=s\.requirementPolicy===undefined\?undefined:decodeRequirementPolicy\(s\.requirementPolicy\);if\(s\.requirementPolicy!==undefined&&!requirementPolicy\)return;/
@@ -448,19 +447,6 @@ test('the database carries the policy: decoded strictly, rolled back cleanly, va
     /registerSystemTimeZones\(systems\);registerSystemRequirementPolicies\(systems\);/,
     'policies are registered before any status is computed'
   );
-  codeMatch(
-    modal,
-    /const requirements=policyFromDraft\(editRequirements\);if\('error'in requirements\)\{setEditError\(requirements\.error\);return\}/,
-    'an invalid row stops the save and says why'
-  );
-  // The form is taller than the window, so the reason sits beside Save Changes rather than at the top of the window.
-  codeMatch(
-    modal,
-    /\{editError&&<p className="renamer-message span2" role="alert">\{editError\}<\/p>\}<div className="system-actions">/
-  );
-  codeMatch(
-    modal,
-    /onChange=\{draft=>\{setEditRequirements\(draft\);setEditError\(''\)\}\}/,
-    'the reason clears once a row changes'
-  );
+  // An invalid row stopping the save, the reason beside Save Changes, and the reason clearing once a row changes are
+  // checked by rendering Manage Systems in tests/systems-modal.test.ts.
 });

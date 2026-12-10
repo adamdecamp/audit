@@ -17,32 +17,14 @@ const confirmations = readFileSync('app/components/ConfirmationCenter.tsx', 'utf
 const history = readFileSync('app/hooks/useProcessingStatus.ts', 'utf8');
 const directory = readFileSync('app/components/DirectoryHeader.tsx', 'utf8');
 
-test('routine actions are separated from administration, reporting, and system tools', () => {
-  assert.match(chrome, /daily-actions/);
-  codeMatch(chrome, /<summary[^>]*>User Administration<\/summary>/);
-  codeMatch(chrome, /<summary[^>]*>Reports &amp; Oversight<\/summary>/);
-  codeMatch(chrome, /<summary[^>]*>System Tools<\/summary>/);
+// The daily actions and the three action menus (one open at a time, closing on a choice, a click or focus elsewhere,
+// or Escape) are checked by rendering the header in tests/operator-dashboard-header.test.ts.
+test('the action menus are styled', () => {
   assert.match(styles, /\.action-menu/);
-  codeMatch(operatorHeader, /open=\{openMenu==='users'\}/);
-  codeMatch(operatorHeader, /open=\{openMenu==='reports'\}/);
-  codeMatch(operatorHeader, /open=\{openMenu==='tools'\}/);
-  codeMatch(operatorHeader, /setOpenMenu\(null\);action\(\)/);
-  codeMatch(
-    operatorHeader,
-    /event\.preventDefault\(\);setOpenMenu\(current=>current===menu\?null:menu\)/
-  );
-  codeDoesNotMatch(operatorHeader, /onToggle=/);
-  codeMatch(operatorHeader, /document\.addEventListener\('pointerdown',outside\)/);
-  codeMatch(operatorHeader, /document\.addEventListener\('focusin',outside\)/);
-  codeMatch(operatorHeader, /event\.key==='Escape'/);
-  assert.match(
-    operatorHeader,
-    /href="\/user-guide"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/
-  );
 });
 
 test('local changes and the last five operations remain visible', () => {
-  assert.match(chrome, /<SessionChangeIndicator summary=\{props\.sessionChanges\}/);
+  // The header showing the indicator is checked in tests/operator-dashboard-header.test.ts.
   codeMatch(page, /<LiveProcessingStatus source=\{processingLive\} history=\{operationHistory\}/);
   codeMatch(history, /\.slice\(0,5\)/);
   // The status check behind the indicator, including Read-Only Access never asking the launcher, runs in
@@ -104,7 +86,7 @@ test('directory choices persist without retaining the search text', () => {
 });
 
 test('high-impact operations use reviewed confirmation summaries', () => {
-  codeMatch(pageAndWindows, /requestConfirmation\(\{title:`Delete \$\{system\.name\}\?`/);
+  // Deleting a system is confirmed first: checked by rendering Manage Systems in tests/systems-modal.test.ts.
   codeMatch(
     pageAndWindows,
     /requestConfirmation\(\{title:`Delete \$\{user\.last\}, \$\{user\.first\}\?`/

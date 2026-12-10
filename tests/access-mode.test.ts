@@ -15,11 +15,6 @@ const directoryHeader = readFileSync(
   new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
   'utf8'
 );
-const operatorHeader = readFileSync(
-  new URL('../app/components/OperatorDashboardHeader.tsx', import.meta.url),
-  'utf8'
-);
-const dashboard = `${page}\n${operatorHeader}`;
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
 const policy = readFileSync(
   new URL('../portable-launcher/LauncherPolicy.cs', import.meta.url),
@@ -61,7 +56,6 @@ test('lease contention identifies the verified operator without exposing a sessi
     operatorStorage.slice(operatorStorage.indexOf('public string LeaseHolder')),
     /sessionId/
   );
-  assert.match(operatorHeader, /Operator Directory/);
   assert.match(launcher, /storage\.ReadOperators\(systemId\)/);
 });
 
@@ -87,7 +81,7 @@ test('Full Access requires startup integrity verification and safely falls back 
 });
 
 test('Read-Only controls expose lookup without mutation workflows', () => {
-  codeMatch(dashboard, /props\.canWrite&&<button[\s\S]{0,300}props\.onSync/);
+  // The header's Read-Only actions are rendered in tests/operator-dashboard-header.test.ts.
   codeMatch(
     directoryHeader,
     /props\.canWrite&&<>[\s\S]{0,200}props\.onSnapshot[\s\S]{0,200}props\.onExport[\s\S]{0,200}props\.onAdd/
@@ -184,7 +178,7 @@ test('Read-Only mapping avoids shared-folder initialization and all session boun
 });
 
 test('the dashboard opens the selected protected local workspace in File Explorer', () => {
-  assert.match(dashboard, /Open Local Workspace/);
+  // The Open Local Workspace action is rendered in tests/operator-dashboard-header.test.ts.
   assert.match(
     launcher,
     /action == "workspace-open"[\s\S]*?LocalWorkspacePath\(systemId\)[\s\S]*?Process\.Start\("explorer\.exe"/

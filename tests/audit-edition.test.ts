@@ -24,10 +24,7 @@ test('A.U.D.I.T. names itself, with its edition, wherever it introduces itself',
     session = read('../app/components/SessionPanels.tsx'),
     guide = read('../app/user-guide/page.tsx'),
     layout = read('../app/layout.tsx');
-  codeMatch(
-    header,
-    /<h1>A\.U\.D\.I\.T\.<\/h1><span className="edition-badge">\{editionLabel\}<\/span>/
-  );
+  // The dashboard header's title and edition are checked in tests/operator-dashboard-header.test.ts.
   assert.match(
     session,
     /A\.U\.D\.I\.T\. Session <span className="edition-badge light">\{editionLabel\}<\/span>/,
@@ -73,12 +70,8 @@ test('deleting a system other than the one in use leaves that session, its lease
     );
 });
 
-test('Add System is unavailable until a name and type are entered, instead of silently doing nothing', () => {
-  codeMatch(
-    read('../app/components/SystemsModal.tsx'),
-    /<button className="primary" disabled=\{!oneLine\(name\)\|\|!oneLine\(type\)\} onClick=\{\(\)=>\{const cleanName=oneLine\(name\)/
-  );
-});
+// Add System being unavailable until a name and type are entered is checked by rendering Manage Systems in
+// tests/systems-modal.test.ts.
 
 test('the User Guide lists only the directory filters that exist; the system is chosen in the header', () => {
   const guide = read('../app/user-guide/page.tsx'),
@@ -92,36 +85,16 @@ test('the User Guide lists only the directory filters that exist; the system is 
 });
 
 test('editing a system without a time zone keeps it unset unless one is chosen', () => {
-  const systemsWindow = read('../app/components/SystemsModal.tsx');
-  codeMatch(
-    systemsWindow,
-    /setEditTimeZone\(system\.timeZone\?\?''\)/,
-    'the form starts unset instead of pre-filling this computer’s zone'
-  );
-  codeMatch(systemsWindow, /timeZone:editTimeZone\|\|undefined/);
-  codeMatch(
-    systemsWindow,
-    /unsetLabel=\{system\.timeZone\?undefined:'Not Set \(using each computer’s time zone\)'\}/,
-    'a zone, once set, cannot be cleared here'
-  );
+  // Manage Systems starting unset, saving unset, and not offering to clear a set zone is checked by rendering it in
+  // tests/systems-modal.test.ts.
   codeMatch(
     read('../app/components/TimeZonePrompt.tsx'),
     /\{unsetLabel!==undefined&&<option value="">\{unsetLabel\}<\/option>\}/
   );
 });
 
-test('a new workstation can add its first system in Full Access before any folder is mapped', () => {
-  const header = read('../app/components/OperatorDashboardHeader.tsx');
-  codeMatch(
-    header,
-    /\{props\.accessMode==='full'&&<button disabled=\{props\.syncRunning\} onClick=\{\(\)=>runMenuAction\(props\.onManageSystems\)\}>Manage Systems<\/button>\}/,
-    'not gated on an active (mapped) session, which a new workstation does not have'
-  );
-  codeMatch(
-    header,
-    /\(props\.accessMode==='full'\?'Add a System to Begin':'Map an Existing System to Begin'\)/
-  );
-});
+// A new workstation adding its first system in Full Access before any folder is mapped is checked by rendering the
+// header in tests/operator-dashboard-header.test.ts.
 
 test('the dashboard shows the selected system’s own rules up front, with an edit link only for Full Access', () => {
   registerSystemRequirementPolicies([]);

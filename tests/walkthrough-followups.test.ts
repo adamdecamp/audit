@@ -49,9 +49,7 @@ test('the user list fits more columns at laptop width and keeps status badges on
 });
 
 test('fields that had no accessible name are named for screen readers', () => {
-  codeMatch(page, /placeholder="System Name" aria-label="System Name"/);
-  codeMatch(page, /placeholder="System Type" aria-label="System Type"/);
-  codeMatch(page, /placeholder="Organization" aria-label="System Organization"/);
+  // The Add System fields are found by these names in tests/systems-modal.test.ts.
   assert.match(
     read('../app/components/OrganizationsModal.tsx'),
     /aria-label="New Organization Name"/
