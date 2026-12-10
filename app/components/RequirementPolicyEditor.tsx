@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import {
   builtInRulesKeepingCustomTypes,
   canAddCustomRow,
+  draftStartingFrom,
   newCustomRow,
   requirementChoices,
   suggestedCode,
@@ -17,8 +19,13 @@ import {
   maxDueSoonDays,
   maxGreetingLength,
   maxInstructionLength,
-  maxRetentionYears
+  maxCustomTypes,
+  maxRetentionYears,
+  type RequirementPolicy
 } from '../domain/requirement-policy.ts';
+
+/** A policy the editor can be filled from: a DOE or NNSA preset, or another system's saved rules. */
+export type RequirementStartingPoint = { label: string; policy: RequirementPolicy };
 
 // Evidence types whose notices carry a built-in instruction, such as a training link or the attached form.
 const builtInInstructionKinds = [
@@ -36,12 +43,29 @@ const builtInInstructionKinds = [
 export function RequirementPolicyEditor({
   draft,
   onChange,
-  disabled = false
+  disabled = false,
+  startingPoints = []
 }: {
   draft: RequirementDraft;
   onChange: (draft: RequirementDraft) => void;
   disabled?: boolean;
+  startingPoints?: readonly RequirementStartingPoint[];
 }) {
+  const [startingPoint, setStartingPoint] = useState(''),
+    [startingProblem, setStartingProblem] = useState('');
+  function applyStartingPoint() {
+    const chosen = startingPoints.find(point => point.label === startingPoint);
+    if (!chosen) return;
+    const next = draftStartingFrom(draft, chosen.policy);
+    if (!next) {
+      setStartingProblem(
+        `${chosen.label} and this system's own evidence types together are more than ${maxCustomTypes} custom types. Remove one of this system's types first.`
+      );
+      return;
+    }
+    setStartingProblem('');
+    onChange(next);
+  }
   const update = (index: number, patch: Partial<RequirementDraftRow>) =>
     onChange({
       ...draft,
@@ -301,7 +325,38 @@ export function RequirementPolicyEditor({
         <button type="button" onClick={() => onChange(builtInRulesKeepingCustomTypes(draft))}>
           Use Built-in Rules
         </button>
+        {startingPoints.length > 0 && (
+          <>
+            <label>
+              Start From
+              <select
+                aria-label="Start From"
+                value={startingPoint}
+                onChange={event => {
+                  setStartingPoint(event.target.value);
+                  setStartingProblem('');
+                }}
+              >
+                <option value="">Choose rules</option>
+                {startingPoints.map(point => (
+                  <option key={point.label}>{point.label}</option>
+                ))}
+              </select>
+            </label>
+            <button type="button" disabled={!startingPoint} onClick={applyStartingPoint}>
+              Fill In These Rules
+            </button>
+          </>
+        )}
       </div>
+      {startingPoints.length > 0 && (
+        <small>
+          Start From fills in the rules above from a DOE or NNSA starting point or another
+          system&apos;s saved rules, keeping this system&apos;s own evidence types. Check each row
+          against your site&apos;s security plan, then save.
+        </small>
+      )}
+      {startingProblem && <p role="alert">{startingProblem}</p>}
     </fieldset>
   );
 }

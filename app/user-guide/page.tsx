@@ -346,6 +346,18 @@ export default function Guide() {
             month&apos;s last day.
           </li>
           <li>
+            For Department of Energy and NNSA systems, pick a starting point in <b>Start From</b>{' '}
+            and choose <b>Fill In These Rules</b>. <b>DOE Unclassified System</b> requires an Access
+            Request (the SAAR), yearly Cyber Awareness Training and Rules of Behavior for all users,
+            and yearly Role-Based Training for privileged users, and drops the 8140 Memo and DTA
+            Training. <b>NNSA or DOE Classified System</b> adds a signed SF 312 Nondisclosure and a
+            yearly Security Refresher Briefing. The DOE names are display names, so files keep the
+            built-in names, such as DoD_Cyber_Cert, and a file named Cyber_Awareness is read as
+            Cyber Awareness Training. <b>Start From</b> also lists <b>Copy from</b> each other
+            system with rules of its own. Filling in rules keeps this system&apos;s own custom
+            types; check every row against your site&apos;s security plan before saving.
+          </li>
+          <li>
             A system can add up to 10 evidence types of its own with <b>Add Evidence Type</b>. Give
             each a name, such as Badge Training, and a filename code, such as Badge_Training; a
             blank code is made from the name. Files named
