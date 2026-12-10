@@ -1,5 +1,6 @@
 import { oneLineText } from '../lib/error-utils.ts';
 import type { SaarFormFields, SaarIdentity } from '../lib/saar-form-utils.ts';
+import { validEmail } from '../lib/email-utils.ts';
 
 export type SaarEmailSource = 'SAAR AcroForm' | 'DD2875 XFA' | 'Selectable PDF Text';
 export type SaarReadResult = {
@@ -22,8 +23,7 @@ export type SaarReadResult = {
   emailRecoveryAttempted: boolean;
 };
 
-export const validSaarEmail = (value: string) =>
-  value.length <= 254 && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
+export const validSaarEmail = validEmail;
 export const notFillableSaarError =
   'The SAAR is not a supported fillable AcroForm or DD2875 XFA PDF.';
 

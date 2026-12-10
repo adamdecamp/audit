@@ -9,9 +9,8 @@ import {
   requiredKinds
 } from './user-status-utils.ts';
 import { kindLabelFor } from '../domain/user-requirements.ts';
+import { validEmail } from '../lib/email-utils.ts';
 
-const validEmail = (value: string) =>
-  value.length <= 254 && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
 const days = (count: number) => `${count} day${count === 1 ? '' : 's'}`;
 
 export type UserNextSteps = { summary: string; steps: string[] };
