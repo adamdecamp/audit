@@ -3,9 +3,6 @@ import assert from 'node:assert/strict';
 import { csvCompliance, filteredDirectoryCsvRows } from '../app/application/csv-utils.ts';
 import { dashboardStats } from '../app/application/dashboard-stats.ts';
 import type { Artifact, SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
-import { codeMatch } from './code-match.ts';
-
-import { readPageSource } from './page-source.ts';
 
 // Synthetic records only; no operational data.
 const system: SystemRecord = {
@@ -170,12 +167,8 @@ test('requirements a user does not have say Not required, disabled users are mar
 test('formula-like values are neutralized and the page names the file by organization', () => {
   const [, row] = parse(filteredDirectoryCsvRows([user('f', '=Formula', [])], system, asOf).csv);
   assert.equal(row[1], "'=Formula");
-  const page = readPageSource();
-  codeMatch(page, /filteredDirectoryCsvRows\(visible,system,asOf\)/);
-  codeMatch(
-    page,
-    /orgFilter==='All organizations'\?'':`\$\{safeFilePart\(orgFilter,60\)\}_`\}Compliance_/
-  );
+  // Exporting the filtered users under a file named by organization is run on the whole page in
+  // tests/page-directory-filters.test.ts.
 });
 
 test('the export keeps long cells whole and still neutralizes formulas', () => {
