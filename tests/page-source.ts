@@ -57,6 +57,7 @@ export const pageSourceFiles = [
   '../app/components/PageModals.tsx',
   '../app/services/directory-view.ts',
   '../app/services/storage-recovery-session.ts',
+  '../app/services/session-runtime.ts',
   '../app/hooks/useDirectoryState.ts',
   '../app/components/UserDirectory.tsx'
 ] as const;

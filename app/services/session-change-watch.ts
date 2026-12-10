@@ -1,4 +1,5 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { type SessionValue } from './session-runtime.ts';
 import { type SystemCommitPayloadCache } from '../application/system-commit-service.ts';
 import type { SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
 import {
@@ -18,7 +19,7 @@ export type SessionChangeWatchContext = Pick<
   PageContext,
   'accessMode' | 'effectiveSelected' | 'sessionState' | 'storageHealth' | 'systems' | 'users'
 > & {
-  committedStateHashes: RefObject<Map<string, string>>;
+  committedStateHashes: SessionValue<Map<string, string>>;
   hydrated: boolean;
   setSessionChangeSummary: Dispatch<SetStateAction<SessionChangeSummary>>;
   systemCommitState: (

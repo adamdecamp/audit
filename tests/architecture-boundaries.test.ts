@@ -143,6 +143,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/lease-watch.ts', 4_500],
     ['services/notification-drafts.ts', 7_500],
     ['services/page-context.ts', 5_000],
+    ['services/session-runtime.ts', 3_000],
     ['services/background-save.ts', 3_000],
     ['services/folder-mapping.ts', 14_000],
     ['services/reconciliation-session.ts', 10_000],
@@ -235,7 +236,9 @@ test('tests read the page through readPageSource, so moving code out of page.tsx
     'sync-batching-timings-split.test.ts',
     'ui-modularization.test.ts',
     // Renders the page instead of reading its text.
-    'page-harness.ts'
+    'page-harness.ts',
+    // Lints the page itself.
+    'react-compiler-coverage.test.ts'
   ];
   const direct = sourceFiles(join(root, 'tests'))
     .filter(path => /app\/page\.tsx'/.test(readFileSync(path, 'utf8')))

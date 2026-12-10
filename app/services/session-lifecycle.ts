@@ -1,4 +1,5 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { type SessionValue } from './session-runtime.ts';
 import { type StorageRoot } from '../application/tracker-workflow-types.ts';
 import type { SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
 import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
@@ -66,7 +67,7 @@ export type SessionLifecycleContext = Pick<
   ) => Promise<{ systems: SystemRecord[]; users: UserRecord[]; warnings: string[] }>;
   setModal: (modal: null) => void;
   setSessionChangeSummary: Dispatch<SetStateAction<SessionChangeSummary>>;
-  shutdownStarted: RefObject<boolean>;
+  shutdownStarted: SessionValue<boolean>;
 };
 
 /**

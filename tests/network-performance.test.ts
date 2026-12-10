@@ -238,8 +238,8 @@ test('unchanged database state avoids redundant shared writes and daily CSV rewr
     /String\.Equals\(StateHash\(existing\), requestedStateHash[\s\S]*?"unchanged", true/
   );
   assert.match(storage, /bool csvUnchanged = unchanged && File\.Exists\(csvPath\)/);
-  codeMatch(page, /\[committedHashes\]=useState\(\(\)=>new Map<string,string>\(\)\)/);
-  codeMatch(page, /committedStateHashes=useRef\(committedHashes\)/);
+  // The committed hashes live for the page in its session runtime (tests/session-runtime.test.ts).
+  codeMatch(page, /\[runtime\]=useState\(\(\)=>createSessionRuntime\(openedAt\)\)/);
 });
 
 test('database snapshots and CSV backups are coalesced but force-flushed before shutdown', () => {

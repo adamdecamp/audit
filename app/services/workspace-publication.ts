@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { type PublicationInFlight, type SessionValue } from './session-runtime.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import {
   publicationPhaseLabel,
@@ -53,10 +53,8 @@ export type WorkspacePublicationContext = Pick<
   | 'updateHealth'
   | 'users'
 > & {
-  committedStateHashes: RefObject<Map<string, string>>;
-  publicationBySystem: RefObject<
-    Map<string, { stateHash: string; promise: Promise<PublishResponse> }>
-  >;
+  committedStateHashes: SessionValue<Map<string, string>>;
+  publicationBySystem: SessionValue<PublicationInFlight>;
   systemCommitPayload: (
     nextSystems: SystemRecord[],
     nextUsers: UserRecord[],
