@@ -203,3 +203,4 @@ tests/code-match.test.ts
 tests/change-description.test.ts
 tests/dialog-labels.test.ts
 tests/reconciliation-browser.test.ts
+tests/directory-view.test.ts

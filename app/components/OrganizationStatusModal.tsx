@@ -13,9 +13,8 @@ import {
   organizationStatusPayload
 } from '../application/organization-share-email.ts';
 import type { OrganizationServices } from './organization-services.ts';
+import { validEmail } from '../lib/email-utils.ts';
 
-const validEmail = (value: string) =>
-  value.length <= 254 && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value);
 /** The organization's first recorded ISSO email, so the operator does not have to retype it. */
 const issoFor = (system: SystemRecord, organization: string) =>
   organizationContactEmails(system.organizationContacts ?? [], organization, ['ISSO'])[0] ?? '';
