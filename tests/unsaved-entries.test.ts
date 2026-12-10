@@ -33,22 +33,8 @@ test('a missing section forgets nothing and no section forgets everything', () =
   assert.equal(changed.size, 0);
 });
 
-test('AccessibleModal asks only about changed fields and lets its windows mark entries saved', () => {
-  const source = read('AccessibleModal.tsx');
-  assert.match(source, /export function useMarkSaved\(\)/);
-  assert.match(source, /changed\.current\.add\(target\)/, 'each changed field is remembered');
-  codeMatch(
-    source,
-    /if\(changed\.current\.size>0&&!window\.confirm\(unsavedChangesPrompt\)\)return;/,
-    'the prompt stays for unsaved entries'
-  );
-  codeMatch(source, /forgetSavedEntries\(changed\.current,section\)/);
-  assert.match(
-    source,
-    /<MarkSavedContext\.Provider value=\{markSaved\}>\{children\}<\/MarkSavedContext\.Provider>/,
-    'every window can reach it'
-  );
-});
+// AccessibleModal asking only about changed fields, and its windows marking sections saved, is checked by rendering it in
+// tests/accessible-modal.test.ts.
 
 test('windows that save in place mark the saved section, not the whole window', () => {
   const cases: [string, RegExp[]][] = [

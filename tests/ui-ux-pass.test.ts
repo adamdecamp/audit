@@ -78,23 +78,8 @@ test('an error notice shows its reason instead of repeating its title', () => {
   );
 });
 
-test('closing a window with unsaved input asks first, for Escape, outside clicks, and the close button', () => {
-  const modal = read('../app/components/AccessibleModal.tsx');
-  codeMatch(
-    modal,
-    /const requestClose=\(\)=>\{if\(changed\.current\.size>0&&!window\.confirm\(unsavedChangesPrompt\)\)return;closeRef\.current\(\)\}/
-  );
-  codeMatch(
-    modal,
-    /event\.key==='Escape'&&!closeDisabled\)\{event\.preventDefault\(\);requestCloseRef\.current\(\)/
-  );
-  codeMatch(modal, /event\.target===event\.currentTarget&&!closeDisabled\)requestClose\(\)/);
-  assert.match(modal, /className="close"[^>]*onClick=\{requestClose\}/);
-  codeMatch(
-    modal,
-    /dialog\?\.addEventListener\('input',markDirty\);dialog\?\.addEventListener\('change',markDirty\)/
-  );
-});
+// Closing a window with unsaved input asks first, for Escape, outside clicks, and the close button: checked by
+// rendering the window in tests/accessible-modal.test.ts.
 
 test('layout fixes keep form text readable and menus and sections usable', () => {
   const css = read('../app/globals.css');

@@ -87,49 +87,17 @@ test('nothing can cover the session lock, and the full-window PDF preview stays 
   );
 });
 
-test('the focus trap keeps Tab and focus on the newest screen and its notifications, and gives focus back on closing', () => {
-  const trap = readFileSync(new URL('../hooks/useFocusTrap.ts', directory), 'utf8'),
-    modal = read('AccessibleModal.tsx');
+// How the focus trap and AccessibleModal move Tab, Escape, and focus (the newest screen acts, Tab loops through the
+// screen and its notifications, focus is pulled back and given back on closing) is checked by rendering them in
+// tests/focus-trap-behavior.test.ts and tests/accessible-modal.test.ts. What stays here is how screens use them.
+test('screens use the focus trap the way their purpose needs, and notifications stay reachable', () => {
+  const trap = readFileSync(new URL('../hooks/useFocusTrap.ts', directory), 'utf8');
   codeMatch(
-    modal,
-    /export const focusableSelector=/,
+    trap,
+    /import \{visibleControls\} from '\.\.\/components\/AccessibleModal\.tsx';/,
     'both use the same definition of a focusable control'
   );
-  codeMatch(trap, /import \{visibleControls\} from '\.\.\/components\/AccessibleModal\.tsx';/);
-  // An ordinary window gives Tab the same route: its own controls, then any notifications, then back.
-  codeMatch(
-    modal,
-    /export const visibleControls=\(root:HTMLElement\)=>Array\.from\(root\.querySelectorAll<HTMLElement>\(controlSelector\)\)\.filter\(item=>item\.offsetParent!==null\);/
-  );
-  codeMatch(
-    modal,
-    /const area=document\.querySelector<HTMLElement>\('\.notification-center'\),active=document\.activeElement,inNotes=!!area&&area\.contains\(active\);if\(!dialog\.contains\(active\)&&!inNotes\)return;/
-  );
-  codeMatch(
-    modal,
-    /const own=visibleControls\(dialog\),notes=area\?visibleControls\(area\):\[\],group=inNotes\?notes:own,next=\(inNotes\?own:notes\)\.length\?\(inNotes\?own:notes\):group;/
-  );
-  codeMatch(
-    modal,
-    /if\(event\.shiftKey&&\(!group\.length\|\|active===group\[0\]\|\|active===dialog\)\)\{event\.preventDefault\(\);next\.at\(-1\)\?\.focus\(\)\}else if\(!event\.shiftKey&&\(!group\.length\|\|active===group\.at\(-1\)\)\)\{event\.preventDefault\(\);next\[0\]\?\.focus\(\)\}/
-  );
-  codeMatch(
-    trap,
-    /document\.addEventListener\('keydown',onKeyDown,true\)/,
-    'it runs before the page handlers'
-  );
-  codeMatch(
-    trap,
-    /const topTrap=\(\)=>\[\.\.\.traps\]\.reverse\(\)\.find\(item=>!!item\.current&&item\.current\.isConnected\);/,
-    'only the newest screen on screen acts'
-  );
-  // Escape belongs to the screen on top: it never reaches a window hidden behind a lock or gate, and it closes
-  // only the Sync PDF preview, not the Sync review underneath it.
-  codeMatch(trap, /if\(event\.key!=='Tab'&&event\.key!=='Escape'\)return;/);
-  codeMatch(
-    trap,
-    /event\.preventDefault\(\);event\.stopPropagation\(\);escapeActions\.get\(trap\)\?\.\(\);return;/
-  );
+  // Escape closes only the Sync PDF preview, not the Sync review underneath it.
   codeMatch(
     read('SyncReview.tsx'),
     /useFocusTrap\(previewScreen,Boolean\(collisionPreview\.loading\|\|collisionPreview\.error\|\|collisionPreview\.url\),\(\)=>closeCollisionPreview\(\)\);/
@@ -145,15 +113,6 @@ test('the focus trap keeps Tab and focus on the newest screen and its notificati
       /useFocusTrap\(\w+,[^)]/,
       `${name} must be answered, so Escape does nothing there`
     );
-  codeMatch(
-    trap,
-    /if\(!inScreen&&!inNotes\)\{stay\(event\.shiftKey\?items\[items\.length-1\]:items\[0\]\);return\}/,
-    'Tab from outside is pulled in'
-  );
-  codeMatch(
-    trap,
-    /if\(event\.shiftKey&&\(!group\.length\|\|active===group\[0\]\|\|active===container\)\)stay\(next\[next\.length-1\]\);\s*else if\(!event\.shiftKey&&\(!group\.length\|\|active===group\[group\.length-1\]\)\)stay\(next\[0\]\);/
-  );
   // The trap never steps aside for another window: one that opens behind a lock must not take the keyboard.
   codeDoesNotMatch(
     trap,
@@ -162,16 +121,8 @@ test('the focus trap keeps Tab and focus on the newest screen and its notificati
   );
   codeMatch(
     trap,
-    /document\.addEventListener\('focusin',onFocusIn\)/,
-    'focus that lands outside is pulled back at once'
+    /if\(!traps\.length\)\{document\.removeEventListener\('keydown',onKeyDown,true\);document\.removeEventListener\('focusin',onFocusIn\)\}/
   );
-  codeMatch(
-    trap,
-    /if\(!container\|\|!\(target instanceof Node\)\|\|container\.contains\(target\)\|\|notificationArea\(container\)\?\.contains\(target\)\)return;\s*\(visibleItems\(container\)\[0\]\?\?container\)\.focus\(\);/
-  );
-  // Notifications float above every screen, so the keyboard must reach them, including "View Details".
-  assert.match(trap, /document\.querySelector<HTMLElement>\('\.notification-center'\)/);
-  codeMatch(modal, /export const controlSelector=`\$\{focusableSelector\}, summary`;/);
   assert.match(
     read('NotificationCenter.tsx'),
     /<aside className="notification-center"/,
@@ -188,14 +139,5 @@ test('the focus trap keeps Tab and focus on the newest screen and its notificati
     notes,
     /onMouseLeave=\{event=>\{if\(!event\.currentTarget\.querySelector\('details\[open\]'\)&&!event\.currentTarget\.contains\(document\.activeElement\)\)hold\(item\.id,false\)\}\}/,
     'moving the mouse away does not close a notification that has the focus'
-  );
-  codeMatch(
-    trap,
-    /if\(opener\?\.isConnected&&\(!document\.activeElement\|\|document\.activeElement===document\.body\)\)opener\.focus\(\)/,
-    'closing gives focus back unless something else took it'
-  );
-  codeMatch(
-    trap,
-    /if\(!traps\.length\)\{document\.removeEventListener\('keydown',onKeyDown,true\);document\.removeEventListener\('focusin',onFocusIn\)\}/
   );
 });
