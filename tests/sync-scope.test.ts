@@ -25,14 +25,14 @@ test('does not start Sync while restoring, mapping, or selecting a system', () =
   };
   const restore = [
     between(
-      '||mappingRestoreStarted.current)return;',
+      '||!changeSessionValue(mappingRestoreStarted,true))return;',
       '// Persist only the actively leased system'
     ),
     pageFunction('restoreSavedMappings')
   ].join('\n');
   codeMatch(
     restore,
-    /mappingRestoreStarted\.current=true/,
+    /changeSessionValue\(mappingRestoreStarted,true\)/,
     'the slice covers the startup mapping restore'
   );
   const mapping = [pageFunction('mapFolder'), pageFunction('syncSignatureRequirement')].join('\n');

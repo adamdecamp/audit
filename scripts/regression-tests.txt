@@ -93,6 +93,8 @@ tests/performance-budget.test.ts
 tests/system-commit-service.test.ts
 tests/runtime-contract-fuzz.test.ts
 tests/architecture-boundaries.test.ts
+tests/react-compiler-coverage.test.ts
+tests/session-runtime.test.ts
 tests/security-workflow.test.ts
 tests/build-gate-once.test.ts
 tests/input-error-not-logged.test.ts

@@ -1,4 +1,5 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { type SessionValue } from './session-runtime.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
 import { readOnlyRecoveryFor } from '../application/read-only-recovery.ts';
@@ -46,7 +47,7 @@ export type StorageRecoveryContext = Pick<
   | 'setUsers'
   | 'updateHealth'
 > & {
-  committedStateHashes: RefObject<Map<string, string>>;
+  committedStateHashes: SessionValue<Map<string, string>>;
   legacyRecovery: LegacyRecovery | null;
   setLegacyRecovery: Dispatch<SetStateAction<LegacyRecovery | null>>;
 };

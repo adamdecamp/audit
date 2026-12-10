@@ -1,4 +1,5 @@
-import type { Dispatch, SetStateAction, RefObject } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { type SessionValue } from './session-runtime.ts';
 import {
   type CollisionResolution,
   type EvidenceHandle,
@@ -151,7 +152,7 @@ export type SyncSessionContext = Pick<
   setSessionState: (state: 'blocked') => void;
   setSyncRunning: Dispatch<SetStateAction<boolean>>;
   setSyncText: Dispatch<SetStateAction<string>>;
-  syncDigests: RefObject<ReturnType<typeof createSyncDigests>>;
+  syncDigests: SessionValue<ReturnType<typeof createSyncDigests>>;
   syncSignatureRequirement: (
     systemId: string,
     filename: string,

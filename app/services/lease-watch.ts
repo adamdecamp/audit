@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { type PublicationInFlight, type SessionValue } from './session-runtime.ts';
 import { SessionLeaseLostError } from '../lib/portable-request-utils.ts';
 import {
   idleActivityTime,
@@ -16,7 +16,6 @@ import {
   trackerWindow
 } from './storage-session.ts';
 import { type StorageRoot } from '../application/tracker-workflow-types.ts';
-import { type PublishResponse } from '../infrastructure/portable-contracts.ts';
 import { type PageContext } from './page-context.ts';
 
 /** What the lease renewal and idle timeout watch uses from the page. */
@@ -32,12 +31,10 @@ export type LeaseWatchContext = Pick<
   | 'syncInProgress'
 > & {
   disconnectForInactivity: (systemId: string, root?: StorageRoot) => Promise<unknown>;
-  idleDisconnectPending: RefObject<boolean>;
-  leaseRenewPending: RefObject<boolean>;
-  processingRunning: RefObject<boolean>;
-  publicationBySystem: RefObject<
-    Map<string, { stateHash: string; promise: Promise<PublishResponse> }>
-  >;
+  idleDisconnectPending: SessionValue<boolean>;
+  leaseRenewPending: SessionValue<boolean>;
+  processingRunning: SessionValue<boolean>;
+  publicationBySystem: SessionValue<PublicationInFlight>;
 };
 
 /**

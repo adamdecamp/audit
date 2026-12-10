@@ -9,9 +9,6 @@ import {
   sessionIdleExpired,
   storageWorkInProgress
 } from '../app/lib/session-utils.ts';
-import { codeMatch } from './code-match.ts';
-
-import { readPageSource } from './page-source.ts';
 
 test('never expires the operator session while Sync is active', () => {
   const started = Date.UTC(2026, 7, 27, 12);
@@ -81,13 +78,5 @@ test('a long process never leaves the session idle when it finishes', () => {
     idleActivityTime(lastClick, false, processingEnded),
     lastClick,
     'without work, only operator input moves the clock'
-  );
-});
-
-test('the idle clock restarts when processing ends', () => {
-  const page = readPageSource();
-  codeMatch(
-    page,
-    /if\(processingRunning\.current&&!running\)lastActivity\.current=Date\.now\(\);processingRunning\.current=running\},\[processing\]\)/
   );
 });

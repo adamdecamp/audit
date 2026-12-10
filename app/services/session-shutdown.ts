@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { type PublicationInFlight, type SessionValue } from './session-runtime.ts';
 import { insideArchiveTree } from '../application/document-renamer-utils.ts';
 import { runPendingEvidenceMoves } from '../application/pending-evidence-commit.ts';
 import { editedUserEvidenceReconciliation } from '../application/sync-user-match-application.ts';
@@ -37,7 +37,6 @@ import {
   warnAuditFailure,
   withStorageMutationTimeout
 } from './system-storage.ts';
-import { type PublishResponse } from '../infrastructure/portable-contracts.ts';
 import { type PageContext } from './page-context.ts';
 
 /** What queued evidence moves, inactivity disconnect, and application shutdown use from the page. */
@@ -56,11 +55,9 @@ export type SessionShutdownContext = Pick<
   | 'users'
   | 'writeSystemManifest'
 > & {
-  idleDisconnectPending: RefObject<boolean>;
-  publicationBySystem: RefObject<
-    Map<string, { stateHash: string; promise: Promise<PublishResponse> }>
-  >;
-  shutdownStarted: RefObject<boolean>;
+  idleDisconnectPending: SessionValue<boolean>;
+  publicationBySystem: SessionValue<PublicationInFlight>;
+  shutdownStarted: SessionValue<boolean>;
 };
 
 /**

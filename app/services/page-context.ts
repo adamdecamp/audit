@@ -1,4 +1,5 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { type SessionValue } from './session-runtime.ts';
 import { type ReadOnlyRecovery } from '../application/read-only-recovery.ts';
 import { type SaveGenerations } from '../application/sync-review-guard.ts';
 import {
@@ -43,8 +44,8 @@ export type PageContext = {
     detail?: string,
     unit?: string
   ) => void;
-  lastActivity: RefObject<number>;
-  mappingRestoreStarted: RefObject<boolean>;
+  lastActivity: SessionValue<number>;
+  mappingRestoreStarted: SessionValue<boolean>;
   offerLegacyWorkspaceRecovery: (
     error: unknown,
     root: StorageRoot,
@@ -52,7 +53,7 @@ export type PageContext = {
     context: string
   ) => Promise<boolean>;
   pendingSync: PendingSync | null;
-  pendingSyncBySystem: RefObject<Map<string, PendingSync>>;
+  pendingSyncBySystem: SessionValue<Map<string, PendingSync>>;
   publishSystemWorkspace: (
     h: StorageRoot,
     systemId: string,
@@ -92,8 +93,8 @@ export type PageContext = {
     legacyUnit?: string
   ) => void;
   storageHealth: Record<string, StorageHealth>;
-  syncAbort: RefObject<AbortController | null>;
-  syncInProgress: RefObject<boolean>;
+  syncAbort: SessionValue<AbortController | null>;
+  syncInProgress: SessionValue<boolean>;
   syncRunning: boolean;
   systems: SystemRecord[];
   updateHealth: (systemId: string, update: Partial<StorageHealth>) => void;
