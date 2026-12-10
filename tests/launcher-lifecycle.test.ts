@@ -44,30 +44,11 @@ test('mapped-drive operations use bounded network-lag retries', () => {
 });
 
 test('slow network storage queues safely instead of failing after five seconds', () => {
+  // The waits themselves are checked in tests/LauncherRoutingTests.cs.
   assert.match(launcher, /StorageQueueWaitMilliseconds\(action, parts\[0\]\)/);
-  assert.match(
-    policy,
-    /String\.Equals\(action, "workspace-publish"[\s\S]*?4 \* 60 \* 60 \* 1000/,
-    'Session Commit must be allowed to wait behind a legitimate long-running storage operation instead of failing after two minutes.'
-  );
-  assert.match(
-    policy,
-    /\? 30000 : 120000/,
-    'Ordinary storage reads and writes must retain their bounded queue waits.'
-  );
-  assert.match(
-    policy,
-    /String\.Equals\(action, "audit-batch"[\s\S]*?10 \* 60 \* 1000/,
-    'Tamper-evident audit batches must tolerate a slow or already-running audit append without failing after the ordinary two-minute queue wait.'
-  );
   codeDoesNotMatch(launcher, /storageOperations\.WaitAsync\(5000\)/);
   assert.match(launcher, /client\.ReceiveTimeout = 120000; client\.SendTimeout = 120000/);
   assert.match(launcher, /ActiveStorageOperation\(systemId\)/);
-  assert.match(
-    policy,
-    /!String\.Equals\(action, "workspace-progress"/,
-    'Session Commit progress reads must not wait behind the publication they monitor.'
-  );
   assert.match(launcher, /activeOperation/);
 });
 
@@ -157,10 +138,8 @@ test('Sync confirms launcher activity before its first serialized storage reques
 });
 
 test('long scans and verified updates hold the launcher and browser session active end to end', () => {
-  assert.match(launcher, /\/api\/operation-active/);
-  assert.match(launcher, /\/api\/operation-idle/);
+  // Marking a long operation, clearing it, and its five-minute heartbeat are run in tests/LauncherRoutingTests.cs.
   assert.match(launcher, /activeStorageRequests > 0 \|\| longOperationActive/);
-  assert.match(launcher, /lastLongOperationHeartbeatUtc >= TimeSpan\.FromMinutes\(5\)/);
   const apply = syncApplySource();
   codeMatch(apply, /syncInProgress\.current=true/);
   assert.match(apply, /startLauncherProtectedOperation\(\)/);
