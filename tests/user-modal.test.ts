@@ -52,7 +52,14 @@ const jacob: UserRecord = {
 type Saved = { user: UserRecord; action: string; uploaded?: Artifact[] };
 
 /** Opens the window for `user` on a mapped system and records what it saves, notifies, and closes. */
-function open(options: { user?: UserRecord; save?: (saved: Saved) => Promise<void> } = {}) {
+function open(
+  options: {
+    user?: UserRecord;
+    save?: (saved: Saved) => Promise<void>;
+    /** The record as the page stores it after preparing an Outlook draft. */
+    notified?: (user: UserRecord) => UserRecord;
+  } = {}
+) {
   systemRoots().clear();
   systemRoots().set('system-1', asDirectoryHandle(new MemoryDirectory('SYSTEM')));
   const saves: Saved[] = [],
@@ -82,7 +89,10 @@ function open(options: { user?: UserRecord; save?: (saved: Saved) => Promise<voi
         },
         onDelete: async () => undefined,
         onPreview: () => undefined,
-        onPrepareNotification: async user => ({ user, message: '' })
+        onPrepareNotification: async user => ({
+          user: options.notified?.(user) ?? user,
+          message: ''
+        })
       })
     )
   );
@@ -328,6 +338,83 @@ test('preparing an Outlook draft keeps the window open', async () => {
   fireEvent.click(button(/^Prepare Outlook Draft/));
   await settle();
   assert.equal(run.closed(), 0);
+});
+
+// A privilege change stays pending until Submit stores it with its confirmation. The window's other actions
+// store the record with the roles as stored, and leave the pending change in the form.
+const pendingAccess = () => [
+  (field(/^Roles/) as unknown as HTMLSelectElement).value,
+  field(/^Privileged User Type\(s\)/).value
+];
+
+test('recording an exception does not store a pending privilege change', async () => {
+  const run = open();
+  modifyToPrivileged('dta');
+  await recordException('SAAR', 'ISSM Lee', 'Signature pending travel.');
+  assert.deepEqual(run.saves[0].user.roles, ['General']);
+  assert.deepEqual(run.saves[0].user.privilegedTypes, []);
+  assert.deepEqual(pendingAccess(), ['Privileged', 'dta'], 'the change is still in the form');
+  overrideSaar();
+  await submitAndConfirm();
+  const submitted = run.saves.at(-1)!;
+  assert.deepEqual(submitted.user.roles, ['Privileged']);
+  assert.deepEqual(submitted.user.privilegedTypes, ['DTA']);
+  assert.deepEqual(
+    submitted.user.exceptions?.map(item => item.artifact),
+    ['SAAR'],
+    'Submit keeps the exception'
+  );
+  assert.match(submitted.action, /roles from General to Privileged/);
+});
+
+test('revoking an exception does not store a pending privilege change', async () => {
+  const run = open({ user: { ...jacob, exceptions: [exceptionFor('SAAR')] } });
+  modifyToPrivileged('dta');
+  fireEvent.click(button('Revoke'));
+  await settle();
+  assert.deepEqual(run.saves[0].user.roles, ['General']);
+  assert.deepEqual(run.saves[0].user.privilegedTypes, []);
+  assert.deepEqual(pendingAccess(), ['Privileged', 'dta']);
+});
+
+test('saving the user information keeps a pending privilege change for Submit', async () => {
+  const run = open();
+  modifyToPrivileged('dta');
+  fireEvent.click(button('Edit User Information'));
+  type(field(/^Last Name/), 'Browne');
+  fireEvent.click(button('Save User Information'));
+  await settle();
+  assert.deepEqual(pendingAccess(), ['Privileged', 'dta']);
+  overrideSaar();
+  await submitAndConfirm();
+  const submitted = run.saves.at(-1)!;
+  assert.equal(submitted.user.last, 'Browne');
+  assert.deepEqual(submitted.user.roles, ['Privileged']);
+  assert.deepEqual(submitted.user.privilegedTypes, ['DTA']);
+  assert.match(submitted.action, /roles from General to Privileged/);
+});
+
+test('preparing an Outlook draft keeps a pending privilege change in the form', async () => {
+  open({ notified: user => ({ ...user, roles: jacob.roles, privilegedTypes: [] }) });
+  modifyToPrivileged('dta');
+  fireEvent.click(button(/^Prepare Outlook Draft/));
+  await settle();
+  assert.deepEqual(pendingAccess(), ['Privileged', 'dta']);
+});
+
+test('clearing Modify Privileges discards the change, so a later Submit does not store it', async () => {
+  const run = open();
+  modifyToPrivileged('dta');
+  check(/Modify Privileges/);
+  check(/Disable User/);
+  overrideSaar();
+  await submitAndConfirm();
+  const submitted = run.saves.at(-1)!;
+  assert.equal(submitted.user.disabled, true);
+  assert.deepEqual(submitted.user.roles, ['General']);
+  assert.deepEqual(submitted.user.privilegedTypes, []);
+  check(/Modify Privileges/);
+  assert.deepEqual(pendingAccess(), ['General', ''], 'reopening shows the roles as stored');
 });
 
 const pdf = new TextEncoder().encode('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
