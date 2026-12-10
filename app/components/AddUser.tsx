@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { existingOrganizationName } from '../lib/organization-name.ts';
 import { EvidenceFilePicker } from './EvidenceFilePicker.tsx';
 import { notify } from './NotificationCenter.tsx';
@@ -82,6 +82,8 @@ export function AddUser({
     [missingEvidenceOverride, setMissingEvidenceOverride] = useState(false),
     [overrideJustification, setOverrideJustification] = useState(''),
     saarReadSequence = useRef(0),
+    // The form as it stands now. Reading a SAAR takes a moment, and the operator may keep typing meanwhile.
+    latestUser = useRef(u),
     set = (k: keyof UserRecord, v: unknown) =>
       setU(current => {
         const field = ['last', 'first', 'middle'].includes(k)
@@ -121,6 +123,9 @@ export function AddUser({
         (u.privilegedUsernames.length > 0 &&
           u.privilegedUsernames.every(validPrivilegedUsername))) &&
       evidenceGate.allowed;
+  useEffect(() => {
+    latestUser.current = u;
+  }, [u]);
   function setRoles(roles: string[]) {
     if (!needsElevatedRole(roles)) setPrivilegedAccountText('');
     setU(current => ({
@@ -167,6 +172,8 @@ export function AddUser({
       });
       const read = await readSaarFile(file);
       if (sequence !== saarReadSequence.current) return;
+      // Fill in from the SAAR on top of the form as it stands when the read finishes, so what the operator typed
+      // while it was read is kept wherever the SAAR has no value of its own.
       const prefill = manualSaarPrefill(file.name, read, read.pdfName),
         filenameValidation = validateNewUserSaarFilename(file.name, {
           identity:
@@ -178,24 +185,23 @@ export function AddUser({
         detected = filenameValidation.valid
           ? saarAccountMetadata(filenameValidation.role, filenameValidation.privilegedTypes)
           : undefined,
-        nextOrganization = prefill.organization || u.organization,
-        nextEmail = prefill.email || u.email,
-        nextAffiliations = read.designation
-          ? withSaarDesignationAffiliation(u.affiliatedOrganizations, read.designation)
-          : derivedAffiliatedOrganizations({
-              ...u,
-              organization: nextOrganization,
-              email: nextEmail
-            }),
-        nextUser = {
-          ...u,
-          last: prefill.last || u.last,
-          first: prefill.first || u.first,
-          middle: prefill.middle || u.middle,
-          organization: nextOrganization,
-          email: nextEmail,
-          affiliatedOrganizations: nextAffiliations,
-          ...(detected ? { roles: detected.roles, privilegedTypes: detected.privilegedTypes } : {})
+        withSaar = (current: UserRecord): UserRecord => {
+          const organization = prefill.organization || current.organization,
+            email = prefill.email || current.email;
+          return {
+            ...current,
+            last: prefill.last || current.last,
+            first: prefill.first || current.first,
+            middle: prefill.middle || current.middle,
+            organization,
+            email,
+            affiliatedOrganizations: read.designation
+              ? withSaarDesignationAffiliation(current.affiliatedOrganizations, read.designation)
+              : derivedAffiliatedOrganizations({ ...current, organization, email }),
+            ...(detected
+              ? { roles: detected.roles, privilegedTypes: detected.privilegedTypes }
+              : {})
+          };
         },
         populated = [
           prefill.last && 'name',
@@ -203,12 +209,20 @@ export function AddUser({
           prefill.email && 'Official Email',
           read.designation && `${read.designation} designation`
         ].filter(Boolean),
+        namedBy = (user: UserRecord) =>
+          JSON.stringify([user.last, user.first, user.middle, user.organization, user.roles]);
+      let nextUser = withSaar(latestUser.current),
         canonicalName = await validateManualEvidenceSelection(nextUser, kind, file);
+      // The check above also takes a moment; apply the SAAR to anything typed during it too.
+      const latest = withSaar(latestUser.current);
+      if (namedBy(latest) !== namedBy(nextUser))
+        canonicalName = await validateManualEvidenceSelection(latest, kind, file);
+      nextUser = latest;
       setU({
         ...nextUser,
         extractionProvenance: mergeExtractionProvenance(
           nextUser.extractionProvenance,
-          saarExtractionProvenance(read, file.name, nextOrganization)
+          saarExtractionProvenance(read, file.name, nextUser.organization)
         )
       });
       setUploads(current => ({ ...current, [kind]: file }));
