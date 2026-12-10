@@ -43,16 +43,20 @@ test('Read-Only Access marks the whole page read-only and keeps lookup', async (
 
 test('a mapped Full Access session switches to Read-Only Access and back without restarting', async () => {
   await openMappedPage();
+  // The session records the new access before the page shows it, so wait for what the operator sees.
+  const switched = async (mode: 'read-only' | 'full', what: string) => {
+    await until(() => app().classList.contains('read-only-mode') === (mode === 'read-only'), what);
+    await until(() => accessMode() === mode, what);
+  };
   fireEvent.click(button('Switch to Read-Only Access'));
-  await until(() => accessMode() === 'read-only', 'Read-Only Access');
-  assert.ok(app().classList.contains('read-only-mode'));
+  await switched('read-only', 'Read-Only Access');
   fireEvent.click(switchButton('banner'));
-  await until(() => accessMode() === 'full', 'Full Access from the banner');
-  assert.ok(!app().classList.contains('read-only-mode'));
+  await switched('full', 'Full Access from the banner');
   fireEvent.click(button('Switch to Read-Only Access'));
-  await until(() => accessMode() === 'read-only', 'Read-Only Access');
+  await switched('read-only', 'Read-Only Access');
   fireEvent.click(switchButton('header'));
-  await until(() => accessMode() === 'full', 'Full Access from the header');
+  await switched('full', 'Full Access from the header');
+  assert.ok(button('Switch to Read-Only Access'));
 });
 
 test('neither switch works before a system folder is mapped', async () => {
