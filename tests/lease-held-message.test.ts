@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { readPageSource } from './page-source.ts';
-import { codeMatch, codeDoesNotMatch, codeIndex } from './code-match.ts';
+import { codeDoesNotMatch } from './code-match.ts';
 
 // A second operator choosing Full Access and mapping a folder that another operator has open is refused by the launcher.
 // The message used to say only that "another operator holds the exclusive mapped-folder lease", with no next step.
@@ -16,30 +15,4 @@ test('a folder open in Full Access elsewhere is refused with a next step', () =>
   codeDoesNotMatch(program, /holds the exclusive mapped-folder lease/);
 });
 
-test('Switch to Full Access while another operator has it stays in Read-Only with healthy storage and no error report', () => {
-  const page = readPageSource(),
-    start = codeIndex(
-      page,
-      'if(error instanceof SessionLeaseLostError){await downgradeLauncherSession()'
-    ),
-    branch = page.slice(
-      start,
-      codeIndex(
-        page,
-        "const reported=await reportOperationalError('Switch to Full Access failed.'",
-        start
-      )
-    );
-  assert.ok(start >= 0);
-  codeMatch(
-    branch,
-    /setAccessMode\('read-only'\);lastActivity\.current=Date\.now\(\);setSessionState\('active'\);setSessionMessage\(''\);/,
-    'the switch set the session to starting, so it must be made active again or the header buttons stay disabled'
-  );
-  codeMatch(branch, /updateHealth\(systemId,\{status:'healthy'/);
-  codeMatch(
-    branch,
-    /notify\(`\$\{error\.message\} Read-Only Access remains active; choose Switch to Full Access again after they log off\.`,'info','Full Access Is in Use'\);return\}/
-  );
-  codeDoesNotMatch(branch, /reportOperationalError|activateReadOnlyRecovery/);
-});
+// Switching to Full Access while another operator has it is covered by tests/access-mode-session.test.ts.
