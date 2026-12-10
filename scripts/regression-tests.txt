@@ -143,6 +143,7 @@ tests/page-system-columns.test.ts
 tests/page-organization-contacts.test.ts
 tests/page-dashboard.test.ts
 tests/page-add-user.test.ts
+tests/page-sync.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

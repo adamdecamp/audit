@@ -25,7 +25,7 @@ test('the action menus are styled', () => {
 
 test('local changes and the last five operations remain visible', () => {
   // The header showing the indicator is checked in tests/operator-dashboard-header.test.ts.
-  codeMatch(page, /<LiveProcessingStatus source=\{processingLive\} history=\{operationHistory\}/);
+  // A finished Sync listed in Recent Activity on the whole page is run in tests/page-sync.test.ts.
   codeMatch(history, /\.slice\(0,5\)/);
   // The status check behind the indicator, including Read-Only Access never asking the launcher, runs in
   // tests/session-change-watch.test.ts.
@@ -33,7 +33,7 @@ test('local changes and the last five operations remain visible', () => {
 
 test('dialogs trap focus, close with Escape, and restore focus', () => {
   // The window's focus trap, Escape, and focus return are checked by rendering it in tests/accessible-modal.test.ts.
-  assert.match(page, /<AccessibleModal label="Choose Sync Scope"/);
+  // The Sync scope window opening as a labeled window is run on the whole page in tests/page-sync.test.ts.
   // Every pop-up window goes through AccessibleModal. Checked in every component file, not only the page, so a
   // hand-built window in a split-out file cannot slip past.
   const componentFiles = readdirSync('app/components').filter(name => name.endsWith('.tsx'));
