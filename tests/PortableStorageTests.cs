@@ -129,7 +129,7 @@ internal static class PortableStorageTests
         }
     }
 
-    private static string Database(string email)
+    internal static string Database(string email)
     {
         var system = new Dictionary<string, object> { { "id", "system-1" }, { "name", "Test System" }, { "type", "Administrative" }, { "organization", "GOV" }, { "archived", false } };
         var user = new Dictionary<string, object> { { "id", "user-1" }, { "systemId", "system-1" }, { "organization", "GOV" }, { "last", "Shaw" }, { "first", "Vivian" }, { "middle", "" }, { "email", email }, { "disabled", false }, { "roles", new object[] { "General" } }, { "privilegedUsernames", new object[0] }, { "privilegedTypes", new object[0] }, { "artifacts", new object[0] }, { "changes", new object[0] } };
@@ -1658,6 +1658,7 @@ internal static class PortableStorageTests
         competingStorage.Dispose();
         RunLauncherE2E(Path.GetDirectoryName(root));
         LauncherRoutingTests.Run(Path.GetDirectoryName(root));
+        StorageBehaviorTests.Run(Path.GetDirectoryName(root));
 
         Console.WriteLine("Portable storage integration tests passed.");
         return 0;
