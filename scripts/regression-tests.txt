@@ -136,6 +136,7 @@ tests/sync-identity-review.test.ts
 tests/sync-review.test.ts
 tests/directory-header.test.ts
 tests/document-renamer-modal.test.ts
+tests/page-access-and-display.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

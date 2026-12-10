@@ -132,11 +132,7 @@ test('the User Record leads with next steps, the read-only banner offers the swi
     /onSwitchAccess=\{\(\)=>void switchAccessMode\(\)\} switchAccessDisabled=\{syncRunning\|\|sessionState!=='active'\|\|!rootFor\(effectiveSelected\)\}/,
     'the banner button uses the same switch and the same limits as the existing one'
   );
-  codeMatch(page, /<a className="skip-link" href="#user-directory">Skip to User Directory<\/a>/);
-  assert.match(
-    page,
-    /<section className="directory" id="user-directory" tabIndex=\{-1\} aria-label="User Directory">/
-  );
+  // The skip link and the User Directory it focuses are rendered in tests/page-access-and-display.test.ts.
   // Where a window's focus starts and returns, and Esc closing it, are checked by rendering it in
   // tests/accessible-modal.test.ts.
 });
