@@ -134,6 +134,7 @@ tests/session-panels.test.ts
 tests/message-automation.test.ts
 tests/sync-identity-review.test.ts
 tests/sync-review.test.ts
+tests/directory-header.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts

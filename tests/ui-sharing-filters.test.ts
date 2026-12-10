@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readPageSource } from './page-source.ts';
-import { codeMatch, codeIncludes, codeIndex } from './code-match.ts';
+import { codeMatch } from './code-match.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const page = readPageSource(),
-  header = read('app/components/DirectoryHeader.tsx'),
   share = read('app/components/ShareWithOrganizationsModal.tsx'),
   contacts = read('app/components/UserOrganizationContacts.tsx'),
   status = read('app/components/OrganizationStatusModal.tsx');
@@ -26,67 +25,9 @@ test('the User Record shows the contacts for the user’s organization', () => {
   assert.match(contacts, /No contacts are recorded for \{organization\}/);
 });
 
-test('quick views start from the default filters and the less-used filters sit under More Filters', () => {
-  for (const label of [
-    'Not Compliant',
-    'Overdue',
-    'Missing Items',
-    'SAAR Missing',
-    'Official Email Missing'
-  ])
-    assert.ok(codeIncludes(header, `label:'${label}'`), `${label} is a quick view`);
-  // The Due Soon view names the selected system's window, such as Due Within 30 Days.
-  assert.ok(
-    codeIncludes(
-      header,
-      "{label:props=>props.dueSoonLabel,matches:props=>props.statusFilter==='Due Within 30 Days'"
-    ),
-    'Due Soon is a quick view'
-  );
-  codeMatch(
-    header,
-    /onClick=\{\(\)=>\{props\.onReset\(\);view\.apply\(props\)\}\}/,
-    'a view resets the other filters first'
-  );
-  codeMatch(
-    header,
-    /aria-pressed=\{activeCount===1&&view\.matches\(props\)\}/,
-    'a view is shown as selected only while it is the only filter'
-  );
-  const visible = header.slice(
-      header.indexOf('<div className="filters">'),
-      codeIndex(header, '{showMore&&')
-    ),
-    more = header.slice(
-      codeIndex(header, '{showMore&&'),
-      header.indexOf('<div className="directory-subbar">')
-    );
-  for (const label of [
-    'Search User Directory',
-    'User Compliance Filter',
-    'Compliance Status Filter',
-    'Storage Organization Filter'
-  ])
-    assert.ok(visible.includes(`aria-label="${label}"`), `${label} is always visible`);
-  for (const label of [
-    'User Status Filter',
-    'Artifact Filter',
-    'Role Filter',
-    'Privileged User Type Filter',
-    'SAAR Status Filter',
-    'Official Email Filter',
-    'Affiliated Organization Filter'
-  ])
-    assert.ok(more.includes(`aria-label="${label}"`), `${label} is under More Filters`);
-  codeMatch(
-    header,
-    /const showMore=moreOpen\|\|moreActive>0;/,
-    'a filter that is narrowing the list is never hidden'
-  );
-});
+// Quick Views and More Filters are rendered in tests/directory-header.test.ts.
 
 test('Share with Organizations replaces the status-file button and opens each format with the organizations chosen', () => {
-  codeMatch(header, /onClick=\{props\.onSnapshot\}>Share with Organizations<\/button>/);
   codeMatch(page, /onSnapshot=\{\(\)=>setModal\('share'\)\}/);
   codeMatch(
     page,

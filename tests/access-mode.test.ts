@@ -7,10 +7,6 @@ import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
 const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
-const directoryHeader = readFileSync(
-  new URL('../app/components/DirectoryHeader.tsx', import.meta.url),
-  'utf8'
-);
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
 const policy = readFileSync(
   new URL('../portable-launcher/LauncherPolicy.cs', import.meta.url),
@@ -74,10 +70,7 @@ test('Full Access requires startup integrity verification and safely falls back 
 
 test('Read-Only controls expose lookup without mutation workflows', () => {
   // The header's Read-Only actions are rendered in tests/operator-dashboard-header.test.ts.
-  codeMatch(
-    directoryHeader,
-    /props\.canWrite&&<>[\s\S]{0,200}props\.onSnapshot[\s\S]{0,200}props\.onExport[\s\S]{0,200}props\.onAdd/
-  );
+  // The User Directory's Read-Only actions are rendered in tests/directory-header.test.ts.
   codeMatch(page, /system\.archived\|\|trackerWindow\(\)\.__trackerAccessMode==='read-only'/);
   codeMatch(page, /accessMode==='read-only'\)\{setStatusFilter\(state\)/);
 });
