@@ -39,13 +39,9 @@ test('a missing section forgets nothing and no section forgets everything', () =
 test('windows that save in place mark the saved section, not the whole window', () => {
   const cases: [string, RegExp[]][] = [
     [
+      // Checked by rendering Manage Systems in tests/systems-modal.test.ts.
       'SystemsModal.tsx',
-      [
-        /requirementPolicy:requirements\.policy\}\);markSaved\(editRef\.current\);setEditing\(null\)/,
-        /markSaved\(addRef\.current\);setName\(''\)/,
-        /className="form-grid add-system" ref=\{addRef\}/,
-        /className="form-grid system-edit" ref=\{editRef\}/
-      ]
+      []
     ],
     [
       'OrganizationsModal.tsx',

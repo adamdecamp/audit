@@ -17,7 +17,6 @@ tests/outlook-held-last-status.test.ts
 tests/verify-storage-last-saved.test.ts
 tests/system-edit.test.ts
 tests/add-user-duplicate-email.test.ts
-tests/duplicate-system-name.test.ts
 tests/folder-choice-expiry.test.ts
 tests/future-evidence-date.test.ts
 tests/dashboard-stats.test.ts
@@ -54,7 +53,6 @@ tests/contact-no-changes.test.ts
 tests/document-renamer-preview.test.ts
 tests/error-utils.test.ts
 tests/error-reporting.test.ts
-tests/log-off-unmapped.test.ts
 tests/notification-missing-email-note.test.ts
 tests/notice-signed-documents.test.ts
 tests/manifest-validation.test.ts
@@ -131,6 +129,8 @@ tests/session-change-watch.test.ts
 tests/accessible-modal.test.ts
 tests/focus-trap-behavior.test.ts
 tests/user-modal.test.ts
+tests/systems-modal.test.ts
+tests/operator-dashboard-header.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts
@@ -173,7 +173,6 @@ tests/saar-relabel-keeps-label.test.ts
 tests/user-information-edit.test.ts
 tests/user-field-limits.test.ts
 tests/regression-test-list.test.ts
-tests/system-edit-no-changes.test.ts
 tests/launcher-route-usage.test.ts
 tests/focus-trap.test.ts
 tests/requirement-policy.test.ts

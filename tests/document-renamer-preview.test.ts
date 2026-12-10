@@ -379,10 +379,6 @@ test('Manage Systems supports verified editing and recoverable deletion', () => 
   assert.match(page, /async function updateInformationSystem/);
   assert.match(page, /async function deleteInformationSystem/);
   assert.match(page, /DELETE SYSTEM REGISTRATION/);
-  assert.match(page, /Delete System/);
-  assert.match(
-    page,
-    /Shared evidence, backups, and the mapped database remain available for recovery/i
-  );
+  // Delete System and its recoverable-deletion confirmation are checked in tests/systems-modal.test.ts.
   assert.match(launcher, /action == "forget"/);
 });

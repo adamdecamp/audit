@@ -440,12 +440,7 @@ test('one filename code means one type in every system', () => {
     ),
     [{ name: 'Charlie', types: [badge] }]
   );
-  const modal = read('../app/components/SystemsModal.tsx');
-  codeMatch(
-    modal,
-    /const typeConflict=customTypeConflict\(addedCustomTypes\(requirements\.policy,system\.requirementPolicy\),otherSystemCustomTypes\(systems,system\.id\)\);if\(typeConflict\)\{setEditError\(typeConflict\);return\}/,
-    'the reason shows beside Save Changes'
-  );
+  // Manage Systems showing the reason beside Save Changes is checked in tests/systems-modal.test.ts.
 });
 
 test('a clash already saved on two workstations never blocks other edits, but a new clashing type is still refused', () => {
@@ -808,8 +803,7 @@ test('each system reads its own custom codes, even when another system gives the
     ]
   );
   registerSystemRequirementPolicies([]);
-  const page = readPageSource(),
-    modal = read('../app/components/SystemsModal.tsx');
+  const page = readPageSource();
   codeMatch(
     page,
     /const match=newestMatch\(possible,kind,item=>item\.filename,new Date\(\),systemId\)/
@@ -822,10 +816,7 @@ test('each system reads its own custom codes, even when another system gives the
     /filenameMatchesKind\(item\.filename,(kind|candidate)\)/,
     'Sync reads every file by the synced system'
   );
-  codeMatch(
-    modal,
-    /\{customTypeClashes\(systems\)\.length>0&&<div className="restore-warning" role="alert">/
-  );
+  // Manage Systems flagging the clash is checked in tests/systems-modal.test.ts.
 });
 
 test('Sync and the Document Renamer judge a loose PDF’s name by the system’s own custom codes', async () => {
@@ -927,22 +918,10 @@ test('removing a saved custom type is confirmed first, with how many users have 
     [],
     'a system with no saved types removes nothing'
   );
-  const modal = read('../app/components/SystemsModal.tsx'),
-    page = readPageSource(),
+  const page = readPageSource(),
     editor = read('../app/components/RequirementPolicyEditor.tsx');
-  codeMatch(
-    modal,
-    /if\(typeConflict\)\{setEditError\(typeConflict\);return\}if\(!\(await confirmRemovedTypes\(system,requirements\.policy\)\)\)return;setBusy\(system\.id\);/,
-    'the confirmation comes before anything is saved'
-  );
-  codeMatch(
-    modal,
-    /user\.systemId===system\.id&&user\.artifacts\.some\(artifact=>artifact\.kind===name\)/
-  );
-  assert.match(
-    modal,
-    /Adding the type back with the same name and filename code makes that evidence count again\./
-  );
+  // The confirmation before a removed type is saved, and the evidence count it shows, are checked by rendering
+  // Manage Systems in tests/systems-modal.test.ts.
   codeMatch(page, /<SystemsModal systems=\{systems\} users=\{users\} setSystems=\{setSystems\}/);
   codeDoesNotMatch(
     editor,
