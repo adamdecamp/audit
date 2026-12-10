@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { decodeWorkspaceStatusResponse } from '../app/infrastructure/portable-contracts.ts';
 import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
-import { pageFunction, readPageSource } from './page-source.ts';
+import { readPageSource } from './page-source.ts';
 
 const page = readPageSource();
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
@@ -66,40 +66,9 @@ test('workspace status decoder rejects malformed and contradictory status record
   );
 });
 
-test('Session Commit checks local state before renewing the shared lease or publishing', () => {
-  const publish = [
-    pageFunction('publishSystemWorkspace'),
-    pageFunction('runQueuedEvidenceMoves')
-  ].join('\n');
-  const statusIndex = publish.indexOf("'workspace-status"),
-    noChangeIndex = publish.indexOf('.noChanges'),
-    leaseIndex = publish.indexOf('requireActiveLease(h)'),
-    publicationIndex = publish.indexOf("'workspace-publish");
-  assert.ok(statusIndex >= 0, 'Session Commit must request local workspace status.');
-  assert.ok(
-    noChangeIndex > statusIndex,
-    'Session Commit must evaluate the local no-change result.'
-  );
-  codeMatch(
-    publish.slice(statusIndex, noChangeIndex),
-    /JSON\.stringify\(\{stateHash\}\)/,
-    'Local preflight must send only the bounded state hash, not the full database or CSV.'
-  );
-  assert.ok(
-    leaseIndex < 0 || leaseIndex > noChangeIndex,
-    'A no-op Session Commit must return before any explicit shared-drive lease renewal.'
-  );
-  assert.ok(
-    publicationIndex > noChangeIndex,
-    'Only a real pending change may proceed to shared publication.'
-  );
-  const firstSharedAction =
-    leaseIndex >= 0 ? Math.min(leaseIndex, publicationIndex) : publicationIndex;
-  assert.match(
-    publish.slice(noChangeIndex, firstSharedAction),
-    /\breturn\b/,
-    'The local no-change path must return before any shared action.'
-  );
+// Local status before publication, the hash-only preflight body, no-op returns without any shared action, the phases,
+// and file progress are checked by running publication in tests/workspace-publication-portable.test.ts.
+test('the loopback launcher exposes the local-only workspace status operation', () => {
   assert.match(
     launcher,
     /action == "workspace-status"[\s\S]*?WorkspaceStatus/,
@@ -107,29 +76,10 @@ test('Session Commit checks local state before renewing the shared lease or publ
   );
 });
 
-test('Session Commit reports distinct local, publication, verification, and finalization phases', () => {
+test('Session Commit no longer uses the former catch-all phase', () => {
   const commit = page.slice(
     page.indexOf('async function commitSession'),
     page.indexOf('async function logOff')
-  );
-  const publish = [
-    pageFunction('publishSystemWorkspace'),
-    pageFunction('runQueuedEvidenceMoves')
-  ].join('\n');
-  assert.match(commit, /Checking Local Changes/);
-  assert.match(publish, /Preparing Evidence/);
-  assert.match(publish, /Publishing to Shared Drive/);
-  assert.match(publish, /Verifying Shared Publication/);
-  assert.match(publish, /Finalizing Session Commit/);
-  assert.match(
-    publish,
-    /monitorWorkspacePublication/,
-    'Manual Session Commit must poll the durable launcher journal while publication is running.'
-  );
-  codeMatch(
-    page,
-    /progress\.processed,progress\.total/,
-    'The status bar must show file movement progress, not only an indeterminate stage.'
   );
   codeDoesNotMatch(
     commit,
@@ -173,29 +123,10 @@ test('logoff rechecks local evidence after a clean manual commit even when React
     page.indexOf('async function publishForShutdown'),
     page.indexOf('async function releaseLeaseForShutdown')
   );
-  const statusPath = [
-    pageFunction('publishSystemWorkspace'),
-    pageFunction('runQueuedEvidenceMoves')
-  ].join('\n');
   codeMatch(
     shutdown,
     /const queued=await runQueuedEvidenceMoves\(root,systemId\),result=await withOperationTimeout\(signal=>publishSystemWorkspace\(root,systemId,queued\.systems,queued\.users,signal\)/,
     'Every shutdown path must run queued file moves, then enter the same local preflight used by manual Session Commit.'
-  );
-  assert.match(
-    statusPath,
-    /'workspace-status'/,
-    'The shared shutdown path must observe evidence-only Incoming changes through protected local status.'
-  );
-  codeMatch(
-    statusPath,
-    /if\(nothingToPublish\)[\s\S]*?return/,
-    'Only a no-change result backed by the launcher may skip workspace-publish.'
-  );
-  codeMatch(
-    statusPath,
-    /committedStateHashes\.current\.get\(systemId\)===stateHash&&!status\.dirty&&status\.metadataCurrent&&!status\.evidenceWorkPending/,
-    'the launcher still decides about unpublished saves and local evidence'
   );
   codeDoesNotMatch(
     shutdown,
