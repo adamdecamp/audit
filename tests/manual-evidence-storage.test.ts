@@ -135,8 +135,7 @@ test('encrypted evidence requires the complete filename gate in manual storage a
 });
 
 test('User Directory can directly isolate records with a missing SAAR', () => {
-  // The directory's SAAR filter is rendered in tests/directory-header.test.ts.
-  codeMatch(page, /saarFilter==='SAAR missing'\?statusFor\(u,'SAAR',asOf\)==='Missing'/);
-  assert.match(page, /setSaarFilter\('All SAAR statuses'\)/);
+  // The directory's SAAR filter is rendered in tests/directory-header.test.ts; filtering the page's users by it and
+  // Reset Filters clearing it are run in tests/page-directory-filters.test.ts.
   assert.match(page, /SAAR \$\{saarFilter\}/);
 });

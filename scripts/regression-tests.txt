@@ -137,6 +137,7 @@ tests/sync-review.test.ts
 tests/directory-header.test.ts
 tests/document-renamer-modal.test.ts
 tests/page-access-and-display.test.ts
+tests/page-directory-filters.test.ts
 tests/notification-recipient-count.test.ts
 tests/directory-csv.test.ts
 tests/user-compliance.test.ts
@@ -190,7 +191,6 @@ tests/type-display-names.test.ts
 tests/role-display-names.test.ts
 tests/status-file-system-settings.test.ts
 tests/audit-entry.test.ts
-tests/directory-filter-scope.test.ts
 tests/audit-edition.test.ts
 tests/signed-saar-routing.test.ts
 tests/code-match.test.ts

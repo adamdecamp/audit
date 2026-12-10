@@ -9,6 +9,46 @@ import { MemoryDirectory, asDirectoryHandle } from './memory-directory.ts';
  * test) unmounts it and clears what the page keeps between sessions in this window.
  */
 
+const { runPdfCheck } = await import('../app/application/pdf-check-handler.ts');
+
+/**
+ * The page reads a SAAR's form fields in a background PDF worker, and pdf.js does not run in Node. This stand-in worker
+ * answers the form-field read from a `%saar-email:` comment in the test PDF and runs every other check for real.
+ */
+class PdfWorker {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onerror: ((event: { preventDefault(): void }) => void) | null = null;
+  postMessage(request: { id: number; op: string; bytes: Uint8Array }) {
+    void (async () => {
+      const { id, ...work } = request;
+      try {
+        const value =
+          work.op === 'saar-fields'
+            ? saarFormFields(work.bytes)
+            : await runPdfCheck(work as Parameters<typeof runPdfCheck>[0]);
+        this.onmessage?.({ data: { id, ok: true, value } });
+      } catch (error) {
+        const { name, message } = error as Error;
+        this.onmessage?.({ data: { id, ok: false, name, message } });
+      }
+    })();
+  }
+  terminate() {}
+}
+function saarFormFields(bytes: Uint8Array) {
+  const email = /%saar-email:(\S+)/.exec(new TextDecoder().decode(bytes))?.[1];
+  return email ? { fillable: true, format: 'AcroForm', email } : { fillable: false };
+}
+(globalThis as unknown as { Worker: unknown }).Worker = PdfWorker;
+// Idle workers are closed after a minute. That timer, like the page's other long timers, must not keep the test
+// process running once the tests are done.
+const startTimer = globalThis.setTimeout;
+globalThis.setTimeout = ((run: () => void, delay?: number, ...rest: unknown[]) => {
+  const timer = startTimer(run, delay, ...rest);
+  if ((delay ?? 0) >= 30000) (timer as unknown as { unref?: () => void }).unref?.();
+  return timer;
+}) as typeof setTimeout;
+
 export const { default: Home } = await import('../app/page.tsx');
 const { systemRoots } = await import('../app/services/storage-session.ts');
 
@@ -97,3 +137,59 @@ export async function openMappedPage(folder = new MemoryDirectory('ATLAS')) {
   await addSystem('Atlas');
   return mapFolder(folder);
 }
+
+/** A minimal PDF whose SAAR form gives `email` as the Official Email. */
+const saarPdf = (email: string) =>
+  `%PDF-1.4\n%saar-email:${email}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`;
+
+/**
+ * Adds a General user through Add User with a SAAR named the way the Document Renamer names it; the other
+ * requirements are left Missing through the override.
+ */
+export async function addUser(user: {
+  last: string;
+  first: string;
+  organization?: string;
+  affiliated?: string;
+  email?: string;
+}) {
+  const organization = user.organization ?? 'LM',
+    email = user.email ?? `${user.first}.${user.last}@example.test`.toLowerCase();
+  fireEvent.click(button(/Add User/, document.getElementById('user-directory')!));
+  await until(() => screen.queryAllByLabelText('Last Name').length > 0, 'Add User');
+  const form = screen.getAllByRole('dialog', { name: 'Add User' })[0];
+  const field = (label: string) =>
+    within(form).getByLabelText(new RegExp(`^${label.replace(/[()]/g, '\\$&')}`));
+  const type = (label: string, value: string) =>
+    fireEvent.change(field(label), { target: { value } });
+  fireEvent.drop(within(form).getByRole('group', { name: 'SAAR Upload' }), {
+    dataTransfer: {
+      files: [
+        new File(
+          [saarPdf(email)],
+          `${user.last}_${user.first}_(${organization})_GEN_SAAR_24AUG2026.pdf`
+        )
+      ]
+    }
+  });
+  await settle();
+  type('Last Name', user.last);
+  type('First Name', user.first);
+  type('Storage Organization', organization);
+  if (user.affiliated) type('Affiliated Organization(s)', user.affiliated);
+  fireEvent.click(within(form).getByLabelText(/Override Missing Supporting Evidence/));
+  type('Override Justification', 'Training records are on order.');
+  const add = within(form)
+    .getAllByRole('button', { name: 'Add User' })
+    .find(control => control.className.includes('primary')) as unknown as HTMLButtonElement;
+  await until(() => !add.disabled, 'Add User to be ready');
+  fireEvent.click(add);
+  await until(() => screen.queryAllByLabelText('Last Name').length === 0, 'the user to be added');
+  await settle();
+}
+
+/** The User Directory's rows, by their first cell. */
+export const directoryRows = () =>
+  [...document.querySelectorAll('#user-directory tbody tr')].map(
+    row => row.querySelector('td')?.textContent ?? ''
+  );
