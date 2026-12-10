@@ -488,10 +488,11 @@ internal sealed partial class TrackerContext : ApplicationContext
         }
     }
 
-    private Task<string> ChooseFolder() { return ChooseFolder("Select the Shared Folder for This Information System", null, true); }
+    partial void ChooseFolderForTests(ref Task<string> choice); private Task<string> ChooseFolder() { return ChooseFolder("Select the Shared Folder for This Information System", null, true); }
 
     private Task<string> ChooseFolder(string description, string initialPath, bool allowCreate)
     {
+        Task<string> testChoice = null;ChooseFolderForTests(ref testChoice);if (testChoice != null) return testChoice; // Only the C# tests (no window) implement this; elsewhere the compiler drops the call.
         var result = new TaskCompletionSource<string>();
         dispatcher.BeginInvoke(new Action(delegate
         {
