@@ -4,11 +4,11 @@ import { asDirectoryHandle, filePaths, memoryFolderWith } from './memory-directo
 import { type UserRecord } from '../app/domain/tracker-models.ts';
 
 // Deleting a user archives that user's evidence and nothing else. These tests run the archive step against an
-// in-memory system folder, scanning it the way a browser-mapped folder is scanned.
+// in-memory system folder, scanning it the way shutdown scans a browser-mapped folder.
 
 // Storage writes renew the browser session lease, which reads its session id from the window.
 (globalThis as { window?: unknown }).window = { __trackerSessionId: 'test-session' };
-const { archiveAllUserEvidence, refreshEvidenceLocations } =
+const { archiveAllUserEvidence, locateEvidenceForCheck } =
   await import('../app/services/evidence-storage.ts');
 
 const cyberCert =
@@ -60,8 +60,7 @@ async function deleteJacob() {
     asDirectoryHandle(root),
     jacob,
     [jacob, ann],
-    (directory, onProgress) =>
-      refreshEvidenceLocations(directory, onProgress, undefined, undefined, true),
+    locateEvidenceForCheck,
     (_processed, _total, filename) => progress.push(filename)
   );
   return { root, result, progress };
