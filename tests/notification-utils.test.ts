@@ -17,8 +17,7 @@ import {
   qualificationMemoTemplatePattern,
   userAgreementTemplateFilename
 } from '../app/application/notification-utils.ts';
-import { readPageSource } from './page-source.ts';
-import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
+import { codeDoesNotMatch } from './code-match.ts';
 
 test('creates the approved missing-artifact message', () => {
   const message = notificationBody('Missing', 'DoD Cyber Cert');
@@ -292,32 +291,10 @@ test('every Outlook draft subject uses Tag — System — Topic — Detail', () 
     'Action Required — Information System — User Agreement — Missing',
     'blank systems get a label and line breaks never reach the subject'
   );
-  const page =
-      readPageSource() +
-      readFileSync(
-        new URL('../app/components/OrganizationStatusModal.tsx', import.meta.url),
-        'utf8'
-      ) +
-      readFileSync(
-        new URL('../app/application/organization-share-email.ts', import.meta.url),
-        'utf8'
-      ),
-    organizationEmail = readFileSync(
-      new URL('../app/application/organization-report-email.ts', import.meta.url),
-      'utf8'
-    );
-  assert.equal(
-    (codeMatchText(page, /subject[=:]outlookDraftSubject\(/g) ?? []).length,
-    4,
-    'all four draft builders (two user notices, the Status File, and the CSV) use the shared subject'
-  );
-  codeMatch(page, /subject:organizationReportSubject\(/);
-  codeMatch(
-    organizationEmail,
-    /return outlookDraftSubject\('For Review'/,
-    'organization Compliance Snapshot emails use the shared subject too'
-  );
-  assert.equal(/subject=`/.test(page), false, 'no draft builds its own subject template');
+  // Each draft builder's exact subject (both user notices, the Status File, the CSV, and the organization Compliance
+  // Snapshot email) is checked where the draft is built: tests/message-automation.test.ts,
+  // tests/notification-drafts.test.ts, tests/organization-share-email.test.ts, tests/organization-report-email.test.ts,
+  // and tests/compliance-report-email.test.ts.
 });
 
 test('every filename format the notices and the User Guide give passes the app’s own storage check', async () => {

@@ -318,9 +318,7 @@ test('a draft batch is audited and recorded, then the launcher opens it in Outlo
   const draft = run.requests.find(request => request.action === 'outlook-draft')!;
   const sent = draft.body as Record<string, unknown>;
   assert.equal(sent.bcc, 'brown@example.test');
-  assert.match(String(sent.subject), /Atlas/);
-  assert.match(String(sent.subject), /Cyber Awareness/);
-  assert.match(String(sent.subject), /Due Within 45 Days/);
+  assert.equal(sent.subject, 'Action Required — Atlas — Cyber Awareness — Due Within 45 Days');
   assert.match(String(sent.body), /your Cyber Awareness is due within 45 days\./);
   assert.equal(sent.templateType, null, 'no attachment');
   assert.deepEqual(sent.auditSystemIds, ['system-1']);
