@@ -160,10 +160,7 @@ test('startup uses a protected verified local cache while shared verification ru
 test('VPN startup reads only the selected system and reuses its verified manifest', () => {
   const startup = pageFunction('restoreSavedMappings');
   assert.match(startup, /unrelated system folders were not opened/);
-  assert.match(
-    storage,
-    /SaveLocalManifestCache\(Root\(systemId\), json\.Serialize\(manifestDatabase\), manifestSha256\)/
-  );
+  // The startup check caching the database it verified is run in tests/StorageBehaviorTests.cs.
   assert.match(storage, /\{ "manifest", manifestDatabase \}/);
 });
 
@@ -406,13 +403,11 @@ test('workspace publication streams evidence and appends bounded progress withou
     storage.indexOf('public string PublishWorkspace'),
     storage.indexOf('private PublicationEvidence PreparePublicationDestination')
   );
-  assert.match(publish, /recoverUnindexedLocalEvidence && Directory\.Exists\(localOrganizations\)/);
-  assert.match(publish, /if \(!databaseChangePending && evidenceFastPath\)/);
+  // One-time recovery of unindexed local evidence and the no-changes fast path are run in tests/PortableStorageTests.cs.
   assert.match(
     publish,
     /evidenceFastPath \? new Dictionary<string, string>[\s\S]*?: PrepareLocalPublicationEvidence/
   );
-  assert.match(publish, /"noChanges", true/);
   assert.match(page, /Checking Local Changes/);
   codeDoesNotMatch(page, /Compressing and Verifying Local Evidence/);
   assert.match(publicationRecovery, /StreamVerifiedEvidenceCopy\(item\.Source, temporary/);
@@ -443,20 +438,8 @@ test('Session Commit preflight is constant-time local metadata and never opens t
     /ReadLocalWorkspaceDatabase|ReadLocalEvidenceMap|PrepareLocalPublicationEvidence|Directory\.Enumerate|EnumerateDirectoryEntries|FileHashWithRetry|Sha256Stream/,
     'Local preflight must use its bounded status record rather than scan, decrypt, enumerate, or hash records and evidence.'
   );
-  assert.match(
-    policy,
-    /workspace-status/,
-    'The launcher policy must explicitly classify local Session Commit preflight.'
-  );
-  const serialization = policy.slice(
-    policy.indexOf('StorageActionRequiresSerialization'),
-    policy.indexOf('StorageActionRequiresLease')
-  );
-  assert.match(
-    serialization,
-    /workspace-status/,
-    'Local Session Commit preflight must not wait behind network storage serialization.'
-  );
+  // The launcher policy not queueing local Session Commit preflight behind network storage is run in
+  // tests/PortableStorageTests.cs.
 });
 
 test('publication receipts are sharded per organization and file hashes stream with per-operation reuse', () => {
