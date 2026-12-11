@@ -45,6 +45,8 @@ test('local Complete evidence is never treated as a publication source', () => {
     new URL('../portable-launcher/PublicationRecovery.cs', import.meta.url),
     'utf8'
   );
+  // A local Complete copy staying out of publication is run in tests/StorageBehaviorTests.cs. The launcher guards it
+  // twice (here and in publication recovery), so each guard keeps its own check below.
   assert.match(storage, /IsFinalCompleteLocalEvidencePath\(workspaceRoot, source\)/);
   assert.match(storage, /local Complete copy was excluded from publication/);
   assert.match(
@@ -292,10 +294,7 @@ test('startup reuses a recently fully verified audit checkpoint; explicit checks
 
 test('Windows change notifications are advisory hints with overflow fallback to authoritative scans', () => {
   assert.match(storage, /new FileSystemWatcher\(organizations\)/);
-  assert.match(storage, /watcher\.Error \+= failed/);
-  assert.match(storage, /state\.Overflowed = true/);
-  assert.match(storage, /SuggestedChangeHintOrganization/);
-  assert.match(storage, /CompleteChangeHintScan/);
+  // A watcher error making the next Sync scan every organization is run in tests/StorageBehaviorTests.cs.
   assert.match(storage, /PrioritizedDirectories/);
   const pipeline = storage.slice(
     storage.indexOf('public string RunSyncPipeline'),
@@ -312,7 +311,8 @@ test('manifest refresh uses checksum and metadata before rereading the shared da
   assert.match(reader, /ReadManifestChecksumHash/);
   assert.match(reader, /cached\.SharedSha256/);
   assert.match(reader, /info\.Length == cached\.SharedLength/);
-  assert.match(reader, /cacheHit = true;return cached\.Manifest/);
+  // Serving an unchanged shared database from the verified cache, and reading it again once its modification time
+  // changes, is run in tests/StorageBehaviorTests.cs.
 });
 
 test('authoritative database is organization-sharded while the launcher preserves the logical manifest contract', () => {

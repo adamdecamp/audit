@@ -44,10 +44,13 @@ internal static class StorageBehaviorTests
             RunUnchangedCsvBackup(storage, root);
             RunStartupAuditReverification(storage, root);
             RunLegacySnapshotListed(storage, root);
+            RunSharedManifestCache(storage, root);
         }
         RunShardTampering(parent);
         RunShutdownBackupFlush(parent);
         RunRetiredPerformanceLogs(parent);
+        RunCompleteCopyNotPublished(parent);
+        RunChangeWatcherOverflow(parent);
     }
 
     private static int Concurrency(string root, long probeMilliseconds, int count)
@@ -223,6 +226,83 @@ internal static class StorageBehaviorTests
             Assert(storage.MapForFullSession("retired", root, "retired-session"), "The retired-log test must acquire its lease.");
             Assert(!Directory.Exists(retired), "Opening a system for Full Access should remove retired performance logs.");
             Assert(Directory.Exists(Path.Combine(cacheDirectory, "performance-cache")), "Only the retired Performance folders are removed.");
+        }
+    }
+
+    private static string MappingSource(PortableStorage storage, string systemId)
+    {
+        var mappings = (Dictionary<string, object>)Json.DeserializeObject(storage.CachedMappings());
+        return ((object[])mappings["mappings"]).Cast<Dictionary<string, object>>().Where(item => Convert.ToString(item["storageId"]) == systemId).Select(item => Convert.ToString(item["source"])).Single();
+    }
+
+    // Reopening a mapped system reuses the locally verified copy of an unchanged shared database instead of reading
+    // it again; a change to the shared file's modification time reads and verifies it again.
+    private static void RunSharedManifestCache(PortableStorage storage, string root)
+    {
+        Assert(MappingSource(storage, "behavior") == "shared-cache", "An unchanged shared database should be served from the verified local cache.");
+        string manifest = Path.Combine(root, "System", "information-system-user-tracker.json");
+        File.SetLastWriteTimeUtc(manifest, File.GetLastWriteTimeUtc(manifest).AddSeconds(-5));
+        Assert(MappingSource(storage, "behavior") == "shared", "A shared database whose modification time changed should be read and verified again.");
+        Assert(MappingSource(storage, "behavior") == "shared-cache", "The database verified again should be cached for the next read.");
+    }
+
+    // A pending upload whose local copy sits in an organization's Complete folder is a finished record kept for
+    // reference: publishing must not resubmit it, and must say so.
+    private static void RunCompleteCopyNotPublished(string parent)
+    {
+        string shared = Path.Combine(parent, "complete-copy-share"), cache = Path.Combine(parent, "complete-copy-cache", "mappings.json");
+        Directory.CreateDirectory(shared);Directory.CreateDirectory(Path.GetDirectoryName(cache));
+        using (var storage = new PortableStorage("DOMAIN\\complete-copy", cache))
+        {
+            Assert(storage.MapForFullSession("complete-copy", shared, "complete-copy-session"), "The Complete copy test must acquire its lease.");
+            var database = (Dictionary<string, object>)Json.DeserializeObject(PortableStorageTests.Database("complete@example.mil"));var user = (Dictionary<string, object>)((object[])database["users"])[0];
+            storage.PublishWorkspace("complete-copy", Encoding.UTF8.GetBytes(Json.Serialize(new Dictionary<string, object> { { "database", database }, { "csv", "initial" } })));
+            string workspace = storage.LocalWorkspacePath("complete-copy"), incoming = Path.Combine(workspace, "Organizations", "GOV"), complete = Path.Combine(incoming, "GOV Complete");
+            string name = "Shaw_Vivian_(GOV)_DoD_Cyber_Cert_16OCT2026.pdf.zip", relative = "Organizations/GOV/GOV DoD Cyber Cert/" + name;
+            byte[] bytes = PortableStorageTests.EvidenceZip(name.Substring(0, name.Length - 4), PortableStorageTests.PdfBytes());
+            storage.StoreEvidence("complete-copy", "GOV", "DoD Cyber Cert", name, bytes);
+            Directory.CreateDirectory(complete);File.Move(Path.Combine(incoming, name), Path.Combine(complete, name));
+            // Record the upload as sitting in the Complete folder, as a later local move would leave it.
+            string mapPath = Path.Combine(workspace, "System", "workspace-evidence.json");
+            string map = Convert.ToString(Call(storage, "ReadProtectedLocalJson", mapPath, "workspace-evidence", 50L * 1024 * 1024)), moved = map.Replace("\"localPath\":\"Organizations/GOV/" + name, "\"localPath\":\"Organizations/GOV/GOV Complete/" + name);
+            Assert(moved != map, "The upload should be recorded in the local evidence map.");
+            Call(storage, "WriteProtectedLocalJson", mapPath, "workspace-evidence", moved);
+            user["artifacts"] = new object[] { new Dictionary<string, object> { { "kind", "DoD Cyber Cert" }, { "filename", name }, { "path", relative }, { "sha256", PortableStorageTests.Sha256(bytes) } } };
+            var result = (Dictionary<string, object>)Json.DeserializeObject(storage.PublishWorkspace("complete-copy", Encoding.UTF8.GetBytes(Json.Serialize(new Dictionary<string, object> { { "database", database }, { "csv", "complete" } }))));
+            string warnings = String.Join(" | ", ((object[])result["completionErrors"]).Select(Convert.ToString));
+            Assert(!File.Exists(Path.Combine(shared, relative.Replace('/', Path.DirectorySeparatorChar))), "A local Complete copy must not be published to the shared folder.");
+            Assert(warnings.Contains(name) && warnings.Contains("Complete copy"), "Publishing should name the Complete copy it left out: " + warnings);
+            Assert(File.Exists(Path.Combine(complete, name)), "The local Complete copy is kept.");
+            storage.ReleaseLease("complete-copy", "complete-copy-session");
+        }
+    }
+
+    private static bool NoHintChanges(PortableStorage storage, string systemId, out string suggested)
+    {
+        object[] arguments = { systemId, false, 0 };
+        MethodInfo method = typeof(PortableStorage).GetMethod("SuggestedChangeHintOrganization", Instance);
+        suggested = (string)method.Invoke(storage, arguments);
+        return (bool)arguments[1];
+    }
+
+    // Routine Sync scans only the organizations the folder watcher saw change. If the watcher reports an error, such
+    // as a buffer overflow on a busy share, its list is incomplete, so the next Sync scans everything.
+    private static void RunChangeWatcherOverflow(string parent)
+    {
+        string root = Path.Combine(parent, "change-watcher"), cache = Path.Combine(parent, "change-watcher-cache", "mappings.json");
+        Directory.CreateDirectory(Path.Combine(root, "Organizations", "GOV"));Directory.CreateDirectory(Path.GetDirectoryName(cache));
+        using (var storage = new PortableStorage("DOMAIN\\change-watcher", cache))
+        {
+            storage.Map("watched", root);
+            Call(storage, "CompleteChangeHintScan", "watched", null, true);
+            string suggested;
+            Assert(NoHintChanges(storage, "watched", out suggested) && suggested == null, "After a full scan with no changes seen, routine Sync can skip the scan.");
+            var watchers = (System.Collections.IDictionary)typeof(PortableStorage).GetField("changeWatchers", Instance).GetValue(storage);
+            var watcher = (FileSystemWatcher)watchers["watched"];
+            typeof(FileSystemWatcher).GetMethod("OnError", Instance).Invoke(watcher, new object[] { new ErrorEventArgs(new InternalBufferOverflowException()) });
+            Assert(!NoHintChanges(storage, "watched", out suggested) && suggested == null, "After a watcher error, routine Sync must scan every organization.");
+            Call(storage, "CompleteChangeHintScan", "watched", null, true);
+            Assert(NoHintChanges(storage, "watched", out suggested), "A full scan after the error restores the change hints.");
         }
     }
 }

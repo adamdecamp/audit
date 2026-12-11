@@ -116,7 +116,7 @@ internal static class PortableStorageTests
     internal static string Sha256(byte[] bytes) { using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(); }
     private static bool IsSha256(string value) { return !String.IsNullOrWhiteSpace(value) && value.Length == 64 && value.All(character => (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f') || (character >= 'A' && character <= 'F')); }
 
-    private static byte[] EvidenceZip(string entryName, byte[] contents)
+    internal static byte[] EvidenceZip(string entryName, byte[] contents)
     {
         using (var memory = new MemoryStream())
         {
