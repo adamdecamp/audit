@@ -312,24 +312,42 @@ test('the editor adds, names, and removes custom types and explains what to fix'
   );
 });
 
-test('removing a custom type never deletes an exception filed under it', () => {
-  const service = read('../app/application/manifest-service.ts');
-  codeMatch(
-    service,
-    /const kindsBySystem=new Map\(systems\.map\(system=>\[system\.id,new Set\(evidenceKindsUnder\(system\.requirementPolicy\?\?defaultRequirementPolicy\)\)\]\)\);/
-  );
-  codeMatch(
-    service,
-    /const exceptionKindKept=\(systemKinds:Set<string>\|undefined,kind:string\)=>!!systemKinds\?\.has\(kind\)\|\|customTypeNameShape\(kind\);/
-  );
-  codeMatch(
-    service,
-    /exceptionKindKept\(systemKinds,canonicalArtifactKind\(\(exception as ComplianceException\)\.artifact\)\)/
-  );
-  codeDoesNotMatch(
-    service,
-    /artifactKinds\.includes/,
-    'no exception is checked against the built-in list alone'
+test('removing a custom type never deletes an exception filed under it', async () => {
+  const { decodeTrackerManifest } = await import('../app/application/manifest-service.ts');
+  const { currentManifestVersion } = await import('../app/application/data-migrations.ts');
+  const { applicationVersion } = await import('../app/lib/version.ts');
+  const exception = (id: string, artifact: string) => ({
+    id,
+    artifact,
+    reason: 'Approved',
+    approvedBy: 'Approver',
+    createdAt: '2026-11-01T00:00:00.000Z',
+    createdBy: 'Operator',
+    expiresOn: '2026-12-31'
+  });
+  const decoded = decodeTrackerManifest({
+    version: currentManifestVersion,
+    minimumApplicationVersion: applicationVersion,
+    lastWriterVersion: applicationVersion,
+    recognitionAliases: [],
+    // The system no longer defines Badge Training.
+    systems: [{ id: 'sys-1', name: 'Atlas', type: 'GSS', organization: 'GOV', archived: false }],
+    users: [
+      {
+        ...user('sys-1', []),
+        exceptions: [
+          exception('kept-built-in', 'DoD Cyber Cert'),
+          exception('kept-removed-custom', 'Badge Training'),
+          exception('dropped', '../not a type!')
+        ]
+      }
+    ]
+  });
+  assert.ok(decoded, 'the manifest loads');
+  assert.deepEqual(
+    decoded.users[0].exceptions?.map(item => item.id),
+    ['kept-built-in', 'kept-removed-custom'],
+    'only a name no type could have is dropped'
   );
 });
 
@@ -337,12 +355,7 @@ test('a saved custom type keeps its name and code, because its evidence is filed
   const draft = draftFromPolicy(badgePolicy);
   assert.equal(draft.rows.at(-1)!.saved, true);
   assert.equal(newCustomRow().saved, undefined, 'a new type can still be named');
-  const editor = read('../app/components/RequirementPolicyEditor.tsx');
-  codeMatch(editor, /value=\{row\.kind\} readOnly=\{row\.saved\}/);
-  codeMatch(
-    editor,
-    /aria-label=\{`\$\{label\} Filename Code`\} maxLength=\{40\} readOnly=\{row\.saved\}/
-  );
+  // The editor keeping a saved type's name and code read-only is rendered in tests/requirement-policy-editor.test.ts.
 });
 
 test('Use Built-in Rules resets the built-in rules and keeps the system’s custom types', () => {
@@ -376,15 +389,11 @@ test('Use Built-in Rules resets the built-in rules and keeps the system’s cust
     defaultRequirementPolicy.requirements,
     'the built-in types follow the built-in rules'
   );
-  codeMatch(
-    read('../app/components/RequirementPolicyEditor.tsx'),
-    /onClick=\{\(\)=>onChange\(builtInRulesKeepingCustomTypes\(draft\)\)\}>Use Built-in Rules</
-  );
+  // The editor's Use Built-in Rules button is rendered in tests/requirement-policy-editor.test.ts.
 });
 
 test('a short custom type name never makes an organization folder look like a type folder', () => {
   const storage = readPortableStorageSource(),
-    systemStorage = read('../app/services/system-storage.ts'),
     evidence = read('../app/services/evidence-storage.ts');
   assert.match(
     storage,
@@ -396,10 +405,7 @@ test('a short custom type name never makes an organization folder look like a ty
     storage,
     /if \(IsManagedStorageDirectory\(name\) \|\| IsArtifactStorageDirectory\(directory\) \|\| reparsePoint\) continue;/
   );
-  codeMatch(
-    systemStorage,
-    /if\(artifactKinds\.includes\(kind\)\)return value===folder\|\|value\.endsWith\(` \$\{folder\}`\);return value===folder\|\|!!parentName\.trim\(\)&&value===organizationArtifactStorageFolder\(kind,parentName\.trim\(\)\)\?\.toLowerCase\(\)/
-  );
+  // The browser's folder check is run in tests/browser-storage-folders.test.ts.
   codeMatch(
     evidence,
     /isArtifact=organizationArtifactDirectory\(name,current\.path\.split\('\/'\)\.at\(-1\)\?\?''\)/
@@ -686,23 +692,18 @@ test('the Renamer and Outlook intake name custom-type files with the type’s co
     'another system’s type gets no new name'
   );
   registerCustomEvidenceTypes([]);
+  // Offering only the system's types is rendered in tests/document-renamer-modal.test.ts and
+  // tests/outlook-needs-attention.test.ts.
   const modal = read('../app/components/DocumentRenamerModal.tsx'),
     card = read('../app/components/RenamerReview.tsx'),
     outlook = read('../app/components/OutlookNeedsAttention.tsx');
   codeMatch(
     modal,
-    /const systemKinds=evidenceKindsFor\(system\.id\),systemKindLabels=kindLabelsFor\(system\.id\),proposalState=\(source:RenamerItem\[\]\)=>renamerProposalState\(source,systemKinds,system\.id\);/
+    /proposalState=\(source:RenamerItem\[\]\)=>renamerProposalState\(source,systemKinds,system\.id\);/
   );
-  codeMatch(
-    card,
-    /<select value=\{kinds\.includes\(item\.kind\)\?item\.kind:''\}[^>]*>.*\{kinds\.map\(kind=><option key=\{kind\} value=\{kind\}>\{kindLabels\[kind\]\?\?kind\}<\/option>\)\}/
-  );
+  codeMatch(card, /<select value=\{kinds\.includes\(item\.kind\)\?item\.kind:''\}/);
   codeMatch(outlook, /const systemKinds=evidenceKindsFor\(systemId\),onlySystemKind=/);
   assert.match(outlook, /setDraft\(onlySystemKind\(outlookHeldDraft\(/);
-  codeMatch(
-    outlook,
-    /\{systemKinds\.map\(kind=><option key=\{kind\} value=\{kind\}>\{kindLabelFor\(kind,systemId\)\}<\/option>\)\}/
-  );
   codeDoesNotMatch(outlook, /allEvidenceKinds/);
 });
 
