@@ -268,16 +268,25 @@ export function notificationTemplateFor(
   return null;
 }
 
-export function availableNotificationKinds(state: NotificationState, kinds: readonly string[]) {
-  return state === 'Missing' ? [...kinds] : kinds.filter(kind => kind !== 'SAAR');
+/**
+ * The evidence types a notice for `state` can be about. A SAAR is only ever Missing unless a system in scope sets a
+ * revalidation period for it (`saarRenews`), when it can also be due soon or overdue.
+ */
+export function availableNotificationKinds(
+  state: NotificationState,
+  kinds: readonly string[],
+  saarRenews = false
+) {
+  return state === 'Missing' || saarRenews ? [...kinds] : kinds.filter(kind => kind !== 'SAAR');
 }
 
 export function notificationKindForState(
   state: NotificationState,
   current: string,
-  kinds: readonly string[]
+  kinds: readonly string[],
+  saarRenews = false
 ) {
-  const available = availableNotificationKinds(state, kinds);
+  const available = availableNotificationKinds(state, kinds, saarRenews);
   return available.includes(current) ? current : (available[0] ?? '');
 }
 

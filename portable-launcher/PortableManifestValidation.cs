@@ -83,7 +83,7 @@ internal sealed partial class PortableStorage
 
     // Manifest v11 adds an optional per-system requirementPolicy: which built-in evidence types the system requires,
     // from whom, and how many months until each is due again. The client applies it; this keeps a damaged or hostile
-    // policy out of the shared database. The SAAR stays required for every user and never expires.
+    // policy out of the shared database. The SAAR stays required for every user; it may have a revalidation period.
     internal static readonly string[] RequirementEvidenceKinds = { "SAAR", "DoD Cyber Cert", "User Agreement", "8140 Cert Memo", "Privileged User Training Cert", "DTA Training" };
     internal const int MaxRenewalMonths = 120, MaxDueSoonDays = 180, DefaultRetentionYears = 5, MaxRetentionYears = 50;
 
@@ -153,9 +153,9 @@ internal sealed partial class PortableStorage
             }
             // "Must Be Digitally Signed" is stored only when it is on, so its one valid value is true.
             if (requirement.ContainsKey("signatureRequired") && !(requirement["signatureRequired"] is bool && (bool)requirement["signatureRequired"])) throw new InvalidDataException("An evidence requirement has an invalid digital-signature setting.");
-            if (kind == "SAAR") { saar = true;if (audience != "All Users" || requirement.ContainsKey("renewalMonths")) throw new InvalidDataException("The SAAR must stay required for every user and never expire."); }
+            if (kind == "SAAR") { saar = true;if (audience != "All Users") throw new InvalidDataException("The SAAR must stay required for every user."); }
         }
-        if (!saar) throw new InvalidDataException("The SAAR must stay required for every user and never expire.");
+        if (!saar) throw new InvalidDataException("The SAAR must stay required for every user.");
         if (policy.ContainsKey("noticeWording")) ValidateNoticeWording(policy["noticeWording"], customNames);
         if (policy.ContainsKey("typeLabels")) ValidateTypeLabels(policy["typeLabels"], customNames);
         if (policy.ContainsKey("roleLabels")) ValidateRoleLabels(policy["roleLabels"]);

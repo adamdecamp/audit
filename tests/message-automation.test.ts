@@ -246,6 +246,31 @@ test('changing the status keeps the type when it still applies there', () => {
   );
 });
 
+test('a system that revalidates its SAARs can send notices for overdue ones', () => {
+  const revalidated: RequirementPolicy = {
+    ...structuredClone(defaultRequirementPolicy),
+    requirements: defaultRequirementPolicy.requirements.map(requirement =>
+      requirement.kind === 'SAAR' ? { ...requirement, renewalMonths: 12 } : requirement
+    )
+  };
+  open({
+    systems: [atlas, { ...borealis, requirementPolicy: revalidated }],
+    initialState: 'Overdue',
+    users: [
+      person('1', 'Brown', 'brown@example.test', {
+        systemId: 'system-2',
+        artifacts: [{ kind: 'SAAR', filename: `Brown_Pat_(LM)_GEN_SAAR_${daysAgo(400)}.pdf` }]
+      })
+    ]
+  });
+  fireEvent.change(select('Information System'), { target: { value: 'system-1' } });
+  assert.ok(!options('Artifact Type').includes('SAAR'), 'Atlas never lets a SAAR expire');
+  fireEvent.change(select('Information System'), { target: { value: 'system-2' } });
+  fireEvent.change(select('Artifact Type'), { target: { value: 'SAAR' } });
+  assert.equal(select('Artifact Type').value, 'SAAR');
+  assert.deepEqual(rows(), ['Brown, Patbrown@example.test · LMSAAR']);
+});
+
 test('a draft batch is audited and recorded, then the launcher opens it in Outlook', async () => {
   portable();
   const run = launch();

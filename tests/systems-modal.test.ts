@@ -314,3 +314,17 @@ test('a system can copy another system’s saved rules', async () => {
   await act(async () => fireEvent.click(button('Save Changes')));
   assert.deepEqual(run.edits[0].requirementPolicy, badges);
 });
+
+test('a system can set how often its SAARs are revalidated', async () => {
+  const run = open();
+  fireEvent.click(button('Edit'));
+  const saar = screen.getByLabelText('SAAR Renew Every (months)') as HTMLInputElement;
+  assert.equal(saar.disabled, false);
+  assert.equal(saar.value, '', 'built in, the SAAR never expires');
+  enter(saar, '24');
+  await act(async () => fireEvent.click(button('Save Changes')));
+  assert.deepEqual(
+    run.edits[0].requirementPolicy?.requirements.find(item => item.kind === 'SAAR'),
+    { kind: 'SAAR', audience: 'All Users', renewalMonths: 24 }
+  );
+});

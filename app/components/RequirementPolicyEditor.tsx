@@ -147,9 +147,9 @@ export function RequirementPolicyEditor({
                 aria-label={`${label} Renew Every (months)`}
                 inputMode="numeric"
                 maxLength={3}
-                placeholder={saar ? 'Never expires' : 'Never'}
+                placeholder="Never"
                 value={row.renewalMonths}
-                disabled={saar || row.choice === 'Not Required'}
+                disabled={row.choice === 'Not Required'}
                 onChange={event => update(index, { renewalMonths: event.target.value })}
               />
             </label>
@@ -201,8 +201,9 @@ export function RequirementPolicyEditor({
             </label>
             {saar && (
               <small>
-                Always required for all users and never expires, because account status is read from
-                it.
+                Always required for all users, because account status is read from it. Renew Every
+                sets how often it must be revalidated; blank means it never expires. An expired SAAR
+                still keeps the account active and only shows as due.
               </small>
             )}
             {row.custom && (
