@@ -82,7 +82,10 @@ async function prepare(user: UserRecord) {
 
 test('each draft counts the contact attempts recorded in the User Record', async () => {
   const first = await prepare(jacob);
-  assert.match(first.draft.subject, /Contact Attempt 1/);
+  assert.equal(
+    first.draft.subject,
+    'Action Required — Alpha — Account Documents — Contact Attempt 1'
+  );
   assert.equal(first.result.user.changes?.length, 1);
   assert.equal(first.result.user.changes![0].action, 'Paperwork Notification Draft Prepared');
   assert.deepEqual(
@@ -93,7 +96,10 @@ test('each draft counts the contact attempts recorded in the User Record', async
   assert.equal(first.page.active, first.result.user);
 
   const second = await prepare(first.result.user);
-  assert.match(second.draft.subject, /Contact Attempt 2/);
+  assert.equal(
+    second.draft.subject,
+    'Action Required — Alpha — Account Documents — Contact Attempt 2'
+  );
   assert.match(first.draft.body, /Contact Attempt 1: This is our first documented outreach/);
   assert.match(
     second.draft.body,
