@@ -44,6 +44,7 @@ internal static class LauncherRoutingTests
             RunLongOperationHeartbeat(context);
             RunAccessModeSwitch(context);
             RunFolderSelection(context, root);
+            RunEvidenceReceipts(context);
         }
         finally { context.StopE2E(); }
     }
@@ -54,6 +55,7 @@ internal static class LauncherRoutingTests
         Assert(LauncherPolicy.StorageQueueWaitMilliseconds("audit-batch", "POST") == 10 * 60 * 1000, "Tamper-evident audit batches must tolerate a slow or already-running audit append without failing after the ordinary two-minute queue wait.");
         Assert(LauncherPolicy.StorageQueueWaitMilliseconds("manifest", "GET") == 30000 && LauncherPolicy.StorageQueueWaitMilliseconds("manifest", "HEAD") == 30000 && LauncherPolicy.StorageQueueWaitMilliseconds("manifest", "POST") == 120000, "Ordinary storage reads and writes must retain their bounded queue waits.");
         Assert(!LauncherPolicy.StorageActionRequiresSerialization("workspace-progress") && LauncherPolicy.StorageQueueWaitMilliseconds("workspace-progress", "GET") == 0, "Session Commit progress reads must not wait behind the publication they monitor.");
+        Assert(!LauncherPolicy.StorageActionRequiresSerialization("evidence-status") && !LauncherPolicy.StorageActionRequiresSerialization("evidence-pdf-status"), "Checking whether a slow evidence upload landed must not wait behind that upload.");
     }
 
     private static void RunLeaseOwnership(TrackerContext context)
@@ -152,5 +154,20 @@ internal static class LauncherRoutingTests
         Assert(viewed.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(viewed).Contains("chosen@example.mil"), "Read-Only can confirm a folder chosen for viewing. Response: " + viewed);
         Assert(String.Equals(MappedFolder(context, "viewed"), folder, StringComparison.OrdinalIgnoreCase), "Confirming for viewing maps the chosen folder.");
         Assert(Request(context, "POST", "/api/session-upgrade").StartsWith("HTTP/1.1 200", StringComparison.Ordinal), "Read-Only can switch back to Full Access.");
+    }
+
+    // After an upload times out, the app asks whether the exact file landed. Both receipts are reads routed to storage.
+    private static void RunEvidenceReceipts(TrackerContext context)
+    {
+        string zero = new string('0', 64);
+        string zip = Request(context, "GET", "/api/storage/e2e-system/evidence-status?organization=GOV&kind=SAAR&filename=Shaw_Vivian_(GOV)_SAAR_24AUG2026.zip&sha256=" + zero, null, null);
+        Assert(zip.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(zip).Contains("\"stored\":false"), "A ZIP upload receipt reports a file that is not stored. Response: " + zip);
+        string pdf = Request(context, "GET", "/api/storage/e2e-system/evidence-pdf-status?organization=GOV&kind=User%20Agreement&filename=Shaw_Vivian_(GOV)_User_Agreement_24AUG2026.pdf.zip&sha256=" + zero, null, null);
+        Assert(pdf.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(pdf).Contains("\"stored\":false"), "A PDF upload receipt reports a file that is not stored. Response: " + pdf);
+        Assert(Request(context, "POST", "/api/storage/e2e-system/lease-acquire?session=e2e-session").Contains("\"acquired\":true"), "Full Access takes the lease back after the folder choice test.");
+        string uploaded = PortableStorageTests.RawLauncherRequest(context, "POST", "/api/storage/e2e-system/evidence-pdf?organization=GOV&kind=User%20Agreement&filename=Shaw_Vivian_(GOV)_User_Agreement_24AUG2026.pdf.zip", PortableStorageTests.PdfBytes(), true, true);
+        Assert(uploaded.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(uploaded).Contains("\"filename\":\"Shaw_Vivian_(GOV)_User_Agreement_24AUG2026.pdf.zip\""), "A manual PDF upload is zipped and stored by the launcher. Response: " + uploaded);
+        string landed = Request(context, "GET", "/api/storage/e2e-system/evidence-pdf-status?organization=GOV&kind=User%20Agreement&filename=Shaw_Vivian_(GOV)_User_Agreement_24AUG2026.pdf.zip&sha256=" + PortableStorageTests.Sha256(PortableStorageTests.PdfBytes()), null, null);
+        Assert(landed.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(landed).Contains("\"stored\":true"), "The PDF upload receipt confirms the stored PDF. Response: " + landed);
     }
 }
