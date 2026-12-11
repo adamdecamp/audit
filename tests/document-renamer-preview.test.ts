@@ -117,11 +117,11 @@ test('manual and synchronized evidence use organization-prefixed document folder
     page,
     /canonicalFolder=folder&&organizationArtifactStorageFolder\(folder,folderOrganization\)/
   );
-  assert.match(page, /ensureBrowserOrganizationDocumentFolders/);
+  // A new organization's document folders are created in tests/browser-storage-folders.test.ts.
 });
 
 test('browser operational JSON is stored beneath System', () => {
-  codeMatch(page, /const browserOperationalFilenames=/);
+  // Moving older operational files into System is run in tests/browser-storage-folders.test.ts.
   assert.match(page, /browserOperationalDirectory\(root\)[\s\S]*?manifestFilename/);
   assert.match(page, /browserOperationalDirectory\(root\)[\s\S]*?syncIndexFilename/);
 });
@@ -134,10 +134,7 @@ test('incremental Sync uses a validation-only cache version and reports fast-pat
     page,
     /scan\?rules=\$\{encodeURIComponent\(evidenceValidationCacheVersion\)\}.*&legacy=\$\{legacyImport\?'1':'0'\}/
   );
-  codeMatch(
-    page,
-    /\$\{modeLabel\}: \$\{scanResult\.scanned\} discovered in \$\{scopeLabel\} in \$\{\(scanDurationMs\/1000\)\.toFixed\(1\)\} seconds; \$\{scanResult\.unchanged\}/
-  );
+  // The scan summary in Recent Activity is run in tests/page-sync-normalization.test.ts.
   assert.match(page, /Daily Archive preflight already completed;/);
 });
 
@@ -204,8 +201,8 @@ test('Sync applies the shared Document Renamer analysis to changed noncanonical 
     sync,
     /analyzeRenamerPdf\(candidate,sourceUsers,h\.name,recognitionAliases,controller\.signal\)/
   );
-  codeMatch(sync, /item\.confidence==='High'/);
-  assert.match(sync, /normalizationFailures\.push/);
+  // Renaming only high-confidence names, and listing PDFs the renamer could not read, are run in
+  // tests/page-sync-normalization.test.ts.
   assert.match(sync, /renamedDuringSync\+\+/);
   codeMatch(manual, /analyzeRenamerPdf\(candidate,users,root\.name,aliases\)/);
 });
@@ -264,8 +261,7 @@ test('individual User Record drafts include all actionable requirements and prio
 });
 
 test('User Agreement and 8140 notification templates are launcher-attached and excluded from Sync', () => {
-  codeMatch(page, /getDirectoryHandle\('Template',\{create:true\}\)/);
-  codeMatch(page, /\['system','template','error reports'/);
+  // Creating the Template folder and leaving it out of Sync are run in tests/page-sync-normalization.test.ts.
   // The Notices window's template attachments and draft requests are run in tests/message-automation.test.ts.
   assert.match(launcher, /StageOutlookTemplateAttachment/);
   assert.match(launcher, /temporaryAttachmentPath = templateLookup\.GetAwaiter\(\)\.GetResult\(\)/);
@@ -286,7 +282,7 @@ test('User Agreement and 8140 notification templates are launcher-attached and e
 });
 
 test('Manage Systems supports verified editing and recoverable deletion', () => {
-  assert.match(page, /async function updateInformationSystem/);
+  // Editing a system is run in tests/system-record-session.test.ts.
   assert.match(page, /async function deleteInformationSystem/);
   assert.match(page, /DELETE SYSTEM REGISTRATION/);
   // Delete System and its recoverable-deletion confirmation are checked in tests/systems-modal.test.ts.

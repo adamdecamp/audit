@@ -209,3 +209,5 @@ tests/reconciliation-browser.test.ts
 tests/directory-view.test.ts
 tests/user-directory-table.test.ts
 tests/notification-drafts.test.ts
+tests/page-sync-normalization.test.ts
+tests/browser-storage-folders.test.ts
