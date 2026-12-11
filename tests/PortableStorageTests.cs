@@ -24,13 +24,13 @@ internal static class PortableStorageTests
         catch (TargetInvocationException error) { if (error.InnerException is FileNotFoundException) return Path.Combine(localRoot, relative);throw; }
     }
 
-    internal static string RawLauncherRequest(TrackerContext context, string method, string path, byte[] body, bool includeToken, bool validOrigin, long? declaredLength = null, string leaseSession = "e2e-session")
+    internal static string RawLauncherRequest(TrackerContext context, string method, string path, byte[] body, bool includeToken, bool validOrigin, long? declaredLength = null, string leaseSession = "e2e-session", string operationId = null)
     {
         using (var client = new TcpClient("127.0.0.1", context.E2EPort))
         using (NetworkStream stream = client.GetStream())
         {
             byte[] requestBody = body ?? new byte[0];long length = declaredLength ?? requestBody.LongLength;
-            string headers = method + " " + path + " HTTP/1.1\r\nHost: localhost:" + context.E2EPort.ToString(CultureInfo.InvariantCulture) + "\r\nConnection: close\r\n" + ((method == "POST" || method == "DELETE") ? "Origin: " + (validOrigin ? "http://localhost:" + context.E2EPort.ToString(CultureInfo.InvariantCulture) : "https://invalid.example") + "\r\n" : "") + (includeToken ? "X-AUDIT-Session-Token: " + context.E2ESessionToken + "\r\n" : "") + (leaseSession == null ? "" : "X-AUDIT-Lease-Session: " + leaseSession + "\r\n") + "Content-Length: " + length.ToString(CultureInfo.InvariantCulture) + "\r\n\r\n";
+            string headers = method + " " + path + " HTTP/1.1\r\nHost: localhost:" + context.E2EPort.ToString(CultureInfo.InvariantCulture) + "\r\nConnection: close\r\n" + (operationId == null ? "" : "X-Tracker-Operation-Id: " + operationId + "\r\n") + ((method == "POST" || method == "DELETE") ? "Origin: " + (validOrigin ? "http://localhost:" + context.E2EPort.ToString(CultureInfo.InvariantCulture) : "https://invalid.example") + "\r\n" : "") + (includeToken ? "X-AUDIT-Session-Token: " + context.E2ESessionToken + "\r\n" : "") + (leaseSession == null ? "" : "X-AUDIT-Lease-Session: " + leaseSession + "\r\n") + "Content-Length: " + length.ToString(CultureInfo.InvariantCulture) + "\r\n\r\n";
             byte[] headerBytes = Encoding.ASCII.GetBytes(headers);stream.Write(headerBytes, 0, headerBytes.Length);if (requestBody.Length > 0) stream.Write(requestBody, 0, requestBody.Length);stream.Flush();
             using (var response = new MemoryStream()) { byte[] buffer = new byte[4096];int read;while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) response.Write(buffer, 0, read);return Encoding.UTF8.GetString(response.ToArray()); }
         }

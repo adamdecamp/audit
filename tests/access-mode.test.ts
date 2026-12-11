@@ -107,12 +107,7 @@ test('every protected mutation is authorized by the backend lease owner', () => 
 });
 
 test('clean-install folder mapping does not require a pre-existing mapped workspace', () => {
-  assert.match(policy, /StorageActionUsesOperationReceipt/);
-  assert.match(policy, /action, "select"[\s\S]*?action, "select-readonly"[\s\S]*?action, "forget"/);
-  assert.match(
-    launcher,
-    /operationReceiptEnabled = mutation && LauncherPolicy\.StorageActionUsesOperationReceipt\(action\)/
-  );
+  // Folder choice never being replayed from an operation receipt is run in tests/LauncherRoutingTests.cs.
   assert.match(
     launcher,
     /if \(operationReceiptEnabled && !String\.IsNullOrWhiteSpace\(operationId\) && storage\.TryReplayOperation/
@@ -173,9 +168,9 @@ test('Full Access User Record evidence controls open the verified folder locatio
 test('the live JSON database has an independently verified SHA-256 sidecar', () => {
   codeMatch(page, /manifestChecksumFilename=checksumFilename\(manifestFilename\)/);
   assert.match(storage, /ManifestChecksumFilename = ManifestFilename \+ "\.sha256"/);
-  assert.match(storage, /WriteManifestChecksum\(manifest, destinationHash\)/);
   assert.match(storage, /VerifyManifestChecksum\(manifestPath, false\)/);
-  assert.match(storage, /live database failed its SHA-256 integrity check/i);
+  // Writing the sidecar and refusing a database that no longer matches it are run in tests/PortableStorageTests.cs
+  // and tests/StorageBehaviorTests.cs.
 });
 
 test('the local working database is Windows-user protected and publication is journaled', () => {
@@ -184,17 +179,12 @@ test('the local working database is Windows-user protected and publication is jo
     /ProtectedData\.Protect\(clear, LocalWorkspaceEntropy\(purpose\), DataProtectionScope\.CurrentUser\)/
   );
   assert.match(workspaceReconciliation, /HardenLocalWorkspaceAcl\(workspace\)/);
-  assert.match(storage, /WritePublicationJournal\(workspaceRoot, "prepared"/);
+  // The prepared journal and its removal after a commit are run in tests/PortableStorageTests.cs.
   assert.match(storage, /WritePublicationJournal\(workspaceRoot, "evidence-verified"/);
   assert.match(storage, /WritePublicationJournal\(workspaceRoot, "manifest-committed"/);
-  assert.match(storage, /DeletePublicationJournal\(workspaceRoot\)/);
 });
 
 test('backend schema validation runs before local or shared database writes', () => {
-  assert.match(storage, /SaveSystemState[\s\S]*?ValidateDatabaseObject\(database\)/);
-  assert.match(storage, /PublishWorkspace[\s\S]*?ValidateDatabaseObject\(requestedDatabase\)/);
-  assert.match(storage, /duplicate system ID/);
-  assert.match(storage, /user references an unknown information system/);
-  assert.match(storage, /artifact contains an invalid SHA-256 value/);
-  assert.match(storage, /artifact contains an invalid stored path/);
+  // Validation before local saves and publication, and the rules it applies, are run in tests/PortableStorageTests.cs
+  // and tests/StorageBehaviorTests.cs.
 });

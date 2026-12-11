@@ -8,10 +8,6 @@ import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
 const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
-const policy = readFileSync(
-  new URL('../portable-launcher/LauncherPolicy.cs', import.meta.url),
-  'utf8'
-);
 const storageRequest = readFileSync(
   new URL('../app/infrastructure/portable-storage-request.ts', import.meta.url),
   'utf8'
@@ -118,10 +114,7 @@ test('launcher finalization never blocks its UI thread or interrupts active stor
     launcher,
     /internal static bool ShutdownShouldExit[\s\S]*?ForcedShutdownLimit\(reason\)/
   );
-  assert.match(
-    launcher,
-    /return graceful \|\| !operationBusy && backupClean && finalizationComplete/
-  );
+  // Shutdown waiting for clean backups is run in tests/LauncherRoutingTests.cs and tests/PortableStorageTests.cs.
   assert.match(lifecycle, /shutdownFinalizationComplete/);
   const exit = launcher.slice(
     launcher.indexOf('protected override void ExitThreadCore'),
@@ -139,7 +132,7 @@ test('Sync confirms launcher activity before its first serialized storage reques
 
 test('long scans and verified updates hold the launcher and browser session active end to end', () => {
   // Marking a long operation, clearing it, and its five-minute heartbeat are run in tests/LauncherRoutingTests.cs.
-  assert.match(launcher, /activeStorageRequests > 0 \|\| longOperationActive/);
+  // A long operation keeping the launcher open past a late heartbeat is run in tests/LauncherRoutingTests.cs.
   const apply = syncApplySource();
   codeMatch(apply, /syncInProgress\.current=true/);
   assert.match(apply, /startLauncherProtectedOperation\(\)/);
@@ -215,8 +208,7 @@ test('a live heartbeat cancels only a pending browser-closed shutdown', () => {
     launcher.indexOf('private void RecordPresence()'),
     launcher.indexOf('private void BeginStorageRequest()')
   );
-  assert.match(presence, /shutdownReason == "browser-closed"/);
-  assert.match(presence, /shutdownRequestedUtc = null/);
+  // A heartbeat cancelling a browser-closed shutdown but not an idle one is run in tests/LauncherRoutingTests.cs.
   codeDoesNotMatch(presence, /operator-logoff|operator-exit|"idle"/);
   const storage = launcher.slice(
     launcher.indexOf('private void BeginStorageRequest()'),
@@ -258,16 +250,8 @@ test('Outlook completion auditing always includes the mapped endpoint system', (
   codeDoesNotMatch(outlook, /!auditSystemIds\.Contains\(systemId/);
 });
 
-test('manual PDF receipt verification is read-only and does not wait behind storage writes', () => {
-  assert.match(
-    policy,
-    /!String\.Equals\(action, "evidence-pdf-status", StringComparison\.Ordinal\)/
-  );
-  assert.match(
-    policy,
-    /String\.Equals\(action, "evidence-pdf-status", StringComparison\.Ordinal\)[\s\S]*?String\.Equals\(action, "evidence-exists"/
-  );
-});
+// Manual PDF receipt verification being a read that does not wait behind storage writes is run in
+// tests/LauncherRoutingTests.cs.
 
 test('successful disable and delete operations keep missing evidence in the audit trail without creating false failure reports', () => {
   const deleteUser = page.slice(

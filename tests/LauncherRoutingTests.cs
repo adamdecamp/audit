@@ -46,6 +46,8 @@ internal static class LauncherRoutingTests
             RunFolderSelection(context, root);
             RunEvidenceReceipts(context);
             RunSyncAndCommitRoutes(context);
+            RunFolderChoiceNotReplayed(context, root);
+            RunPresence(context);
         }
         finally { context.StopE2E(); }
     }
@@ -56,6 +58,7 @@ internal static class LauncherRoutingTests
         Assert(LauncherPolicy.StorageQueueWaitMilliseconds("audit-batch", "POST") == 10 * 60 * 1000, "Tamper-evident audit batches must tolerate a slow or already-running audit append without failing after the ordinary two-minute queue wait.");
         Assert(LauncherPolicy.StorageQueueWaitMilliseconds("manifest", "GET") == 30000 && LauncherPolicy.StorageQueueWaitMilliseconds("manifest", "HEAD") == 30000 && LauncherPolicy.StorageQueueWaitMilliseconds("manifest", "POST") == 120000, "Ordinary storage reads and writes must retain their bounded queue waits.");
         Assert(!LauncherPolicy.StorageActionRequiresSerialization("workspace-progress") && LauncherPolicy.StorageQueueWaitMilliseconds("workspace-progress", "GET") == 0, "Session Commit progress reads must not wait behind the publication they monitor.");
+        Assert(!LauncherPolicy.StorageActionUsesOperationReceipt("select") && !LauncherPolicy.StorageActionUsesOperationReceipt("select-readonly") && !LauncherPolicy.StorageActionUsesOperationReceipt("select-confirm") && !LauncherPolicy.StorageActionUsesOperationReceipt("forget") && LauncherPolicy.StorageActionUsesOperationReceipt("manifest"), "Folder choice and forgetting a folder are never replayed from a receipt; other mutations are.");
         Assert(!LauncherPolicy.StorageActionRequiresSerialization("evidence-status") && !LauncherPolicy.StorageActionRequiresSerialization("evidence-pdf-status"), "Checking whether a slow evidence upload landed must not wait behind that upload.");
     }
 
@@ -181,5 +184,38 @@ internal static class LauncherRoutingTests
         Assert(sync.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(sync).Contains("\"enumerationCacheHits\""), "Sync runs the launcher's scan pipeline. Response: " + sync);
         string cleared = Request(context, "POST", "/api/storage/e2e-system/sync-cache-clear");
         Assert(cleared.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(cleared) == "{\"cleared\":true}", "Sync clears its validation cache when it finishes. Response: " + cleared);
+    }
+
+    // A retried request with the same operation id normally replays its saved receipt, but a folder choice must show
+    // the picker again: replaying it would not recreate the mapping.
+    private static void RunFolderChoiceNotReplayed(TrackerContext context, string root)
+    {
+        string first = Path.Combine(root, "receipt-first"), second = Path.Combine(root, "receipt-second");Directory.CreateDirectory(first);Directory.CreateDirectory(second);
+        context.E2EFolderChoice = first;
+        string chosen = PortableStorageTests.RawLauncherRequest(context, "POST", "/api/storage/receipts/select", null, true, true, null, "e2e-session", "RECEIPT-OPERATION-1");
+        Assert(Body(chosen).Contains("\"folderName\":\"receipt-first\""), "The first folder choice names the first folder. Response: " + chosen);
+        context.E2EFolderChoice = second;
+        string retried = PortableStorageTests.RawLauncherRequest(context, "POST", "/api/storage/receipts/select", null, true, true, null, "e2e-session", "RECEIPT-OPERATION-1");
+        Assert(Body(retried).Contains("\"folderName\":\"receipt-second\""), "Retrying a folder choice must show the picker again, not replay the earlier choice. Response: " + retried);
+    }
+
+    // After 90 seconds without a page heartbeat the launcher starts a browser-closed shutdown, unless a storage request
+    // or long operation is still running. A heartbeat that arrives in time cancels that shutdown, and only that one.
+    private static void RunPresence(TrackerContext context)
+    {
+        FieldInfo presence = typeof(TrackerContext).GetField("lastPresenceUtc", BindingFlags.Instance | BindingFlags.NonPublic), reason = typeof(TrackerContext).GetField("shutdownReason", BindingFlags.Instance | BindingFlags.NonPublic), requested = typeof(TrackerContext).GetField("shutdownRequestedUtc", BindingFlags.Instance | BindingFlags.NonPublic);
+        MethodInfo evaluate = typeof(TrackerContext).GetMethod("EvaluateLifecycle", BindingFlags.Instance | BindingFlags.NonPublic);
+        Request(context, "POST", "/api/operation-active");
+        presence.SetValue(context, DateTime.UtcNow - TimeSpan.FromMinutes(2));evaluate.Invoke(context, null);
+        Assert(Control(context).Contains("\"shutdownRequested\":false"), "A long operation keeps the launcher open even when the page heartbeat is late.");
+        Request(context, "POST", "/api/operation-idle");
+        presence.SetValue(context, DateTime.UtcNow - TimeSpan.FromMinutes(2));evaluate.Invoke(context, null);
+        Assert(Control(context).Contains("\"shutdownRequested\":true") && Convert.ToString(reason.GetValue(context)) == "browser-closed", "Without a heartbeat for 90 seconds the launcher starts a browser-closed shutdown.");
+        Assert(Request(context, "POST", "/api/presence").StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Control(context).Contains("\"shutdownRequested\":false"), "A heartbeat cancels a pending browser-closed shutdown.");
+        reason.SetValue(context, "idle");requested.SetValue(context, (DateTime?)DateTime.UtcNow);
+        Request(context, "POST", "/api/presence");
+        Assert(Convert.ToString(reason.GetValue(context)) == "idle", "A heartbeat must not cancel an idle shutdown.");
+        reason.SetValue(context, null);requested.SetValue(context, null);
+        Assert(!TrackerContext.ShutdownShouldExit("idle", TimeSpan.FromHours(8), false, false, true, false), "Even a long-overdue shutdown waits until pending backups are written.");
     }
 }
