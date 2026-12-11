@@ -45,6 +45,8 @@ internal static class StorageBehaviorTests
             RunStartupAuditReverification(storage, root);
             RunLegacySnapshotListed(storage, root);
             RunSharedManifestCache(storage, root);
+            RunDatabaseValidation(storage);
+            RunStartupChecksum(storage, root);
         }
         RunShardTampering(parent);
         RunShutdownBackupFlush(parent);
@@ -310,5 +312,36 @@ internal static class StorageBehaviorTests
             Call(storage, "CompleteChangeHintScan", "watched", null, true);
             Assert(NoHintChanges(storage, "watched", out suggested), "A full scan after the error restores the change hints.");
         }
+    }
+
+    private static string WithChange(Action<Dictionary<string, object>, Dictionary<string, object>> change)
+    {
+        var database = (Dictionary<string, object>)Json.DeserializeObject(PortableStorageTests.Database("validation@example.mil"));
+        change(database, (Dictionary<string, object>)((object[])database["users"])[0]);
+        return Json.Serialize(database);
+    }
+
+    // Every database write is validated before anything is written, locally or on the share.
+    private static void RunDatabaseValidation(PortableStorage storage)
+    {
+        string duplicate = Failure(() => storage.SaveManifest("behavior", WithChange((database, user) => database["systems"] = new object[] { ((object[])database["systems"])[0], ((object[])database["systems"])[0] })));
+        Assert(duplicate != null && duplicate.Contains("duplicate system ID"), "A database with the same system twice must be refused: " + duplicate);
+        string unknown = Failure(() => storage.SaveManifest("behavior", WithChange((database, user) => user["systemId"] = "system-9")));
+        Assert(unknown == "A user references an unknown information system.", "A user of a system that is not in the database must be refused: " + unknown);
+        string hash = Failure(() => storage.SaveManifest("behavior", WithChange((database, user) => user["artifacts"] = new object[] { new Dictionary<string, object> { { "kind", "SAAR" }, { "filename", "a.pdf.zip" }, { "path", "Organizations/GOV/a.pdf.zip" }, { "sha256", "not-a-hash" } } })));
+        Assert(hash == "An artifact contains an invalid SHA-256 value.", "An artifact with a malformed hash must be refused: " + hash);
+        string path = Failure(() => storage.SaveManifest("behavior", WithChange((database, user) => user["artifacts"] = new object[] { new Dictionary<string, object> { { "kind", "SAAR" }, { "filename", "a.pdf.zip" }, { "path", "Organizations/../../a.pdf.zip" }, { "sha256", new string('a', 64) } } })));
+        Assert(path != null && path.Contains("invalid stored path"), "An artifact path that climbs out of the system folder must be refused: " + path);
+    }
+
+    // Startup refuses a shared database that no longer matches its SHA-256 sidecar.
+    private static void RunStartupChecksum(PortableStorage storage, string root)
+    {
+        string sidecar = Path.Combine(root, "System", "information-system-user-tracker.json.sha256"), original = File.ReadAllText(sidecar, Encoding.ASCII);
+        File.WriteAllText(sidecar, new string('0', 64) + original.Substring(64), Encoding.ASCII);
+        string refusal = Failure(() => storage.VerifyLatest("behavior", "system-1", true));
+        File.WriteAllText(sidecar, original, Encoding.ASCII);
+        Assert(refusal != null && refusal.Contains("The live database failed its SHA-256 integrity check."), "Startup must refuse a database that does not match its checksum: " + refusal);
+        storage.VerifyLatest("behavior", "system-1", true);
     }
 }
