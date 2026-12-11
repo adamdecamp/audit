@@ -254,6 +254,70 @@ test('a PDF that can no longer be read says why its preview is unavailable', asy
   assert.ok(!document.querySelector('.renamer-preview-dialog iframe'));
 });
 
+/** A stand-in for the browser window `window.open` returns, recording what the app does with it. */
+function reservedWindow() {
+  const replaced: string[] = [],
+    calls: unknown[][] = [];
+  const target = {
+    closed: false,
+    opener: window as unknown,
+    document: { title: '', body: { style: { cssText: '' }, textContent: '' } },
+    location: { replace: (url: string) => void replaced.push(url) }
+  };
+  page.open = (...args: unknown[]) => {
+    calls.push(args);
+    return target as unknown as Window;
+  };
+  // The app frees the PDF's address ten minutes later; run nothing that late so the test can end.
+  const setTimeout = window.setTimeout,
+    later: number[] = [];
+  window.setTimeout = ((run: () => void, delay = 0, ...rest: unknown[]) =>
+    delay >= 60_000
+      ? later.push(delay)
+      : setTimeout(run, delay, ...rest)) as typeof window.setTimeout;
+  const restore = () => {
+    page.open = () => null;
+    window.setTimeout = setTimeout;
+  };
+  return { target, replaced, calls, later, restore };
+}
+
+test('a PDF preview reserves its window during the click, before the file is read, then shows the PDF there', async t => {
+  await open(['LM/scan001.pdf']);
+  const { target, replaced, calls, later, restore } = reservedWindow();
+  t.after(restore);
+  fireEvent.click(within(card('scan001.pdf')).getByRole('button', { name: 'Open PDF Preview' }));
+  // Browsers allow a pop-up only during the click itself, so the window opens before anything is awaited.
+  assert.deepEqual(calls, [['about:blank', '_blank']]);
+  assert.ok(target.opener === null, 'the preview window cannot reach back into the app');
+  assert.equal(target.document.title, 'scan001.pdf Preview');
+  assert.equal(target.document.body.textContent, 'Opening and validating the PDF…');
+  assert.ok(
+    !document.querySelector('.renamer-preview-dialog'),
+    'no in-page preview while the window waits'
+  );
+
+  await until(() => replaced.length > 0);
+  assert.match(replaced[0], /^blob:.*#view=FitH$/);
+  assert.deepEqual(later, [10 * 60 * 1000], 'the PDF’s address is freed after ten minutes');
+  assert.ok(!document.querySelector('.renamer-preview-dialog'));
+});
+
+test('a PDF that cannot be read says why in the reserved preview window', async t => {
+  const run = await open(['LM/scan001.pdf']);
+  (run.directory.at('LM/scan001.pdf') as unknown as { bytes: Uint8Array }).bytes = new Uint8Array();
+  const { target, replaced, restore } = reservedWindow();
+  t.after(restore);
+  fireEvent.click(within(card('scan001.pdf')).getByRole('button', { name: 'Open PDF Preview' }));
+  await until(() => target.document.title === 'PDF Preview Unavailable');
+  assert.match(
+    target.document.body.textContent,
+    /Document Renamer preview failed for scan001\.pdf\.[\s\S]*scan001\.pdf is empty or exceeds the 100 MB evidence limit\./
+  );
+  assert.deepEqual(replaced, []);
+  assert.ok(!document.querySelector('.renamer-preview-dialog'));
+});
+
 test('only the system’s own types are offered, by its own names', async () => {
   const policy: RequirementPolicy = {
     ...structuredClone(defaultRequirementPolicy),
