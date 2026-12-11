@@ -244,6 +244,12 @@ internal static class StorageBehaviorTests
         File.SetLastWriteTimeUtc(manifest, File.GetLastWriteTimeUtc(manifest).AddSeconds(-5));
         Assert(MappingSource(storage, "behavior") == "shared", "A shared database whose modification time changed should be read and verified again.");
         Assert(MappingSource(storage, "behavior") == "shared-cache", "The database verified again should be cached for the next read.");
+        // The startup check verifies the whole database and leaves that verified copy for the browser to reuse.
+        string cacheFile = Path.Combine(Convert.ToString(Call(storage, "LocalPerformanceCacheDirectory", root, "Manifest")), Convert.ToString(typeof(PortableStorage).GetField("LocalManifestCacheFilename", Static).GetValue(null)));
+        Assert(File.Exists(cacheFile), "The verified database cache should be on disk.");
+        File.Delete(cacheFile);
+        storage.VerifyLatest("behavior", "system-1", true);
+        Assert(File.Exists(cacheFile) && MappingSource(storage, "behavior") == "shared-cache", "The startup check should cache the database it verified.");
     }
 
     // A pending upload whose local copy sits in an organization's Complete folder is a finished record kept for
