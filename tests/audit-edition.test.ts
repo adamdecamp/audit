@@ -151,36 +151,9 @@ test('the dashboard shows the selected system’s own rules up front, with an ed
   );
 });
 
-test('a chosen folder is only inspected until the app accepts it, so a refusal changes nothing', () => {
-  const program = read('../portable-launcher/Program.cs'),
-    policy = read('../portable-launcher/LauncherPolicy.cs');
-  const select = program.slice(
-    program.indexOf('if (action == "select" && parts[0] == "POST")'),
-    program.indexOf('else if (action == "select-confirm"')
-  );
-  codeDoesNotMatch(select, /MapForFullSession|MapReadOnly/, 'picking a folder maps nothing');
-  assert.match(
-    select,
-    /storage\.InspectFolderManifest\(selected\), selection = RememberFolderSelection\(systemId, selected, false\)/
-  );
-  assert.match(
-    select,
-    /storage\.InspectFolderManifest\(selected\), selection = RememberFolderSelection\(systemId, selected, true\)/
-  );
-  assert.match(
-    program,
-    /else if \(action == "select-confirm" && parts\[0\] == "POST"\) \{ PendingFolderSelection pending = TakeFolderSelection\(QueryValue\(target, "selection"\), systemId\);/
-  );
-  assert.match(
-    program,
-    /if \(!pending\.ReadOnly && !String\.Equals\(SessionAccessMode\(\), "full", StringComparison\.Ordinal\)\)/
-  );
-  assert.match(
-    policy,
-    /String\.Equals\(action, "select-confirm", StringComparison\.Ordinal\) \|\| String\.Equals\(action, "forget"/
-  );
-  // The app side of folder confirmation is run in tests/folder-mapping.test.ts.
-});
+// A chosen folder being only inspected until the app confirms it, with only Full Access confirming a folder for editing,
+// is run through the launcher's router in tests/LauncherRoutingTests.cs. The app side of folder confirmation is run in
+// tests/folder-mapping.test.ts.
 
 test('A.U.D.I.T. uses its own port and local folders', () => {
   const program = read('../portable-launcher/Program.cs'),

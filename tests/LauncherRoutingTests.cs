@@ -2,6 +2,15 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+// The test launcher has no window to show the folder picker, so a test names the folder it "chooses" (null cancels).
+internal sealed partial class TrackerContext
+{
+    internal string E2EFolderChoice;
+    partial void ChooseFolderForTests(ref Task<string> choice) { choice = Task.FromResult(E2EFolderChoice); }
+}
 
 // Runs the launcher's real loopback router (TrackerContext in its AUDIT_E2E form) to check how it authorizes
 // storage requests: access modes, the exclusive lease, the operator identity, queue waits, and the long-operation
@@ -34,6 +43,7 @@ internal static class LauncherRoutingTests
             RunOperatorIdentity(context);
             RunLongOperationHeartbeat(context);
             RunAccessModeSwitch(context);
+            RunFolderSelection(context, root);
         }
         finally { context.StopE2E(); }
     }
@@ -96,5 +106,51 @@ internal static class LauncherRoutingTests
         Assert(Request(context, "POST", "/api/storage/e2e-system/lease-acquire?session=e2e-session").Contains("\"acquired\":true"), "Full Access takes the lease again after the switch.");
         string write = Request(context, "POST", "/api/storage/e2e-system/manifest", "{}");
         Assert(write.StartsWith("HTTP/1.1 400", StringComparison.Ordinal), "Full Access with its lease reaches storage again. Response: " + write);
+    }
+
+    private static string MappedFolder(TrackerContext context, string systemId)
+    {
+        object storage = typeof(TrackerContext).GetField("storage", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(context);
+        try { return ((PortableStorage)storage).FolderPath(systemId); }
+        catch (Exception) { return null; }
+    }
+
+    private static string Selection(string response)
+    {
+        Match match = Regex.Match(Body(response), "\"selection\":\"([^\"]+)\"");
+        Assert(response.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && match.Success, "Choosing a folder should return a selection to confirm. Response: " + response);
+        return match.Groups[1].Value;
+    }
+
+    // Choosing a folder only inspects it: nothing is mapped until the app confirms the choice, and only Full Access
+    // can confirm a folder for editing. A choice can be confirmed once.
+    private static void RunFolderSelection(TrackerContext context, string root)
+    {
+        string folder = Path.Combine(root, "chosen-folder");Directory.CreateDirectory(folder);
+        context.E2EFolderChoice = null;
+        Assert(Body(Request(context, "POST", "/api/storage/chosen/select")) == "{\"cancelled\":true}", "Cancelling the folder picker should map nothing.");
+        context.E2EFolderChoice = folder;
+        string forEditing = Selection(Request(context, "POST", "/api/storage/chosen/select"));
+        Assert(MappedFolder(context, "chosen") == null, "Choosing a folder must not map it before the app confirms.");
+        Assert(Request(context, "POST", "/api/session-downgrade").StartsWith("HTTP/1.1 200", StringComparison.Ordinal), "Full Access can switch to Read-Only.");
+        string refused = Request(context, "POST", "/api/storage/chosen/select-confirm?selection=" + forEditing);
+        Assert(refused.StartsWith("HTTP/1.1 403", StringComparison.Ordinal) && Body(refused) == "Full Access is required to map this folder for editing.", "Read-Only must not confirm a folder chosen for editing. Response: " + refused);
+        Assert(MappedFolder(context, "chosen") == null, "A refused confirmation must map nothing.");
+        string reused = Request(context, "POST", "/api/storage/chosen/select-confirm?selection=" + forEditing);
+        Assert(reused.StartsWith("HTTP/1.1 409", StringComparison.Ordinal) && Body(reused) == "That folder choice expired or was already used. Choose the folder again.", "A folder choice can be confirmed only once. Response: " + reused);
+        Assert(Request(context, "POST", "/api/session-upgrade").StartsWith("HTTP/1.1 200", StringComparison.Ordinal), "Read-Only can switch back to Full Access.");
+        string again = Selection(Request(context, "POST", "/api/storage/chosen/select"));
+        string edited = Request(context, "POST", "/api/storage/chosen/select-confirm?selection=" + again);
+        Assert(edited.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(edited).Contains("\"folderName\":\"chosen-folder\""), "Full Access can confirm a folder chosen for editing. Response: " + edited);
+        Assert(String.Equals(MappedFolder(context, "chosen"), folder, StringComparison.OrdinalIgnoreCase), "Confirming for editing maps the chosen folder.");
+        string saved = Request(context, "POST", "/api/storage/chosen/manifest", PortableStorageTests.Database("chosen@example.mil"));
+        Assert(saved.StartsWith("HTTP/1.1 200", StringComparison.Ordinal), "The confirmed folder takes a database. Response: " + saved);
+        Assert(Request(context, "POST", "/api/session-downgrade").StartsWith("HTTP/1.1 200", StringComparison.Ordinal), "Full Access can switch to Read-Only.");
+        string forViewing = Selection(Request(context, "POST", "/api/storage/viewed/select-readonly"));
+        Assert(MappedFolder(context, "viewed") == null, "Choosing a folder to view must not map it before the app confirms.");
+        string viewed = Request(context, "POST", "/api/storage/viewed/select-confirm?selection=" + forViewing);
+        Assert(viewed.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(viewed).Contains("chosen@example.mil"), "Read-Only can confirm a folder chosen for viewing. Response: " + viewed);
+        Assert(String.Equals(MappedFolder(context, "viewed"), folder, StringComparison.OrdinalIgnoreCase), "Confirming for viewing maps the chosen folder.");
+        Assert(Request(context, "POST", "/api/session-upgrade").StartsWith("HTTP/1.1 200", StringComparison.Ordinal), "Read-Only can switch back to Full Access.");
     }
 }

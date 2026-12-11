@@ -401,8 +401,8 @@ test('Needs Attention lives in the Outlook panel and the launcher validates ever
     /row\.key!=='held'/,
     'held files are listed once, in Needs Attention, not again in the results table'
   );
-  assert.match(hold, /ValidOutlookIntakeFilename\(text\("filename"\), chosen\)/);
-  assert.match(hold, /if \(chosen == null\) throw new InvalidDataException/);
+  // The launcher refusing an unknown organization or a corrected filename for another organization is run in
+  // tests/PortableStorageTests.cs.
   assert.match(hold, /lock \(RootLock\(systemId\)\)/);
   for (const forbidden of ['OutlookCall(', '"Delete"', '"Move"'])
     assert.equal(
@@ -509,15 +509,7 @@ test('PDFs already recorded in the database are reported separately and never co
     () => decodeOutlookIntakeResult({ ...result, saved: [{ ...saved, recorded: true }] }),
     /already-recorded flag/
   );
-  const intake = readFileSync(
-    new URL('../portable-launcher/OutlookIntake.cs', import.meta.url),
-    'utf8'
-  );
-  assert.ok(
-    intake.indexOf('recorded.Value.TryGetValue') < intake.indexOf('if (!approvedSender)\r\n') ||
-      intake.indexOf('recorded.Value.TryGetValue') < intake.indexOf('if (!approvedSender)\n'),
-    'the duplicate check runs before any hold, so a recorded copy never needs attention'
-  );
+  // A recorded copy being skipped before any hold, whoever sends it, is run in tests/PortableStorageTests.cs.
 });
 
 test('PDFs already waiting for Sync, held in Needs Attention, or copied earlier in the check are reported as duplicates', () => {
