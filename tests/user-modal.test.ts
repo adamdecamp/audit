@@ -11,6 +11,7 @@ import type {
   SystemRecord,
   UserRecord
 } from '../app/domain/tracker-models.ts';
+import type { PendingEvidenceMove } from '../app/domain/pending-evidence-moves.ts';
 
 // The User Record window, rendered in a jsdom page with the page's confirmation box: changing privileges, recording
 // exceptions, editing user information, and when the window closes after a stored update.
@@ -49,7 +50,12 @@ const jacob: UserRecord = {
   artifacts: []
 };
 
-type Saved = { user: UserRecord; action: string; uploaded?: Artifact[] };
+type Saved = {
+  user: UserRecord;
+  action: string;
+  uploaded?: Artifact[];
+  moves?: PendingEvidenceMove[];
+};
 
 /** Opens the window for `user` on a mapped system and records what it saves, notifies, and closes. */
 function open(
@@ -77,8 +83,8 @@ function open(
         user: options.user ?? jacob,
         system: atlas,
         organizations: ['LM'],
-        onSave: async (user, action, uploaded) => {
-          const saved = { user, action, uploaded };
+        onSave: async (user, action, uploaded, moves) => {
+          const saved = { user, action, uploaded, moves };
           saves.push(saved);
           await options.save?.(saved);
         },
@@ -471,7 +477,68 @@ test('an updated SAAR replaces the override and is named as the disabled SAAR', 
   fireEvent.click(button('Apply Verified Change'));
   await until(() => run.saves.length);
   assert.equal(run.saves[0].uploaded?.[0].kind, 'SAAR');
+  assert.match(
+    run.saves[0].uploaded![0].filename,
+    /DISABLED/,
+    'stored under the disabled name now'
+  );
   assert.match(run.saves[0].action, /disabled user(?! without)/);
+  assert.deepEqual(
+    run.saves[0].moves?.map(move => move.work),
+    ['archive-user'],
+    'the other files wait for Session Commit'
+  );
+});
+
+test('disabling queues the user’s evidence files for the organization Archive at Session Commit', async () => {
+  const run = open();
+  check(/Disable User/);
+  overrideSaar();
+  await submitAndConfirm();
+  await until(() => run.saves.length);
+  const [saved] = run.saves;
+  assert.equal(saved.user.disabled, true);
+  assert.deepEqual(saved.uploaded, []);
+  assert.deepEqual(
+    saved.moves?.map(move => [move.work, move.userId, move.userLabel]),
+    [['archive-user', 'user-1', 'Brown, Jacob']]
+  );
+  assert.match(saved.action, /queued its evidence files for the organization Archive/);
+});
+
+/** Re-enables a disabled user under the documented reactivation override. */
+function reenableWithOverride() {
+  check(/Re-enable User/);
+  check(/Override Reactivation Evidence Requirement/);
+  type(field(/^Override Justification/), 'Authorized return from extended leave.');
+}
+
+test('re-enabling without a new SAAR queues the newest disabled SAAR to return at Session Commit', async () => {
+  const run = open({ user: { ...jacob, disabled: true } });
+  reenableWithOverride();
+  await submitAndConfirm();
+  await until(() => run.saves.length);
+  const [saved] = run.saves;
+  assert.equal(saved.user.disabled, false);
+  assert.deepEqual(
+    saved.moves?.map(move => [move.work, move.userId]),
+    [['restore-saar', 'user-1']]
+  );
+  assert.match(saved.action, /queued the disabled SAAR to return to the active SAAR folder/);
+});
+
+test('re-enabling with a new SAAR stores it and restores no disabled SAAR', async () => {
+  const run = open({ user: { ...jacob, disabled: true } });
+  check(/Re-enable User/);
+  await drop('SAAR', 'Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf');
+  check(/Override Reactivation Evidence Requirement/);
+  type(field(/^Override Justification/), 'Other evidence follows.');
+  await submitAndConfirm();
+  await until(() => run.saves.length);
+  const [saved] = run.saves;
+  assert.equal(saved.uploaded?.[0].kind, 'SAAR');
+  assert.deepEqual(saved.moves, []);
+  assert.doesNotMatch(saved.action, /queued the disabled SAAR/);
 });
 
 test('a file that is not valid evidence is refused with a warning, not an error report', async () => {
