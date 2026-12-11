@@ -105,3 +105,44 @@ test('an unlabeled disabled SAAR takes its label from the record’s role', asyn
   assert.ok('artifact' in result && result.artifact, JSON.stringify(result));
   assert.equal(result.artifact.filename, 'Brown_Jacob_(LM)_PRIV_SA_SAAR_20JAN2026.pdf.zip');
 });
+
+test('Session Commit runs a queued re-enable restore through the page’s shutdown service', async () => {
+  const { createSessionShutdown } = await import('../app/services/session-shutdown.ts');
+  const { newPendingEvidenceMove } = await import('../app/domain/pending-evidence-moves.ts');
+  const disabled = 'Brown_Jacob_(LM)_GEN_SAAR_20JAN2026_DISABLED.pdf.zip',
+    root = await memoryFolderWith({ [`${archive}/${disabled}`]: 'saar' }),
+    user = { ...disabledUser([disabled]), disabled: false },
+    system = {
+      id: 'system-1',
+      name: 'Alpha',
+      type: 'GSS',
+      organization: 'LM',
+      archived: false,
+      pendingEvidenceMoves: [newPendingEvidenceMove('restore-saar', user, 'Operator')]
+    };
+  let saved: UserRecord[] = [];
+  const service = createSessionShutdown({
+    systems: [system],
+    users: [user],
+    setSystems: () => undefined,
+    setUsers: () => undefined,
+    writeSystemManifest: async (
+      _root: unknown,
+      _id: string,
+      _systems: unknown,
+      users: UserRecord[]
+    ) => {
+      saved = users;
+      return { saved: '', backup: '', unchanged: false };
+    }
+  } as unknown as Parameters<typeof createSessionShutdown>[0]);
+  const result = await service.runQueuedEvidenceMoves(asDirectoryHandle(root), 'system-1');
+  const active = 'Organizations/LM/LM SAAR/Brown_Jacob_(LM)_GEN_SAAR_20JAN2026.pdf.zip';
+  assert.equal(fileText(root, active), 'saar', 'the disabled SAAR is back in the active folder');
+  assert.equal(
+    result.users[0].artifacts[0].filename,
+    'Brown_Jacob_(LM)_GEN_SAAR_20JAN2026.pdf.zip'
+  );
+  assert.deepEqual(result.systems[0].pendingEvidenceMoves ?? [], []);
+  assert.equal(saved[0].artifacts[0].path, active);
+});

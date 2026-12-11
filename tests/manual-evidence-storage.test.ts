@@ -65,39 +65,18 @@ test('missing supporting evidence does not change the single-SAAR storage path',
 });
 
 test('manual disable stores a disabled-name SAAR now and archives it with the other files at Session Commit', () => {
-  codeMatch(store, /disabledSaar:kind==='SAAR'&&disabledSaar/);
+  // Storing the upload under the disabled SAAR name and queuing the other files for the Archive are run in
+  // tests/user-modal.test.ts.
   codeDoesNotMatch(
     page,
     /async function storeAndArchiveDisabledSaar/,
     'the upload is no longer moved to the SAAR Archive while the operator waits'
   );
-  codeMatch(
-    page,
-    /if\(saar\)replacements\.set\('SAAR',await storeEvidenceArtifact\(root,draft,'SAAR',saar,'Manual Update',disabling\)\)/
-  );
-  codeMatch(
-    page,
-    /moves=disabling\?\[newPendingEvidenceMove\('archive-user',draft,currentActor\(\)\)\]/
-  );
-  assert.match(
-    page,
-    /queued its evidence files for the organization Archive at the next Session Commit/
-  );
 });
 
 test('manual re-enable queues the newest disabled SAAR to return to the active folder at Session Commit', () => {
-  assert.match(page, /async function restoreDisabledSaarForReactivation/);
-  assert.match(page, /disabledSaarFilename\(artifact\.filename\)/);
-  codeMatch(page, /restoreQueued=reactivating&&!replacements\.has\('SAAR'\)/);
-  codeMatch(
-    page,
-    /restoreQueued\?\[newPendingEvidenceMove\('restore-saar',draft,currentActor\(\)\)\]/
-  );
-  codeMatch(
-    page,
-    /restoreSaar:user=>restoreDisabledSaarForReactivation\(root,user\)/,
-    'Session Commit performs the restore'
-  );
+  // Queuing the restore only without a new SAAR is run in tests/user-modal.test.ts; Session Commit performing it is run in
+  // tests/disabled-saar-restore.test.ts.
   codeDoesNotMatch(
     page,
     /restoredDisabledSaar=await restoreDisabledSaarForReactivation/,
@@ -117,8 +96,8 @@ test('encrypted evidence requires the complete filename gate in manual storage a
     page,
     /missingEmailUsers=newDiscoveries\.filter\(item=>!failedNewUserIds\.has\(item\.record\.id\)/
   );
-  // The directory's Official Email filter is rendered in tests/directory-header.test.ts.
-  codeMatch(page, /emailFilter==='Official Email missing'/);
+  // The directory's Official Email filter is rendered in tests/directory-header.test.ts and filters the page's users in
+  // tests/page-directory-filters.test.ts.
 });
 
 test('User Directory can directly isolate records with a missing SAAR', () => {

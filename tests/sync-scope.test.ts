@@ -61,7 +61,8 @@ test('offers only entire-system or immediate-organization Sync scope', () => {
     syncUi,
     /Full Rescan — Inspect Active Document Folders and Ignore Cached Validation/
   );
-  codeMatch(page, /dailyIncomingOnly=!legacyImport&&!forceFull/);
+  // Full Rescan inspecting the active document folders, not only intake files, is run on the whole page in
+  // tests/page-sync-custom-types.test.ts.
   assert.match(page, /Checking organization-root intake files, including REWORK files/);
   codeDoesNotMatch(page, /onClick=\{\(\)=>void sync\(true\)\}/);
 });
@@ -102,14 +103,11 @@ test('passes the validated organization scope to every launcher discovery stage'
 
 test('Daily Sync retains renaming while same-year supporting discovery applies to both modes', () => {
   const syncFlow = syncMappedSource();
-  codeMatch(syncFlow, /legacyImport=isLegacyImport\(syncMode\)/);
+  // Daily Sync and Legacy Import each renaming files and filing corrected REWORK files are run on the whole page in
+  // tests/page-sync-normalization.test.ts.
   codeMatch(
     syncFlow,
     /normalizableByPath=new Map[\s\S]*?for\(const item of scanResult\.evidence\)/
-  );
-  codeMatch(
-    syncFlow,
-    /syncRenamerCandidates=scanResult\.evidence\.filter\(item=>shouldReadPdfForFilenameNormalization\(syncMode,item\.unchanged\)/
   );
   codeMatch(syncFlow, /saarPreparations=legacyImport\?/);
   const newUsers = pageFunction('proposeSyncNewUsers');
