@@ -1017,7 +1017,7 @@ internal static class PortableStorageTests
         Assert(policyManifest.Contains("\"requirementPolicy\"") && policyManifest.Contains("\"renewalMonths\":6") && policyManifest.Contains("\"onlyForPrivilegedTypes\":[\"DTA\"]"), "A system's evidence requirements must survive the sharded catalog round trip as manifest v11.");
         var invalidPolicies = new Dictionary<string, object>[] {
             new Dictionary<string, object> { { "requirements", new object[] { requirement("DoD Cyber Cert", 12) } } },
-            new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", 12) } } },
+            new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", 0) } } },
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), requirement("Unknown Evidence", 12) } } },
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), requirement("DoD Cyber Cert", 0) } } },
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), requirement("DoD Cyber Cert", 121) } } },
@@ -1027,6 +1027,8 @@ internal static class PortableStorageTests
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), new Dictionary<string, object> { { "kind", "User Agreement" }, { "audience", "All Users" }, { "signatureRequired", false } } } } },
             new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", null), new Dictionary<string, object> { { "kind", "User Agreement" }, { "audience", "All Users" }, { "signatureRequired", "yes" } } } } },
         };
+        // A system may set a revalidation period for the SAAR.
+        PortableStorage.ValidateSystemRequirementPolicy(new Dictionary<string, object> { { "requirementPolicy", new Dictionary<string, object> { { "requirements", new object[] { requirement("SAAR", 24) } } } } });
         // "Must Be Digitally Signed" is stored as signatureRequired: true, on any required type.
         PortableStorage.ValidateSystemRequirementPolicy(new Dictionary<string, object> { { "requirementPolicy", new Dictionary<string, object> { { "requirements", new object[] { new Dictionary<string, object> { { "kind", "SAAR" }, { "audience", "All Users" }, { "signatureRequired", true } }, new Dictionary<string, object> { { "kind", "User Agreement" }, { "audience", "All Users" }, { "renewalMonths", 12 }, { "signatureRequired", true } } } } } } });
         foreach (Dictionary<string, object> invalid in invalidPolicies)

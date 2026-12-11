@@ -214,10 +214,9 @@ export function policyFromDraft(
     });
   }
   const saar = requirements.find(item => item.kind === 'SAAR');
-  if (!saar || saar.audience !== 'All Users' || saar.renewalMonths !== undefined)
+  if (!saar || saar.audience !== 'All Users')
     return {
-      error:
-        'The SAAR must stay required for all users and never expire, because account status is read from it.'
+      error: 'The SAAR must stay required for all users, because account status is read from it.'
     };
   const dueSoon = draft.dueSoonDays.trim(),
     retention = draft.retentionYears.trim();

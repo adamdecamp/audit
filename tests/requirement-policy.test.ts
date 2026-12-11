@@ -157,6 +157,48 @@ test('status and the trend use the renewal period of the user’s own system', (
   registerSystemRequirementPolicies([]);
 });
 
+test('a system can set a revalidation period for the SAAR, which then falls due like other evidence', () => {
+  const revalidated: RequirementPolicy = {
+    requirements: [
+      { kind: 'SAAR', audience: 'All Users', renewalMonths: 12 },
+      { kind: 'DoD Cyber Cert', audience: 'All Users', renewalMonths: 12 }
+    ]
+  };
+  assert.deepEqual(decodeRequirementPolicy(revalidated), revalidated, 'a stored period is kept');
+  const saved = policyFromDraft(draftFromPolicy(revalidated));
+  assert.ok('policy' in saved);
+  assert.deepEqual(saved.policy, revalidated, 'the editor saves it back unchanged');
+  registerSystemTimeZones([
+    { id: 'revalidated', timeZone: 'UTC' },
+    { id: 'standard', timeZone: 'UTC' }
+  ]);
+  registerSystemRequirementPolicies([{ id: 'revalidated', requirementPolicy: revalidated }]);
+  const user = (systemId: string): UserRecord => ({
+    id: `u-${systemId}`,
+    systemId,
+    organization: 'GOV',
+    affiliatedOrganizations: [],
+    last: 'Ames',
+    first: 'Test',
+    middle: '',
+    email: 'ames@example.test',
+    disabled: false,
+    roles: ['General'],
+    privilegedUsernames: [],
+    privilegedTypes: [],
+    artifacts: [{ kind: 'SAAR', filename: 'Ames_Test_(GOV)_GEN_SAAR_01JAN2025.pdf.zip' }]
+  });
+  const asOf = new Date('2026-11-27T12:00:00Z');
+  assert.equal(statusFor(user('standard'), 'SAAR', asOf), 'Current', 'built in, it never expires');
+  assert.equal(statusFor(user('revalidated'), 'SAAR', asOf), 'Overdue', 'a year has passed');
+  assert.equal(
+    statusFor(user('revalidated'), 'SAAR', new Date('2025-12-15T12:00:00Z')),
+    'Current',
+    'until its revalidation date'
+  );
+  registerSystemRequirementPolicies([]);
+});
+
 test('renewal periods count calendar months and whole years keep the old one-year rule', () => {
   const date = (value: string) => new Date(`${value}T00:00:00.000Z`),
     due = (kind: string, value: string, policy?: RequirementPolicy) =>
@@ -221,7 +263,10 @@ test('a stored policy is decoded strictly and put in the built-in order', () => 
     ['an extra field', { requirements: [saar], note: 'x' }],
     ['no requirements', { requirements: [] }],
     ['no SAAR', { requirements: [{ kind: 'DoD Cyber Cert', audience: 'All Users' }] }],
-    ['a SAAR that expires', { requirements: [{ ...saar, renewalMonths: 12 }] }],
+    [
+      'a SAAR with an invalid revalidation period',
+      { requirements: [{ ...saar, renewalMonths: 0 }] }
+    ],
     [
       'a SAAR for privileged users only',
       { requirements: [{ ...saar, audience: 'Privileged Users' }] }

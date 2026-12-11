@@ -192,6 +192,10 @@ test('replaces an invalid artifact selection when the notification status change
   ]);
   assert.equal(notificationKindForState('Overdue', 'SAAR', kinds), 'DoD Cyber Cert');
   assert.equal(notificationKindForState('Overdue', 'User Agreement', kinds), 'User Agreement');
+  // A system that revalidates its SAARs can send notices for SAARs that are due soon or overdue.
+  assert.deepEqual(availableNotificationKinds('Overdue', kinds, true), kinds);
+  assert.deepEqual(availableNotificationKinds('Due Within 30 Days', kinds, true), kinds);
+  assert.equal(notificationKindForState('Overdue', 'SAAR', kinds, true), 'SAAR');
 });
 
 test('attaches only the exact User Agreement template for every actionable notice', () => {

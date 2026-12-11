@@ -32,6 +32,7 @@ import {
   type NotificationState
 } from '../application/notification-utils.ts';
 import { notificationRecipientBatches } from '../application/workflow-utils.ts';
+import { renewalMonthsUnder } from '../domain/requirement-policy.ts';
 import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import type { StorageRoot } from '../application/tracker-workflow-types.ts';
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
@@ -78,11 +79,13 @@ export function MessageAutomation({
     [draftBusyIndex, setDraftBusyIndex] = useState<number | null>(null);
   // Only the types the systems in scope know: another system's custom type would find no one here.
   const systemsById = new Map(systems.map(system => [system.id, system])),
-    scopeKinds = evidenceKindsForSystems(
-      sys === 'all' ? systems.filter(s => !s.archived).map(s => s.id) : [sys]
+    scopeSystemIds = sys === 'all' ? systems.filter(s => !s.archived).map(s => s.id) : [sys],
+    scopeKinds = evidenceKindsForSystems(scopeSystemIds),
+    saarRenews = scopeSystemIds.some(
+      id => renewalMonthsUnder(requirementPolicyFor(id), 'SAAR') !== undefined
     ),
-    availableKinds = availableNotificationKinds(state, scopeKinds),
-    selectedKind = notificationKindForState(state, kind, scopeKinds),
+    availableKinds = availableNotificationKinds(state, scopeKinds, saarRenews),
+    selectedKind = notificationKindForState(state, kind, scopeKinds, saarRenews),
     activeSystems = systems.filter(s => !s.archived),
     organizations = Array.from(
       new Set(
@@ -150,7 +153,7 @@ export function MessageAutomation({
     issueCount = notices.length;
   function changeState(next: NotificationState) {
     setState(next);
-    setKind(current => notificationKindForState(next, current, scopeKinds));
+    setKind(current => notificationKindForState(next, current, scopeKinds, saarRenews));
   }
   async function openOutlook(batch: (typeof batches)[number], index: number) {
     if (draftBusyIndex !== null) return;

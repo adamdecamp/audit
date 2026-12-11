@@ -314,8 +314,11 @@ export default function Guide() {
           <li>Non-DTA privileged types require an 8140 Certification Memo.</li>
           <li>DTA-only users require DTA Training and show 8140 Memo as N/A.</li>
           <li>
-            SAAR status is <b>Present</b> or <b>Missing</b>; SAARs never expire, and every system
-            requires one.
+            SAAR status is <b>Present</b> or <b>Missing</b>, and every system requires one. Under
+            the built-in rules SAARs never expire. A system can set a revalidation period in the
+            SAAR&apos;s <b>Renew Every</b>; its SAARs then become Due Soon and Overdue like other
+            evidence, and Outlook notices can ask for a new one. An overdue SAAR still keeps the
+            account active and is still used for Sync matching and reactivation.
           </li>
           <li>
             Evidence that expires becomes Due Within 30 Days, then Overdue, and remains Overdue

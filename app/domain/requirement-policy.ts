@@ -2,8 +2,9 @@
  * Which evidence each information system requires, from whom, and how often it is renewed.
  *
  * A system with no policy of its own uses `defaultRequirementPolicy`, which is exactly the rule set every system
- * followed before policies existed. Evidence types are the built-in ones; the SAAR stays required for every user
- * and never expires, because account state, reactivation, and Sync matching are all read from it.
+ * followed before policies existed. Evidence types are the built-in ones; the SAAR stays required for every user,
+ * because account state, reactivation, and Sync matching are all read from it. It never expires unless the system
+ * sets a revalidation period: an expired SAAR is still the user's SAAR for those purposes, and only shows as due.
  */
 import {
   artifactKinds,
@@ -595,7 +596,7 @@ export function decodeRequirementPolicy(value: unknown): RequirementPolicy | und
     });
   }
   const saar = requirements.find(requirement => requirement.kind === 'SAAR');
-  if (!saar || saar.audience !== 'All Users' || saar.renewalMonths !== undefined) return;
+  if (!saar || saar.audience !== 'All Users') return;
   // Keep the built-in order, then the custom types in the order the system lists them, so columns and exports are stable.
   return {
     requirements: requirements.sort(
