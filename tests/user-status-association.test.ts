@@ -50,3 +50,21 @@ test('keeps a disabled SAAR from satisfying an active user even when it is expli
   assert.equal(newestArtifactFor(record, 'SAAR'), undefined);
   assert.equal(statusFor(record, 'SAAR', new Date('2026-11-20T00:00:00Z')), 'Missing');
 });
+
+test('a disabled user’s own disabled SAAR is still their SAAR', () => {
+  const record = user({
+    disabled: true,
+    artifacts: [
+      {
+        kind: 'SAAR',
+        filename: 'Ramey_Edward_(GOV)_GEN_SAAR_18SEP2026_DISABLED.pdf.zip',
+        path: 'Organizations/GOV/GOV SAAR Archive/Ramey_Edward_(GOV)_GEN_SAAR_18SEP2026_DISABLED.pdf.zip'
+      }
+    ]
+  });
+  assert.equal(
+    newestArtifactFor(record, 'SAAR')?.filename,
+    'Ramey_Edward_(GOV)_GEN_SAAR_18SEP2026_DISABLED.pdf.zip'
+  );
+  assert.equal(statusFor(record, 'SAAR', new Date('2026-11-20T00:00:00Z')), 'Current');
+});

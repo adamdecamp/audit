@@ -133,6 +133,34 @@ test('a name edit is saved with its history and queues the evidence renaming for
   assert.ok(page.lastActivity.current > 0);
 });
 
+test('saving a User Record clears its paperwork notification history and keeps the rest', async () => {
+  const drafted = {
+      timestamp: '2026-11-01T00:00:00.000Z',
+      actor: 'operator',
+      action: 'Paperwork Notification Draft Prepared',
+      description: 'Individual Outlook draft prepared for jacob.brown@example.com.',
+      rolesBefore: ['General'],
+      rolesAfter: ['General'],
+      files: []
+    },
+    renamed = { ...drafted, action: 'Edit User Information', description: 'name change' },
+    jacob = user({ changes: [renamed, drafted] }),
+    { service } = userRecords([jacob]);
+  const saved = await service.editUserInformation(jacob, edit({ first: 'Jake' }));
+  assert.deepEqual(
+    saved.changes?.map(change => change.action),
+    ['Edit User Information', 'Edit User Information']
+  );
+
+  // Saving the User Record any other way, such as with new evidence, clears it too.
+  const other = userRecords([jacob]);
+  await other.service.saveUser(jacob, 'Upload Evidence');
+  assert.deepEqual(
+    other.page.saved[0].users[0].changes?.map(change => change.action),
+    ['Edit User Information']
+  );
+});
+
 test('an Official Email edit does not rename evidence files', async () => {
   const jacob = user(),
     { service, page } = userRecords([jacob]);

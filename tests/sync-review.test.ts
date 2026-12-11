@@ -2,10 +2,10 @@ import './dom.ts';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryDirectory, asDirectoryHandle } from './memory-directory.ts';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
-import type { PendingSync } from '../app/application/tracker-workflow-types.ts';
+import type { PendingSync, ScannedEvidence } from '../app/application/tracker-workflow-types.ts';
 
 // The Sync review window, rendered in a jsdom page: what it reports about the scan, what it preselects, and what
 // it hands back when the operator applies the review. Clean Up lists have their own windows inside it.
@@ -307,4 +307,107 @@ test('completed SAARs are offered for sending', () => {
     screen.getByRole('heading', { name: /Completed SAARs to Send/ }).textContent,
     'Completed SAARs to Send (1)'
   );
+});
+
+/** A collision between an incoming and an already organized copy of the same readable PDF. */
+async function collision() {
+  const { PDFDocument } = await import('pdf-lib'),
+    document = await PDFDocument.create();
+  document.addPage();
+  const bytes = await document.save(),
+    root = new MemoryDirectory('SYSTEM'),
+    evidence = async (id: string, path: string): Promise<ScannedEvidence> => {
+      const parts = path.split('/');
+      let parent = root;
+      for (const part of parts.slice(0, -1))
+        parent = await parent.getDirectoryHandle(part, { create: true });
+      const handle = await parent.getFileHandle(parts.at(-1)!, { create: true }),
+        writable = await handle.createWritable();
+      await writable.write(bytes);
+      await writable.close();
+      return {
+        id,
+        path,
+        filename: parts.at(-1)!,
+        ref: {
+          kind: 'browser',
+          path,
+          name: parts.at(-1)!,
+          parent: parent as unknown as FileSystemDirectoryHandle,
+          handle: handle as unknown as FileSystemFileHandle
+        }
+      };
+    };
+  const target = 'LM/LM SAAR/Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf';
+  return pending({
+    handle: asDirectoryHandle(root),
+    collisionCandidates: [
+      {
+        id: 'collision-1',
+        stage: 'Filename Normalization',
+        classification: 'Same-Name Conflict',
+        kind: 'SAAR',
+        incoming: await evidence('incoming', 'LM/scan001.pdf'),
+        existing: await evidence('existing', target),
+        targetPath: target,
+        targetFilename: 'Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf'
+      }
+    ]
+  });
+}
+
+test('a collision PDF opens in a window reserved during the click, before the file is read', async t => {
+  const replaced: string[] = [],
+    calls: unknown[][] = [],
+    later: number[] = [],
+    target = {
+      closed: false,
+      opener: window as unknown,
+      document: { title: '', body: { style: { cssText: '' }, textContent: '' } },
+      location: { replace: (url: string) => void replaced.push(url) }
+    },
+    page = window as unknown as { open: (...args: unknown[]) => Window | null },
+    { open: windowOpen, setTimeout } = window;
+  page.open = (...args) => (calls.push(args), target as unknown as Window);
+  // The app frees the PDF's address ten minutes later; run nothing that late so the test can end.
+  window.setTimeout = ((run: () => void, delay = 0, ...rest: unknown[]) =>
+    delay >= 60_000
+      ? later.push(delay)
+      : setTimeout(run, delay, ...rest)) as typeof window.setTimeout;
+  t.after(() => {
+    window.open = windowOpen;
+    window.setTimeout = setTimeout;
+  });
+  open(await collision());
+  fireEvent.click(screen.getByRole('tab', { name: /File Collisions/ }));
+  fireEvent.click(button('Open Incoming PDF'));
+  assert.deepEqual(calls, [['about:blank', '_blank']]);
+  assert.equal(target.document.title, 'scan001.pdf Preview');
+  assert.ok(!screen.queryByRole('dialog', { name: /PDF Preview/ }), 'no in-page preview meanwhile');
+
+  for (let tries = 0; tries < 400 && !replaced.length; tries++)
+    await act(async () => await new Promise(resolve => setTimeout(resolve, 5)));
+  assert.match(replaced[0] ?? '', /^blob:.*#view=FitH$/);
+  assert.deepEqual(later, [10 * 60 * 1000]);
+  assert.ok(!screen.queryByRole('dialog', { name: /PDF Preview/ }));
+});
+
+test('without a pop-up window, a collision PDF opens in the page', async () => {
+  const page = window as unknown as { open: (...args: unknown[]) => Window | null },
+    windowOpen = window.open;
+  page.open = () => null;
+  try {
+    open(await collision());
+    fireEvent.click(screen.getByRole('tab', { name: /File Collisions/ }));
+    fireEvent.click(button('Open Organized PDF'));
+    const dialog = screen.getByRole('dialog', {
+      name: 'PDF Preview: Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf'
+    });
+    assert.match(dialog.textContent ?? '', /Opening and validating the selected PDF…/);
+    for (let tries = 0; tries < 400 && !dialog.querySelector('iframe'); tries++)
+      await act(async () => await new Promise(resolve => setTimeout(resolve, 5)));
+    assert.match(dialog.querySelector('iframe')?.getAttribute('src') ?? '', /^blob:.*#view=FitH$/);
+  } finally {
+    window.open = windowOpen;
+  }
 });

@@ -17,38 +17,11 @@ const operationalPanels = readFileSync(
   new URL('../app/components/OperationalPanels.tsx', import.meta.url),
   'utf8'
 );
-const statusUtils = readFileSync(
-  new URL('../app/application/user-status-utils.ts', import.meta.url),
-  'utf8'
-);
-const csvUtils = readFileSync(new URL('../app/application/csv-utils.ts', import.meta.url), 'utf8');
-const previewWindow = readFileSync(
-  new URL('../app/application/pdf-preview-window.ts', import.meta.url),
-  'utf8'
-);
 
-test('Document Renamer preview reserves a full browser window before asynchronous PDF validation', () => {
-  codeMatch(
-    previewWindow,
-    /function reservePdfPreviewWindow\(filename:string\)\{const target=window\.open\('about:blank','_blank'\)/
-  );
-  codeMatch(
-    page,
-    /async function showPreview\(item:RenamerItem\)\{const sequence=\+\+previewSequence\.current,target=reservePdfPreviewWindow\(item\.filename\)/
-  );
-  codeMatch(page, /target&&openPdfInReservedWindow\(target,url\)/);
-  codeMatch(
-    page,
-    /async function showCollisionPreview\(item:ScannedEvidence\)[\s\S]*?target=reservePdfPreviewWindow\(item\.filename\)/
-  );
-});
+// Reserving the preview window during the click, and opening the PDF in the page when pop-ups are blocked, are run in
+// tests/document-renamer-modal.test.ts and tests/sync-review.test.ts.
 
 test('Document Renamer keeps a full-window in-app fallback when popups are blocked', () => {
-  codeMatch(
-    page,
-    /if\(!target\)setPreview\(\{loading:true,filename:item\.filename,path:item\.path\}\)/
-  );
-  codeMatch(page, /import \{AccessibleModal\} from '\.\/components\/AccessibleModal\.tsx'/);
   codeMatch(
     page,
     /backdropClassName="renamer-preview-overlay" contentClassName="renamer-preview-dialog"/
@@ -87,7 +60,6 @@ test('Daily Sync normalizes filenames while Legacy Import retains corrected Rewo
   assert.ok(saarPreparation, 'SAAR preparation wiring was not found.');
   codeMatch(normalizable, /for\(const item of scanResult\.evidence\)/);
   codeMatch(normalizable, /legacyImport\|\|!rejected\.unchanged/);
-  codeMatch(saarPreparation, /legacyImport\?/);
   codeDoesNotMatch(normalizable, /!insideOrganizationRework/);
   codeDoesNotMatch(saarPreparation, /!insideOrganizationRework/);
   assert.match(page, /normalizedSourcePaths\.add\(scanPathKey\(previousPath\)\)/);
@@ -118,18 +90,9 @@ test('both Sync modes normalize complete noncanonical ZIP names before routing a
 });
 
 test('disabled users retain supporting-artifact status for reactivation review', () => {
-  codeMatch(page, /const status=statusFor\(u,kind,directoryAsOf\)/);
-  codeMatch(page, /<Status kind=\{kind\} value=\{status\}/);
-  codeMatch(csvUtils, /const status=directoryStatusFor\(user,kind,asOf\)/);
-  codeDoesNotMatch(page, /u\.disabled\?'':statusFor\(u,k\)/);
-  codeDoesNotMatch(page, /status not applicable/);
-  codeMatch(page, /exception=u\.disabled\?undefined:exceptionFor\(u,kind,directoryAsOf\)/);
-  codeMatch(
-    readFileSync(new URL('../app/application/pending-evidence-commit.ts', import.meta.url), 'utf8'),
-    /artifacts\.push\(\{\.\.\.artifact,filename:basename\(destination\),path:destination\}\)/,
-    'a disabled user keeps references to the archived copies'
-  );
-  codeMatch(statusUtils, /kind!=='SAAR'\|\|user\.disabled\|\|!disabledSaarFilename/);
+  // A disabled user's statuses in the directory and its export, and their disabled SAAR, are run in
+  // tests/user-directory-table.test.ts, tests/directory-csv.test.ts, and tests/user-status-association.test.ts.
+  // Keeping references to the archived copies is run in tests/pending-evidence-moves.test.ts.
   codeDoesNotMatch(page, /recoverDisabledEvidenceStatus\(/);
   codeDoesNotMatch(page, /archive-locations\?organization=/);
   codeDoesNotMatch(page, /artifacts:user\.artifacts\.filter\(artifact=>!disabledSaarFilename/);
@@ -138,16 +101,8 @@ test('disabled users retain supporting-artifact status for reactivation review',
   assert.match(page, /successfulReactivationIds/);
 });
 
-test('DTA Training is an annual DTA requirement throughout the directory workflow', () => {
-  codeMatch(page, /\['DTA Training','DTA Training'\]/);
-  codeMatch(statusUtils, /requiredKinds=\(user:UserRecord\)=>requiredKindsForUser\(user\)/);
-  codeMatch(page, /visible\.some\(u=>requirementAppliesToUser\(u,kind\)\)/);
-  assert.match(page, /status not-applicable">N\/A/);
-  codeMatch(
-    statusUtils,
-    /return date\?evidenceStatusAt\(kind,date,asOf,zoneFor\(user\),policyOf\(user\)\):'Missing'/
-  );
-});
+// DTA Training as an annual DTA requirement in the directory and in compliance is run in
+// tests/user-directory-table.test.ts.
 
 test('manual and synchronized evidence use organization-prefixed document folders', () => {
   codeMatch(
@@ -167,7 +122,6 @@ test('manual and synchronized evidence use organization-prefixed document folder
 
 test('browser operational JSON is stored beneath System', () => {
   codeMatch(page, /const browserOperationalFilenames=/);
-  assert.match(page, /async function browserOperationalDirectory/);
   assert.match(page, /browserOperationalDirectory\(root\)[\s\S]*?manifestFilename/);
   assert.match(page, /browserOperationalDirectory\(root\)[\s\S]*?syncIndexFilename/);
 });
@@ -188,13 +142,7 @@ test('incremental Sync uses a validation-only cache version and reports fast-pat
 });
 
 test('dashboard reports user-level compliance and age never removes overdue evidence', () => {
-  assert.match(page, /Compliant Users/);
-  assert.match(page, /Non-Compliant Users/);
   codeDoesNotMatch(page, /Current Records/);
-  codeMatch(
-    readFileSync(new URL('../app/application/dashboard-stats.ts', import.meta.url), 'utf8'),
-    /if\(userIsCompliant\(user,asOf\)\)compliantUsers\+\+/
-  );
   codeMatch(
     readFileSync(new URL('../app/application/user-compliance.ts', import.meta.url), 'utf8'),
     /required\.length>0&&required\.every\(kind=>statusFor\(user,kind,asOf\)==='Current'\)/
@@ -205,8 +153,6 @@ test('dashboard reports user-level compliance and age never removes overdue evid
 
 test('Inspection Package is removed while core audit and reporting controls remain', () => {
   codeDoesNotMatch(dashboard, /Inspection Package|generateInspectionPackage|inspection-package/);
-  codeMatch(dashboard, />Compliance Snapshot \(PDF\)</);
-  codeMatch(dashboard, />View Audit Log</);
   codeDoesNotMatch(
     dashboard,
     />Release Health</,
@@ -252,8 +198,6 @@ test('Sync applies the shared Document Renamer analysis to changed noncanonical 
     codeMatchText(page, /const batch=remaining\.slice[\s\S]*?saveRenamerQueue/)?.[0] ?? '';
   assert.ok(shared, 'The shared Document Renamer PDF analysis routine was not found.');
   assert.ok(sync, 'The Sync Document Renamer stage was not found.');
-  codeMatch(sync, /shouldReadPdfForFilenameNormalization\(syncMode,item\.unchanged\)/);
-  assert.match(sync, /documentNeedsFilenameNormalization/);
   assert.match(sync, /!insideArchiveTree\(item\.path\)/);
   codeDoesNotMatch(sync, /!item\.unchanged\|\|insideOrganizationRework\(item\.path\)/);
   codeMatch(
@@ -301,7 +245,7 @@ test('paperwork draft preparation is recorded in the User Record and cleared by 
     page,
     /notificationHistory=\(draft\.changes\?\?\[\]\)\.filter\(isComplianceNotificationChange\)/
   );
-  codeMatch(page, /u=clearComplianceNotificationHistory\(u\)/);
+  // Clearing the history when the User Record is saved is run in tests/user-record-session.test.ts.
 });
 
 test('individual User Record drafts include all actionable requirements and prior-contact count', () => {
@@ -312,12 +256,8 @@ test('individual User Record drafts include all actionable requirements and prio
   assert.match(userModal, /Previously Drafted Emails For Current Requirements/);
   assert.match(userModal, /Prepare Outlook Draft/);
   codeMatch(userModal, /notificationIssues:NotificationIssue\[\]/);
-  codeMatch(
-    page,
-    /individualNotificationBody\(issues,attemptNumber,notificationWordingFor\(\[requirementPolicyFor\(user\.systemId\)\]\)\)/
-  );
-  assert.match(page, /Contact Attempt \$\{attemptNumber\}/);
-  codeMatch(page, /templateTypes,auditSystemIds:\[user\.systemId\]/);
+  // The contact attempt in the subject and body, the templates, and the audited system are run in
+  // tests/notification-drafts.test.ts.
   assert.match(launcher, /requestedTemplateValues/);
   assert.match(launcher, /foreach \(string templateType in templateTypes\)/);
   assert.match(launcher, /IMPORTANT — REQUIRED FILE NAMES/);

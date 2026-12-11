@@ -192,3 +192,29 @@ test('the export keeps long cells whole and still neutralizes formulas', () => {
     "'-Leading; @Sign"
   );
 });
+
+test('a disabled user’s requirements keep their status, without exceptions', () => {
+  const disabled = user('x', 'Gone', complete('Gone', '01OCT2026').slice(0, 2), {
+    disabled: true,
+    exceptions: [
+      {
+        id: 'ex1',
+        artifact: 'User Agreement',
+        reason: 'Signature pending',
+        approvedBy: 'Approver',
+        createdAt: '2026-11-01T00:00:00.000Z',
+        createdBy: 'Operator',
+        expiresOn: '2026-12-31'
+      }
+    ]
+  });
+  const [header, row] = parse(filteredDirectoryCsvRows([disabled], system, asOf).csv),
+    column = (name: string) => header.indexOf(name);
+  assert.equal(row[column('SAAR')], 'Present');
+  assert.equal(row[column('DoD Cyber Cert')], 'Current');
+  assert.equal(
+    row[column('User Agreement')],
+    'Missing',
+    'a disabled user’s exception is not shown'
+  );
+});
