@@ -6,11 +6,6 @@ import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 import { readPortableStorageSource } from './portable-storage-source.ts';
 
 const page = readPageSource();
-const launcher = readFileSync(new URL('../portable-launcher/Program.cs', import.meta.url), 'utf8');
-const policy = readFileSync(
-  new URL('../portable-launcher/LauncherPolicy.cs', import.meta.url),
-  'utf8'
-);
 const storage = readPortableStorageSource();
 const storageRequest = readFileSync(
   new URL('../app/infrastructure/portable-storage-request.ts', import.meta.url),
@@ -39,25 +34,17 @@ test('a late portable write is reconciled from its exact path and SHA-256 receip
   assert.match(store, /reconcilePortablePdfEvidenceWrite/);
   assert.match(store, /error instanceof PortableRequestTimeoutError/);
   codeMatch(store, /if\(reconciled\)return reconciled/);
-  assert.match(launcher, /action == "evidence-status" && parts\[0\] == "GET"/);
-  assert.match(launcher, /action == "evidence-pdf-status" && parts\[0\] == "GET"/);
-  assert.match(policy, /!String\.Equals\(action, "evidence-status", StringComparison\.Ordinal\)/);
-  assert.match(storage, /public string VerifyStoredEvidence/);
-  assert.match(storage, /public string VerifyStoredEvidencePdf/);
-  assert.match(
-    storage,
-    /bool stored = String\.Equals\(actual, expected, StringComparison\.OrdinalIgnoreCase\)/
-  );
+  // Both upload receipts being routed, not queued behind the upload, and refusing different content at the same
+  // path are run in tests/LauncherRoutingTests.cs and tests/PortableStorageTests.cs.
 });
 
 test('portable manual PDF uploads are compressed by the Windows launcher instead of the browser', () => {
-  assert.match(launcher, /action == "evidence-pdf" && parts\[0\] == "POST"/);
-  assert.match(storage, /public string StoreEvidencePdf/);
+  // The launcher zipping and storing a PDF upload at the local organization root is run in
+  // tests/LauncherRoutingTests.cs and tests/PortableStorageTests.cs.
   assert.match(
     storage,
     /LocalPerformanceCacheDirectory\(Root\(systemId\), "Manual Evidence Staging"\)/
   );
-  assert.match(storage, /root = LocalEvidenceRoot\(systemId\)/);
   assert.match(storage, /archive\.CreateEntry\(pdfName, CompressionLevel\.Optimal\)/);
   assert.match(storage, /ValidateEvidenceZip\(output, zipName\)/);
   const portableBranch = store.slice(
