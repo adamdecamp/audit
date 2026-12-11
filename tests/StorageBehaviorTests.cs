@@ -43,8 +43,11 @@ internal static class StorageBehaviorTests
             storage.Map("behavior", root);
             RunUnchangedCsvBackup(storage, root);
             RunStartupAuditReverification(storage, root);
+            RunLegacySnapshotListed(storage, root);
         }
         RunShardTampering(parent);
+        RunShutdownBackupFlush(parent);
+        RunRetiredPerformanceLogs(parent);
     }
 
     private static int Concurrency(string root, long probeMilliseconds, int count)
@@ -160,6 +163,66 @@ internal static class StorageBehaviorTests
         {
             string refusal = Failure(() => { reader.Map("shards", root);reader.ReadManifest("shards"); });
             Assert(refusal != null && refusal.Contains("A database organization shard failed its SHA-256 integrity check."), "A shard edited outside the app should fail its integrity check: " + refusal);
+        }
+    }
+
+    private static string QueueCsvBackup(PortableStorage storage, string systemId, string root)
+    {
+        storage.Map(systemId, root);
+        string envelope = Json.Serialize(new Dictionary<string, object> { { "database", Json.DeserializeObject(PortableStorageTests.Database("shutdown@example.mil")) }, { "csv", "Last,First\r\nShaw,Vivian\r\n" } });
+        Call(storage, "SaveSharedSystemState", systemId, Encoding.UTF8.GetBytes(envelope));
+        string csvPath = Path.Combine(root, "System", "backup", "user-tracker-" + DateTime.UtcNow.ToString("yyyy-MM-dd") + ".csv");
+        Assert(!File.Exists(csvPath), "A commit queues its CSV backup instead of writing it at once.");
+        return csvPath;
+    }
+
+    // Backups are coalesced for 30 seconds, so shutdown and disposal must force out what is still queued; a forced
+    // shutdown skips that so a stalled share cannot hold the process open.
+    private static void RunShutdownBackupFlush(string parent)
+    {
+        string[] roots = { "flush-finalize", "flush-dispose", "flush-forced" };
+        foreach (string name in roots) { Directory.CreateDirectory(Path.Combine(parent, name));Directory.CreateDirectory(Path.Combine(parent, name + "-cache")); }
+        string finalized;
+        using (var storage = new PortableStorage("DOMAIN\\flush", Path.Combine(parent, "flush-finalize-cache", "mappings.json")))
+        {
+            finalized = QueueCsvBackup(storage, "finalize", Path.Combine(parent, "flush-finalize"));
+            storage.FinalizePendingBackups();
+            Assert(File.Exists(finalized), "Finalizing pending backups at shutdown should write a backup queued moments earlier.");
+        }
+        var disposed = new PortableStorage("DOMAIN\\flush", Path.Combine(parent, "flush-dispose-cache", "mappings.json"));
+        string disposedCsv = QueueCsvBackup(disposed, "dispose", Path.Combine(parent, "flush-dispose"));
+        disposed.Dispose();
+        Assert(File.Exists(disposedCsv), "Disposing the storage should write a backup that is still queued.");
+        var forced = new PortableStorage("DOMAIN\\flush", Path.Combine(parent, "flush-forced-cache", "mappings.json"));
+        string forcedCsv = QueueCsvBackup(forced, "forced", Path.Combine(parent, "flush-forced"));
+        forced.Dispose(false);
+        Assert(!File.Exists(forcedCsv), "A forced shutdown should skip the network backup flush.");
+    }
+
+    // Older launchers wrote uncompressed .json snapshots; they stay listed and restorable beside the .json.gz ones.
+    private static void RunLegacySnapshotListed(PortableStorage storage, string root)
+    {
+        string directory = Path.Combine(root, "System", "backup");
+        string compressed = Directory.EnumerateFiles(directory, "user-tracker-*.json.gz").OrderBy(path => path, StringComparer.Ordinal).First();
+        byte[] clear = (byte[])Call(null, "DecompressGzip", File.ReadAllBytes(compressed), 50L * 1024 * 1024);
+        string legacyName = "user-tracker-2020-01-01T00-00-00-0000000Z.json", legacyPath = Path.Combine(directory, legacyName);
+        File.WriteAllBytes(legacyPath, clear);
+        File.WriteAllText(legacyPath + ".sha256", PortableStorageTests.Sha256(clear) + "  " + legacyName + Environment.NewLine, Encoding.ASCII);
+        object[] listed = (object[])Json.DeserializeObject(storage.ListBackups("behavior", "system-1"));
+        Assert(listed.Cast<Dictionary<string, object>>().Any(item => Convert.ToString(item["filename"]) == legacyName && Convert.ToBoolean(item["valid"])), "A legacy uncompressed snapshot should be listed as a valid backup.");
+        Assert(listed.Cast<Dictionary<string, object>>().Any(item => Convert.ToString(item["filename"]).EndsWith(".json.gz", StringComparison.Ordinal) && Convert.ToBoolean(item["valid"])), "New snapshots should be compressed .json.gz backups.");
+    }
+
+    // Older launchers kept per-folder performance logs in the local cache; opening a system for Full Access removes them.
+    private static void RunRetiredPerformanceLogs(string parent)
+    {
+        string root = Path.Combine(parent, "retired-logs"), cacheDirectory = Path.Combine(parent, "retired-logs-cache"), retired = Path.Combine(cacheDirectory, "performance-cache", "0123456789ab", "Performance");
+        Directory.CreateDirectory(root);Directory.CreateDirectory(retired);File.WriteAllText(Path.Combine(retired, "sync.log"), "old timing log");
+        using (var storage = new PortableStorage("DOMAIN\\retired", Path.Combine(cacheDirectory, "mappings.json")))
+        {
+            Assert(storage.MapForFullSession("retired", root, "retired-session"), "The retired-log test must acquire its lease.");
+            Assert(!Directory.Exists(retired), "Opening a system for Full Access should remove retired performance logs.");
+            Assert(Directory.Exists(Path.Combine(cacheDirectory, "performance-cache")), "Only the retired Performance folders are removed.");
         }
     }
 }

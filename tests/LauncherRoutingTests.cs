@@ -45,6 +45,7 @@ internal static class LauncherRoutingTests
             RunAccessModeSwitch(context);
             RunFolderSelection(context, root);
             RunEvidenceReceipts(context);
+            RunSyncAndCommitRoutes(context);
         }
         finally { context.StopE2E(); }
     }
@@ -169,5 +170,16 @@ internal static class LauncherRoutingTests
         Assert(uploaded.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(uploaded).Contains("\"filename\":\"Shaw_Vivian_(GOV)_User_Agreement_24AUG2026.pdf.zip\""), "A manual PDF upload is zipped and stored by the launcher. Response: " + uploaded);
         string landed = Request(context, "GET", "/api/storage/e2e-system/evidence-pdf-status?organization=GOV&kind=User%20Agreement&filename=Shaw_Vivian_(GOV)_User_Agreement_24AUG2026.pdf.zip&sha256=" + PortableStorageTests.Sha256(PortableStorageTests.PdfBytes()), null, null);
         Assert(landed.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(landed).Contains("\"stored\":true"), "The PDF upload receipt confirms the stored PDF. Response: " + landed);
+    }
+
+    // Commit, Sync, and the Sync cache cleanup are routed to their storage operations.
+    private static void RunSyncAndCommitRoutes(TrackerContext context)
+    {
+        string commit = Request(context, "POST", "/api/storage/e2e-system/state-commit", "not json");
+        Assert(commit.StartsWith("HTTP/1.1 400", StringComparison.Ordinal) && Body(commit).Contains("The combined database commit is invalid JSON."), "A database commit reaches the combined database and CSV save. Response: " + commit);
+        string sync = Request(context, "POST", "/api/storage/e2e-system/sync-pipeline?rules=1&full=1");
+        Assert(sync.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(sync).Contains("\"enumerationCacheHits\""), "Sync runs the launcher's scan pipeline. Response: " + sync);
+        string cleared = Request(context, "POST", "/api/storage/e2e-system/sync-cache-clear");
+        Assert(cleared.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) && Body(cleared) == "{\"cleared\":true}", "Sync clears its validation cache when it finishes. Response: " + cleared);
     }
 }

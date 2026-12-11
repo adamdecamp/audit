@@ -34,7 +34,7 @@ const systemCommitService = fs.readFileSync(
 
 test('portable database and CSV backup use one serialized launcher commit', () => {
   // The browser side (one state-commit request with the database and CSV) runs in tests/workspace-publication-portable.test.ts.
-  assert.match(launcher, /action == "state-commit"[\s\S]*?SaveSystemState/);
+  // The launcher routing state-commit to that save is run in tests/LauncherRoutingTests.cs.
   assert.match(storage, /public string SaveSystemState[\s\S]*?SaveManifest[\s\S]*?QueueBackup/);
   assert.match(storage, /private void FlushDueBackups[\s\S]*?CreateSnapshot[\s\S]*?SaveCsv/);
 });
@@ -197,7 +197,7 @@ test('routine Archive Preflight stays within Incoming and Rework', () => {
 });
 
 test('portable Sync combines preflight and discovery while reusing directory metadata', () => {
-  assert.match(launcher, /action == "sync-pipeline"[\s\S]*?RunSyncPipeline/);
+  // The launcher routing sync-pipeline to its scan pipeline is run in tests/LauncherRoutingTests.cs.
   codeMatch(
     page,
     /portableRequest\(h,query,\{method:'POST',signal:controller\.signal\}\)[\s\S]*?portablePipelineScan=pipeline\.scan/
@@ -222,7 +222,7 @@ test('changed evidence is staged locally once and validated with adaptive bounde
     /ReadRelativeFile[\s\S]*?StagedEvidencePath[\s\S]*?File\.ReadAllBytes\(staged\)/
   );
   assert.match(storage, /PruneEvidenceValidationCache\(root, true\)/);
-  assert.match(launcher, /action == "sync-cache-clear"[\s\S]*?ClearEvidenceValidationCache/);
+  // The launcher routing sync-cache-clear is run in tests/LauncherRoutingTests.cs.
   codeMatch(page, /finally\{if\(isPortableRoot\(h\)\)await portableRequest\(h,'sync-cache-clear'/);
 });
 
@@ -239,9 +239,8 @@ test('unchanged database state avoids redundant shared writes and daily CSV rewr
 test('database snapshots and CSV backups are coalesced but force-flushed before shutdown', () => {
   assert.match(storage, /BackupCoalesceSeconds = 30/);
   assert.match(storage, /new Timer\(delegate \{ try \{ FlushDueBackups\(false\)/);
-  assert.match(storage, /public void FinalizeMappedBackups\(\)[\s\S]*?FlushDueBackups\(true\)/);
-  assert.match(storage, /public void Dispose\(\)[\s\S]*?FlushDueBackups\(true\)/);
-  assert.match(storage, /public void FinalizePendingBackups\(\)[\s\S]*?FlushDueBackups\(true\)/);
+  // Finalizing and disposing writing queued backups at once, and a forced shutdown skipping that, are run in
+  // tests/StorageBehaviorTests.cs.
   const shutdownFinalizer = launcher.slice(
     launcher.indexOf('private void StartBackupFinalization'),
     launcher.indexOf('private void MarkShutdownReady')
@@ -327,12 +326,8 @@ test('authoritative database is organization-sharded while the launcher preserve
   assert.match(storage, /SaveLocalManifestCache\(root, logical, actualHash\)/);
 });
 
-test('portable backups are compressed locally and remain compatible with legacy JSON snapshots', () => {
-  assert.match(storage, /\.json\.gz/);
-  assert.match(storage, /CompressGzip/);
-  assert.match(storage, /path\.EndsWith\("\.json"[\s\S]*?path\.EndsWith\("\.json\.gz"/);
-  // The decompression safety limit is run in tests/StorageBehaviorTests.cs.
-});
+// Portable backups being compressed .json.gz snapshots, legacy .json snapshots staying listed, and the decompression
+// safety limit are run in tests/StorageBehaviorTests.cs.
 
 test('Sync still reports its own phase timing, counts, staging, and concurrency in its response', () => {
   for (const metric of [
@@ -399,7 +394,7 @@ test('Performance Diagnostics and Release Health are removed with everything tha
     'a linked folder is never followed'
   );
   codeDoesNotMatch(cleanup, /CreateDirectory/, 'cleanup never creates a folder');
-  assert.match(storage, /Map\(systemId, full\);RemoveRetiredPerformanceLogs\(\);return true;/);
+  // Opening a system for Full Access removing the retired logs is run in tests/StorageBehaviorTests.cs.
   assert.match(
     storage,
     /if \(localWorkspaceRemapped\) ResetLocalWorkspaceWatcher\(systemId\);\r?\n        RemoveRetiredPerformanceLogs\(\);/
