@@ -395,11 +395,7 @@ test('Use Built-in Rules resets the built-in rules and keeps the system’s cust
 test('a short custom type name never makes an organization folder look like a type folder', () => {
   const storage = readPortableStorageSource(),
     evidence = read('../app/services/evidence-storage.ts');
-  assert.match(
-    storage,
-    /AllArtifactDirectoryNames\(\)\.Except\(ArtifactDirectoryNames\)\.Any\(item => String\.Equals\(value, item, StringComparison\.OrdinalIgnoreCase\) \|\| parent\.Length > 0 && String\.Equals\(value, parent \+ " " \+ item, StringComparison\.OrdinalIgnoreCase\)\)/,
-    'custom folders match exactly'
-  );
+  // The launcher's exact match for custom folders is run in tests/StorageBehaviorTests.cs.
   assert.match(storage, /artifactStorage = IsArtifactStorageDirectory\(directory\)/);
   assert.match(
     storage,
@@ -491,8 +487,7 @@ test('a clash already saved on two workstations never blocks other edits, but a 
 });
 
 test('the launcher accepts each system’s custom folders, learns them on every read, and creates only built-in folders up front', () => {
-  const storage = readPortableStorageSource(),
-    validation = read('../portable-launcher/PortableManifestValidation.cs');
+  const storage = readPortableStorageSource();
   assert.equal(
     storage.match(/AllArtifactDirectoryNames\(\)\./g)?.length,
     3,
@@ -500,22 +495,10 @@ test('the launcher accepts each system’s custom folders, learns them on every 
   );
   assert.match(
     storage,
-    /string custom = KnownCustomTypeName\(kind\);if \(custom != null\) return custom;\s*throw new InvalidDataException\("The associated evidence document type is invalid\."\);/
-  );
-  assert.match(
-    storage,
     /RememberCustomTypesFromCatalog\(path\);cacheHit = true;return cached\.Manifest;/
   );
-  assert.match(
-    storage,
-    /foreach \(string folder in ArtifactDirectoryNames\) Directory\.CreateDirectory/,
-    'organization folders are pre-created only for built-in types, so no system gets another system’s folders'
-  );
-  assert.match(
-    validation,
-    /foreach \(string name in customNames\) KnownCustomTypeNames\[name\] = name;/
-  );
-  assert.match(validation, /internal const int MaxCustomTypes = 10;/);
+  // Learning custom types from a system record, their folders, pre-creating only built-in folders, and the ten-type
+  // limit are run in tests/StorageBehaviorTests.cs.
   // The selected system's custom types as directory columns and chips are run on the whole page in
   // tests/page-system-columns.test.ts.
 });
@@ -620,10 +603,7 @@ test('Notices and Daily Sync use only the types the systems in scope know', () =
   registerSystemRequirementPolicies([]);
   // The Notices window's types per scope are rendered in tests/message-automation.test.ts.
   const page = readPageSource();
-  codeMatch(
-    page,
-    /const syncKinds=evidenceKindsUnder\(sourceSystem\?\.requirementPolicy\?\?defaultRequirementPolicy\);/
-  );
+  // Sync reading the synced system's own types is run on the whole page in tests/page-sync-custom-types.test.ts.
   codeMatch(
     page,
     /const kind=legacy8570\?'8140 Cert Memo':syncKinds\.find\(/,

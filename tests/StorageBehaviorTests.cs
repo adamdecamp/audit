@@ -53,6 +53,7 @@ internal static class StorageBehaviorTests
         RunRetiredPerformanceLogs(parent);
         RunCompleteCopyNotPublished(parent);
         RunChangeWatcherOverflow(parent);
+        RunCustomTypeFolders(parent);
     }
 
     private static int Concurrency(string root, long probeMilliseconds, int count)
@@ -343,5 +344,50 @@ internal static class StorageBehaviorTests
         File.WriteAllText(sidecar, original, Encoding.ASCII);
         Assert(refusal != null && refusal.Contains("The live database failed its SHA-256 integrity check."), "Startup must refuse a database that does not match its checksum: " + refusal);
         storage.VerifyLatest("behavior", "system-1", true);
+    }
+
+    private static object CallTyped(string name, Type[] types, params object[] arguments)
+    {
+        MethodInfo method = typeof(PortableStorage).GetMethod(name, Static, null, types, null);
+        try { return method.Invoke(null, arguments); }
+        catch (TargetInvocationException error) { throw error.InnerException; }
+    }
+
+    // A system's custom evidence types are learned when its record is validated. Each gets its own folder name, a short
+    // name never claims an organization folder, and only built-in folders are created up front for every organization.
+    private static void RunCustomTypeFolders(string parent)
+    {
+        Func<int, object[]> customTypes = count => Enumerable.Range(0, count).Select(index => (object)new Dictionary<string, object> { { "name", "Ops Brief " + (char)('A' + index) }, { "code", "OPS_" + (char)('A' + index) } }).ToArray();
+        var system = new Dictionary<string, object>
+        {
+            { "requirementPolicy", new Dictionary<string, object>
+                {
+                    { "requirements", new object[] { new Dictionary<string, object> { { "kind", "SAAR" }, { "audience", "All Users" } }, new Dictionary<string, object> { { "kind", "Ops" }, { "audience", "All Users" } } } },
+                    { "customTypes", new object[] { new Dictionary<string, object> { { "name", "Ops" }, { "code", "Ops_Brief" } } } }
+                }
+            }
+        };
+        PortableStorage.ValidateSystemRequirementPolicy(system);
+        Assert(PortableStorage.KnownCustomTypeName("ops") == "Ops", "Validating a system record should learn its custom type names.");
+        Assert(PortableStorage.AllArtifactDirectoryNames().Contains("Ops"), "A learned custom type should be a known evidence folder.");
+        Assert(Convert.ToString(CallTyped("ArtifactStorageFolder", new[] { typeof(string) }, "OPS")) == "Ops", "A custom type should be stored in its own folder.");
+        Assert(Convert.ToString(CallTyped("OrganizationArtifactStorageFolder", new[] { typeof(string), typeof(string) }, "ops", "LM")) == "LM Ops", "A custom type's organization folder should be named for the organization and type.");
+        Assert(Failure(() => CallTyped("ArtifactStorageFolder", new[] { typeof(string) }, "Never Learned")) == "The associated evidence document type is invalid.", "An unknown type should have no folder.");
+
+        Assert(PortableStorage.IsArtifactStorageDirectory("LM Ops", "LM"), "The organization's own custom type folder should be recognized.");
+        Assert(PortableStorage.IsArtifactStorageDirectory("Ops", ""), "The bare custom type folder should be recognized.");
+        Assert(!PortableStorage.IsArtifactStorageDirectory("North Ops", ""), "An organization whose name ends in a custom type's name is not a type folder.");
+        Assert(!PortableStorage.IsArtifactStorageDirectory("North Ops", "LM"), "Another organization's prefix is not this organization's type folder.");
+        Assert(PortableStorage.IsArtifactStorageDirectory("North SAAR", ""), "A built-in type folder is recognized under any prefix.");
+
+        string organization = Path.Combine(parent, "custom-type-folders", "LM");Directory.CreateDirectory(organization);
+        CallTyped("EnsureOrganizationDocumentFolders", new[] { typeof(string), typeof(string), typeof(bool) }, organization, "LM", false);
+        string[] created = Directory.GetDirectories(organization).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        Assert(created.SequenceEqual(new[] { "LM 8140 Certification Memo", "LM DTA Training", "LM DoD Cyber Cert", "LM Privileged User Training", "LM SAAR", "LM User Agreement" }), "Only built-in folders should be created for every organization, never another system's custom folders: " + String.Join(", ", created));
+
+        MethodInfo validateTypes = typeof(PortableStorage).GetMethod("ValidateCustomTypes", Static);
+        Func<int, string> validate = count => Failure(() => { try { validateTypes.Invoke(null, new object[] { customTypes(count), true }); } catch (TargetInvocationException error) { throw error.InnerException; } });
+        Assert(validate(10) == null, "A system may define ten custom types.");
+        Assert(validate(11) == "A system record has an invalid custom evidence type list.", "A system may not define more than ten custom types.");
     }
 }
