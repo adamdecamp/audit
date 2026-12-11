@@ -209,6 +209,7 @@ tests/directory-view.test.ts
 tests/user-directory-table.test.ts
 tests/notification-drafts.test.ts
 tests/page-sync-normalization.test.ts
+tests/page-sync-custom-types.test.ts
 tests/browser-storage-folders.test.ts
 tests/requirement-policy-editor.test.ts
 tests/outlook-needs-attention.test.ts
