@@ -13,7 +13,6 @@ tests/organization-create-once.test.ts
 tests/organization-duplicate-name.test.ts
 tests/organization-name.test.ts
 tests/guide-sync-scope-names.test.ts
-tests/outlook-held-last-status.test.ts
 tests/verify-storage-last-saved.test.ts
 tests/system-edit.test.ts
 tests/add-user-duplicate-email.test.ts
@@ -211,3 +210,5 @@ tests/user-directory-table.test.ts
 tests/notification-drafts.test.ts
 tests/page-sync-normalization.test.ts
 tests/browser-storage-folders.test.ts
+tests/requirement-policy-editor.test.ts
+tests/outlook-needs-attention.test.ts

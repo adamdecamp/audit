@@ -72,13 +72,13 @@ async function folder(files: string[]) {
   return root;
 }
 
-async function open(files: string[], system: SystemRecord = atlas) {
+async function open(files: string[], system: SystemRecord = atlas, others: SystemRecord[] = []) {
   const directory = await folder(files),
     root = asDirectoryHandle(directory),
     phases: string[] = [],
     savedAliases: { aliases: RecognitionAlias[]; action: string }[] = [];
   systemRoots().set(system.id, root);
-  registerSystemRequirementPolicies([system]);
+  registerSystemRequirementPolicies([system, ...others]);
   configureRecognitionAliasBridge({
     aliases: [],
     users: [brown],
@@ -332,6 +332,24 @@ test('only the system’s own types are offered, by its own names', async () => 
   assert.ok(shown.includes('Badge Training'));
   assert.ok(shown.includes('Access Request (DD 2875)'));
   assert.ok(!shown.includes('SAAR'));
+});
+
+test('a type only another system defines is not offered, and its code is not read as a type', async () => {
+  const bravo: SystemRecord = {
+    ...atlas,
+    id: 'system-2',
+    name: 'Bravo',
+    requirementPolicy: {
+      ...structuredClone(defaultRequirementPolicy),
+      customTypes: [{ name: 'Badge Training', code: 'Badge_Training' }]
+    }
+  };
+  await open(['LM/Brown_Jacob_(LM)_Badge_Training_01OCT2026.pdf'], atlas, [bravo]);
+  const item = card('Brown_Jacob_(LM)_Badge_Training_01OCT2026.pdf'),
+    kinds = within(item).getByLabelText('Document Type') as unknown as HTMLSelectElement;
+  assert.ok(![...kinds.options].some(option => option.value === 'Badge Training'));
+  assert.equal(kinds.value, '', 'the operator chooses one of Atlas’s types');
+  assert.deepEqual(stats().slice(0, 2), ['0 Renamed', '1 Need Input']);
 });
 
 test('with nothing to rename the window says so', async () => {

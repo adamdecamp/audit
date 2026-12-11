@@ -55,3 +55,23 @@ test('operational files left at the top of an older folder move into System', as
   const moved = root.at(`System/${syncIndexFilename}`) as unknown as { text: () => string };
   assert.equal(moved.text(), `old ${syncIndexFilename}`);
 });
+
+test('a custom type’s folder is recognized only by its exact name, so a short name never claims an organization', async () => {
+  const { organizationArtifactDirectory } = await import('../app/services/system-storage.ts');
+  const { registerCustomEvidenceTypes } = await import('../app/lib/filename-utils.ts');
+  registerCustomEvidenceTypes([{ name: 'Ops', code: 'Ops_Brief' }]);
+  try {
+    assert.equal(organizationArtifactDirectory('LM Ops', 'LM'), true);
+    assert.equal(organizationArtifactDirectory('Ops'), true);
+    assert.equal(
+      organizationArtifactDirectory('North Ops'),
+      false,
+      'an organization whose name ends in the type’s name is not its folder'
+    );
+    assert.equal(organizationArtifactDirectory('North Ops', 'LM'), false);
+    // A built-in type's folder is recognized under any organization prefix.
+    assert.equal(organizationArtifactDirectory('North SAAR'), true);
+  } finally {
+    registerCustomEvidenceTypes([]);
+  }
+});
