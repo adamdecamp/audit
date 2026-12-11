@@ -6,25 +6,14 @@ import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 const apply = syncApplySource();
 
 test('Verified Sync isolates per-file provenance failures and commits successful work', () => {
-  codeDoesNotMatch(
-    apply,
-    /selected evidence file\(s\) could not be verified[\s\S]*?throw new Error/
-  );
-  codeMatch(apply, /const provenanceFailures=provenanceResult\.failures\.map/);
-  codeMatch(apply, /eligibleStructuralUsers=structuralUsers\.filter/);
-  codeMatch(
-    apply,
-    /remainingCandidates=retryableSyncCandidates\(pendingSync\.candidates,matchedResult\.candidates,approved,failedArtifactKeys\)/
-  );
-  codeMatch(apply, /remainingNewUsers=\[\.\.\.newDiscoveries\.filter/);
-  assert.match(apply, /\.\.\.matchedDiscoveryRemaining/);
+  // Holding back only the failed updates while applying the rest is run in tests/sync-apply-verification.test.ts, and
+  // on the whole page, without the whole apply failing, in tests/page-sync-apply.test.ts.
   assert.match(apply, /current Sync review and Clean Up actions were preserved/);
 });
 
 test('a partial verification failure leaves the scan index retryable', () => {
   codeMatch(apply, /if\(!provenanceFailures\.length\)try\{await commitSyncRuns/);
-  assert.match(apply, /failed evidence update/);
-  assert.match(apply, /available for retry without rescanning/);
+  // The held-back update being offered for retry without rescanning is run in tests/page-sync-apply.test.ts.
 });
 
 // Sync review's detected Official Email is rendered in tests/sync-review.test.ts.
@@ -51,10 +40,6 @@ test('Verified Sync automatically compresses only loose PDFs entering the databa
 });
 
 test('successful Sync record updates clear temporary paperwork-notification dates', () => {
-  codeMatch(apply, /updatedUserIds=new Set/);
   codeMatch(apply, /cleanupUpdatedUserIds=new Set/);
-  codeMatch(
-    apply,
-    /updatedUserIds\.has\(user\.id\)\?clearComplianceNotificationHistory\(user\):user/
-  );
+  // Clearing the history only for verified updates is run in tests/sync-apply-verification.test.ts.
 });

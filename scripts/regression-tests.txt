@@ -214,3 +214,5 @@ tests/browser-storage-folders.test.ts
 tests/requirement-policy-editor.test.ts
 tests/outlook-needs-attention.test.ts
 tests/compliance-report-email.test.ts
+tests/sync-apply-verification.test.ts
+tests/page-sync-apply.test.ts
