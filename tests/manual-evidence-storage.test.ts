@@ -56,11 +56,7 @@ test('portable manual PDF uploads are compressed by the Windows launcher instead
 
 test('missing supporting evidence does not change the single-SAAR storage path', () => {
   const addUser = page.slice(page.indexOf('function AddUser'), page.indexOf('function UserModal'));
-  codeMatch(addUser, /const uploadedKinds=required\.filter\(kind=>!!uploads\[kind\]\)/);
-  codeMatch(
-    addUser,
-    /for\(const kind of uploadedKinds\)artifacts\.push\(await storeEvidenceArtifact/
-  );
+  // Storing each supporting upload with the SAAR is run on the whole page in tests/page-add-user.test.ts.
   assert.match(addUser, /missing evidence override/);
 });
 

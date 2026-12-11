@@ -165,6 +165,8 @@ export async function addUser(user: {
   organization?: string;
   affiliated?: string;
   email?: string;
+  /** Supporting evidence to upload with the SAAR, as filenames by upload label, such as 'DoD Cyber Cert'. */
+  supporting?: Record<string, string>;
 }) {
   const organization = user.organization ?? 'LM',
     email = user.email ?? `${user.first}.${user.last}@example.test`.toLowerCase();
@@ -201,6 +203,11 @@ export async function addUser(user: {
   type('First Name', user.first);
   type('Storage Organization', organization);
   if (user.affiliated) type('Affiliated Organization(s)', user.affiliated);
+  for (const [kind, filename] of Object.entries(user.supporting ?? {})) {
+    const box = within(form).getByRole('group', { name: `${kind} Upload` });
+    fireEvent.drop(box, { dataTransfer: { files: [new File([saarPdf(email)], filename)] } });
+    await until(() => /Document Renamer validated/.test(box.textContent ?? ''), `the ${kind} file`);
+  }
   fireEvent.click(within(form).getByLabelText(/Override Missing Supporting Evidence/));
   type('Override Justification', 'Training records are on order.');
   const add = within(form)
