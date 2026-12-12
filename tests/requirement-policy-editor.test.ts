@@ -56,3 +56,30 @@ test('Use Built-in Rules hands back the built-in rules with the system’s custo
   assert.deepEqual(changes, [builtInRulesKeepingCustomTypes(draft)]);
   assert.notDeepEqual(changes[0], draft);
 });
+
+test('Must Be Digitally Signed is offered for each required type and changes only that type', () => {
+  const draft = draftFromPolicy({
+      ...badgePolicy,
+      requirements: badgePolicy.requirements.map(item =>
+        item.kind === 'DoD Cyber Cert' ? { ...item, signatureRequired: true } : item
+      )
+    }),
+    changes = editor(draft);
+  const box = (label: string) =>
+    screen.getByRole('checkbox', {
+      name: `${label} Must Be Digitally Signed`
+    }) as unknown as HTMLInputElement;
+  assert.equal(box('DoD Cyber Cert').checked, true, 'the saved setting is shown');
+  assert.equal(box('Badge Training').checked, false);
+  assert.equal(box('Badge Training').disabled, false);
+  assert.equal(
+    box('User Agreement').disabled,
+    true,
+    'a type that is not required has nothing to sign'
+  );
+  fireEvent.click(box('Badge Training'));
+  const row = (next: RequirementDraft, kind: string) => next.rows.find(item => item.kind === kind)!;
+  assert.equal(row(changes[0], 'Badge Training').signatureRequired, true);
+  assert.equal(row(changes[0], 'DoD Cyber Cert').signatureRequired, true, 'others are unchanged');
+  assert.ok(!row(changes[0], 'SAAR').signatureRequired);
+});

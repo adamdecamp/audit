@@ -151,11 +151,7 @@ test('the Manage Systems editor keeps the setting through a save', () => {
   assert.ok(
     'policy' in turnedOff && sameRequirementPolicy(turnedOff.policy, defaultRequirementPolicy)
   );
-  const editor = read('../app/components/RequirementPolicyEditor.tsx');
-  codeMatch(
-    editor,
-    /<input type="checkbox" aria-label=\{`\$\{label\} Must Be Digitally Signed`\} checked=\{!!row\.signatureRequired\} disabled=\{row\.choice==='Not Required'\}/
-  );
+  // The editor's Must Be Digitally Signed checkbox is rendered in tests/requirement-policy-editor.test.ts.
 });
 
 test('only the types a system marks need a signature', () => {
