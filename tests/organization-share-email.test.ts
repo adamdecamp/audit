@@ -11,7 +11,7 @@ import {
 } from '../app/application/organization-share-email.ts';
 import { registerSystemTimeZones } from '../app/lib/compliance-time-zone.ts';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
-import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
+import { codeMatch, codeDoesNotMatch } from './code-match.ts';
 
 import { readPageSource } from './page-source.ts';
 
@@ -187,49 +187,8 @@ test('each organization gets its own Status File with its active and disabled us
   );
 });
 
-test('Share with Organizations emails each organization the CSV or Status File as its own audited draft', () => {
-  const share = read('../app/components/ShareWithOrganizationsModal.tsx');
-  assert.equal(
-    (codeMatchText(share, />Email Each Organization<\/button>/g) ?? []).length,
-    3,
-    'PDF, CSV, and Status File each offer it'
-  );
-  codeMatch(share, /onClick=\{\(\)=>void emailEach\('csv'\)\}>Email Each Organization/);
-  codeMatch(share, /onClick=\{\(\)=>void emailEach\('status'\)\}>Email Each Organization/);
-  codeMatch(share, /const emailPositions=\['ISSM','ISSO'\]/);
-  codeMatch(
-    share,
-    /plan=organizationEmailPlan\(chosen,contacts,emailPositions\),emailable=plan\.filter\(item=>item\.recipients\.length\)/
-  );
-  const body = share.slice(
-    share.indexOf('async function emailEach'),
-    share.indexOf('const emailHint')
-  );
-  assert.ok(
-    body.indexOf('services.audit(') < body.indexOf('services.draft('),
-    'each draft is audited before it opens'
-  );
-  codeMatch(
-    body,
-    /throw new Error\(`The audit record for the \$\{organization\} email could not be written, so its draft was not opened\.`\)/
-  );
-  codeMatch(
-    body,
-    /whileOutlookDraftBusy\(\(\)=>services\.draft\(system\.id,\{to:item\.recipients\.join\('; '\)/
-  );
-  codeMatch(body, /attachmentFilename:attachment\.filename,attachmentText:attachment\.text/);
-  assert.match(
-    body,
-    /createOrganizationStatusPackage\(payload\)/,
-    'emailed status files are integrity-protected'
-  );
-  assert.match(
-    body,
-    /Not emailed \(no ISSM\/ISSO email\)/,
-    'organizations without an address are reported, not silently dropped'
-  );
-  codeMatch(body, /if\(!services\.mapped\(system\.id\)\)/);
-});
+// Share with Organizations emailing each organization its own audited CSV or Status File draft is run in
+// tests/share-with-organizations.test.ts.
 
 test('the status email counts one user record in the singular', () => {
   const body = organizationStatusEmail(
