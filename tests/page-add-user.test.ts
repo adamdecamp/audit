@@ -2,11 +2,21 @@ import './dom.ts';
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fireEvent, screen, within } from '@testing-library/react';
+import { MemoryDirectory, filePaths } from './memory-directory.ts';
 
-// Add User on the whole page.
+// Add User on the whole page: what the operator types and uploads is stored with the new record.
 const harness = await import('./page-harness.ts');
-const { button, closePage, directoryRows, holdSaarReads, openMappedPage, saarPdf, settle, until } =
-  harness;
+const {
+  addUser,
+  button,
+  closePage,
+  directoryRows,
+  holdSaarReads,
+  openMappedPage,
+  saarPdf,
+  settle,
+  until
+} = harness;
 
 afterEach(closePage);
 
@@ -55,4 +65,22 @@ test('what the operator types while the SAAR is being read is kept when the read
       .options
   ].map(option => option.value);
   assert.ok(affiliations.includes('Navy'), 'the typed affiliation was saved with the user');
+});
+
+test('Add User stores supporting evidence uploaded with the SAAR', async () => {
+  const folder = new MemoryDirectory('ATLAS');
+  await openMappedPage(folder);
+  await addUser({
+    last: 'Brown',
+    first: 'Jacob',
+    supporting: { 'DoD Cyber Cert': 'Brown_Jacob_(LM)_DoD_Cyber_Cert_01OCT2026.pdf' }
+  });
+  assert.deepEqual(
+    filePaths(folder).filter(path => path.startsWith('Organizations/')),
+    [
+      'Organizations/LM/LM DoD Cyber Cert/Brown_Jacob_(LM)_DoD_Cyber_Cert_01OCT2026.pdf.zip',
+      'Organizations/LM/LM SAAR/Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf.zip'
+    ],
+    'each upload is compressed and stored in its own folder'
+  );
 });
