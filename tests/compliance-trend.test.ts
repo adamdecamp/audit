@@ -237,44 +237,12 @@ test('a document that had already expired counts as not compliant even where the
 });
 
 test('the dashboard chart follows the directory filters and history is recorded only when the app may save', () => {
-  const page = readPageSource(),
-    chart = read('../app/components/ComplianceTrendChart.tsx');
-  // The chart following the directory filters is run on the whole page in tests/page-dashboard.test.ts.
-  codeMatch(
-    chart,
-    /const historyNote=statusFile\?'An Organization Status File holds today(?:\\u2019|’)s status only, so this chart has no history\.':/,
-    'a status file never claims history is being recorded'
-  );
+  const page = readPageSource();
+  // The chart following the directory filters is run on the whole page in tests/page-dashboard.test.ts; its months,
+  // weeks, table, collapsing, width, and Status File note are run in tests/compliance-trend-chart.test.ts.
   codeMatch(
     page,
     /if\(!automaticSaveAllowed\(hydrated,sessionState,syncRunning,accessMode\)\|\|!system\|\|system\.archived\)return;queueMicrotask\(\(\)=>setUsers\(current=>\{const next=recordComplianceHistory\(current,new Set\(\[effectiveSelected\]\)\);return next===current\?current:\[\.\.\.next\]\}\)\)/
-  );
-  codeMatch(chart, /role="group" aria-label="Months Shown">\{trendRanges\.map\(/);
-  codeMatch(chart, /aria-pressed=\{months===value\}/);
-  codeMatch(
-    chart,
-    /<details className="compliance-trend-table"><summary>Show the Numbers<\/summary><table>/,
-    'the numbers are available as a table'
-  );
-  assert.match(chart, /onKeyDown=\{step\}/, 'weeks can be stepped through with the keyboard');
-  // The chart collapses to its headline, says so to assistive technology, and remembers only that display choice.
-  codeMatch(
-    chart,
-    /<button type="button" className="compliance-trend-toggle" aria-expanded=\{!collapsed\} aria-controls="compliance-trend-body" onClick=\{toggle\}>\{collapsed\?'Show Chart':'Hide Chart'\}<\/button>/
-  );
-  assert.match(chart, /<div id="compliance-trend-body" ref=\{body\} hidden=\{collapsed\}>/);
-  // In a narrow window the drawing narrows with its panel, so the labels keep their size and the plot its height.
-  codeMatch(chart, /const fullWidth=720,narrowestWidth=320,height=120,/);
-  codeMatch(
-    chart,
-    /if\(measured\)setWidth\(Math\.round\(Math\.max\(narrowestWidth,Math\.min\(fullWidth,measured\)\)\)\)/
-  );
-  codeMatch(chart, /const tickStep=Math\.ceil\(monthTicks\.length\/\(width<480\?4:6\)\);/);
-  codeMatch(chart, /localStorage\.setItem\(trendCollapsedStorageKey,next\?'1':'0'\)/);
-  codeMatch(
-    chart,
-    /<svg viewBox=\{`0 0 \$\{width\} \$\{height\}`\}/,
-    'the plot is the short, wide shape'
   );
 });
 
