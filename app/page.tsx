@@ -1,16 +1,8 @@
 'use client';
-import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useState, Suspense } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useState, Suspense } from 'react';
 import { SystemRulesSummary } from './components/SystemRulesSummary.tsx';
 import { ComplianceTrendChart } from './components/ComplianceTrendChart.tsx';
 import { recordComplianceHistory } from './application/compliance-trend.ts';
-import {
-  applyColorScheme,
-  colorSchemeStorageKey,
-  defaultColorSchemeId,
-  parseColorSchemeChoice,
-  resolveColorScheme,
-  type ColorSchemeChoice
-} from './lib/color-schemes.ts';
 
 import { LiveProcessingStatus } from './components/LiveProcessingStatus.tsx';
 import { useProcessingStatus } from './hooks/useProcessingStatus.ts';
@@ -23,7 +15,7 @@ import { ReadOnlyRecoveryPanel } from './components/ReadOnlyRecoveryPanel.tsx';
 
 import { AccessibleModal } from './components/AccessibleModal.tsx';
 import { ConfirmationCenter } from './components/ConfirmationCenter.tsx';
-import { NotificationCenter, notify } from './components/NotificationCenter.tsx';
+import { NotificationCenter } from './components/NotificationCenter.tsx';
 import type { SessionChangeSummary } from './components/SessionChangeIndicator.tsx';
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
@@ -33,36 +25,24 @@ import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
 import { normalizeAffiliatedOrganizations } from './lib/affiliated-organization-utils.ts';
 import { sha256Hex } from './application/backup-utils.ts';
 
-import { csvRows, filteredDirectoryCsvRows } from './application/csv-utils.ts';
+import { csvRows } from './application/csv-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
-import { artifactKindFromFilename } from './lib/filename-utils.ts';
 
 import { type NotificationState } from './application/notification-utils.ts';
 import { startPortablePresenceHeartbeat } from './lib/portable-request-utils.ts';
 import { normalizePrivilegedTypes } from './lib/privileged-type-utils.ts';
-import { type SyncMode } from './lib/sync-mode-utils.ts';
-import { saarReadFromFields } from './application/saar-read-result.ts';
 import {
   changeSessionValue,
   createSessionRuntime,
   recordProcessing
 } from './services/session-runtime.ts';
 import { accessModeCanWrite, automaticSaveAllowed, type AccessMode } from './lib/session-utils.ts';
-import {
-  kindLabelFor,
-  registerSystemRequirementPolicies,
-  requirementPolicyFor
-} from './domain/user-requirements.ts';
+import { registerSystemRequirementPolicies } from './domain/user-requirements.ts';
 import { applicationVersion, complianceRuleSetVersion } from './lib/version.ts';
 import { type ReconciliationIssue } from './application/workflow-utils.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracker-models.ts';
 
-import {
-  calendarDateIn,
-  complianceTimeZoneFor,
-  registerSystemTimeZones
-} from './lib/compliance-time-zone.ts';
-import { signatureRequiredKindsUnder } from './domain/requirement-policy.ts';
+import { registerSystemTimeZones } from './lib/compliance-time-zone.ts';
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
 import { type PageModal } from './components/dialog-labels.ts';
@@ -71,30 +51,13 @@ import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import type {
   AuditView,
-  EvidenceHandle,
   PendingSync,
   StorageHealth
 } from './application/tracker-workflow-types.ts';
 import { type ReadOnlyRecovery } from './application/read-only-recovery.ts';
 import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
-import { advanceSyncJob, syncStageForProgress } from './application/sync-job-state.ts';
-import {
-  clearLastResult,
-  lastResultsNotice,
-  readLastResults,
-  recordsFingerprint,
-  restoredSyncReview,
-  saveLastResult,
-  savedSyncReview,
-  type LastResultKind
-} from './application/last-results.ts';
 import { type LastResultsState } from './components/LastResultsPanel.tsx';
-import { withoutReworkMarker } from './lib/rework-marker.ts';
-import {
-  isRecordedEvidence,
-  recordedEvidenceKeys,
-  signatureRequiredFor
-} from './lib/evidence-signature.ts';
+import { recordedEvidenceKeys } from './lib/evidence-signature.ts';
 
 import { launcherPost } from './infrastructure/launcher-session-client.ts';
 import { type OperatorDirectoryEntry } from './infrastructure/portable-contracts.ts';
@@ -107,14 +70,8 @@ import {
   rootFor,
   trackerWindow
 } from './services/storage-session.ts';
-import {
-  persistSyncJob,
-  readSyncJob,
-  safeFilePart,
-  warnAuditFailure
-} from './services/system-storage.ts';
-import { hashEvidencePdf, organizationFolderNames, readSaar } from './services/evidence-storage.ts';
-import { outlookRequest, showOperationalError, uid } from './services/page-helpers.ts';
+import { warnAuditFailure } from './services/system-storage.ts';
+import { outlookRequest, uid } from './services/page-helpers.ts';
 import { type ReportPreset } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
@@ -134,10 +91,15 @@ import {
   type LegacyRecovery
 } from './services/storage-recovery-session.ts';
 import { createStorageMaintenanceSession } from './services/storage-maintenance-session.ts';
-import { activeSyncJobs, createSyncSession } from './services/sync-session.ts';
+import { createSyncSession } from './services/sync-session.ts';
 import { PageModals, preloadPopupWindows } from './components/PageModals.tsx';
 import { useDirectoryState, useDirectoryView } from './hooks/useDirectoryState.ts';
 import { UserDirectory } from './components/UserDirectory.tsx';
+import { useDisplayPreferences } from './hooks/useDisplayPreferences.ts';
+import { useSyncJobCheckpoint } from './hooks/useSyncJobCheckpoint.ts';
+import { createLastResultsSession } from './services/last-results-session.ts';
+import { createSyncEvidenceReaders, createSyncLaunch } from './services/sync-launch.ts';
+import { exportFilteredDirectoryCsv } from './services/directory-export.ts';
 const RecoveryCenterLayer = lazy(() =>
   import('./components/OperationalPanels.tsx').then(module => ({
     default: module.RecoveryCenterLayer
@@ -145,7 +107,6 @@ const RecoveryCenterLayer = lazy(() =>
 );
 const starterSystems: SystemRecord[] = [];
 const starterUsers: UserRecord[] = [];
-const lastResultsNoticed = new Set<string>();
 export default function Home() {
   useEffect(() => {
     const idle = (
@@ -185,11 +146,11 @@ export default function Home() {
     [reconciliationIssues, setReconciliationIssues] = useState<ReconciliationIssue[]>([]),
     [reconciliationLoading, setReconciliationLoading] = useState(false),
     [reconciliationError, setReconciliationError] = useState(''),
-    [dark, setDark] = useState(false),
-    [colorScheme, setColorScheme] = useState<ColorSchemeChoice>({ id: defaultColorSchemeId }),
     [folderNames, setFolderNames] = useState<Record<string, string>>({}),
     [syncText, setSyncText] = useState('Sync'),
     [hydrated, setHydrated] = useState(false);
+  const { dark, setDark, colorScheme, setColorScheme, restoreDisplayPreferences } =
+    useDisplayPreferences(hydrated);
   const directoryState = useDirectoryState(hydrated),
     {
       setStatusFilter,
@@ -197,13 +158,7 @@ export default function Home() {
       setDirectoryPageIndex,
       restoreDirectoryPreferences,
       resetFilters,
-      showCompliance,
-      accountFilter,
-      emailFilter,
-      saarFilter,
-      roleFilter,
-      statusFilter,
-      query
+      showCompliance
     } = directoryState;
   const [accessMode, setAccessMode] = useState<AccessMode>('unselected'),
     [sessionState, setSessionState] = useState<
@@ -276,58 +231,24 @@ export default function Home() {
   );
   useEffect(() => {
     queueMicrotask(() => {
-      try {
-        localStorage.removeItem('isut-data-v2');
-        setDark(localStorage.getItem('isut-theme') === 'dark');
-        setColorScheme(parseColorSchemeChoice(localStorage.getItem(colorSchemeStorageKey)));
-      } catch {}
+      restoreDisplayPreferences();
       restoreDirectoryPreferences();
       setHydrated(true);
     });
-  }, [restoreDirectoryPreferences]);
+  }, [restoreDisplayPreferences, restoreDirectoryPreferences]);
   useEffect(() => {
     if (!hydrated || !trackerWindow().__portableHost) return;
     return startPortablePresenceHeartbeat(() => launcherPost('/api/presence', true));
   }, [hydrated]);
-  useEffect(() => {
-    const systemId = trackerWindow().__activeSystemId;
-    if (!systemId || !processing) return;
-    const root = rootFor(systemId),
-      job = activeSyncJobs.get(systemId);
-    if (!root || !job) return;
-    const stage = syncStageForProgress(job.stage, processing, !!pendingSync);
-    const next = advanceSyncJob(
-        job,
-        stage,
-        processing.detail ?? processing.phase,
-        processing.processed ?? 0,
-        processing.total ?? 0
-      ),
-      key = `${systemId}:${next.stage}:${next.processed}:${next.total}:${next.message}`;
-    if (!changeSessionValue(syncCheckpointWriteKey, key)) return;
-    activeSyncJobs.set(systemId, next);
-    const timer = window.setTimeout(
-      () => void persistSyncJob(root, next).catch(() => undefined),
-      250
-    );
-    return () => window.clearTimeout(timer);
-  }, [processing, pendingSync, syncCheckpointWriteKey]);
-  useEffect(() => {
-    const systemId = selected,
-      root = rootFor(systemId);
-    if (!hydrated || !systemId || !root || sessionState !== 'active') return;
-    void readSyncJob(root)
-      .then(job => {
-        if (!job || !job.recoverable || activeSyncJobs.has(systemId)) return;
-        activeSyncJobs.set(systemId, job);
-        setSessionMessage(
-          current =>
-            current ||
-            `Prior Sync stopped during ${job.stage}. Run Sync to resume from protected journals.`
-        );
-      })
-      .catch(() => undefined);
-  }, [hydrated, selected, sessionState]);
+  useSyncJobCheckpoint({
+    hydrated,
+    pendingSync,
+    processing,
+    selected,
+    sessionState,
+    setSessionMessage,
+    syncCheckpointWriteKey
+  });
   // Register each system's time zone and evidence requirements before any status is computed from these systems.
   const systemsById = useMemo(() => {
     registerSystemTimeZones(systems);
@@ -457,66 +378,23 @@ export default function Home() {
     users,
     writeSystemManifest
   });
-  async function loadLastResults(systemId: string, announce: boolean) {
-    const root = rootFor(systemId),
-      request = outlookRequest(systemId);
-    if (!systemId || !root || !isPortableRoot(root) || !request) return;
-    const saved = await readLastResults(request, systemId, root.systemId),
-      inMemory = pendingSyncBySystem.current.has(systemId),
-      syncCurrent =
-        !!saved.sync &&
-        (inMemory ||
-          (await recordsFingerprint(systems, users, recognitionAliases, systemId, sha256Hex)) ===
-            saved.sync.baseStateHash);
-    if (saved.sync && syncCurrent && !inMemory) {
-      const review = restoredSyncReview(saved.sync, root, saveGenerations.current(systemId));
-      pendingSyncBySystem.current.set(systemId, review);
-      setPendingSync(review);
-    }
-    setLastResults({ ...saved, syncCurrent, systemId });
-    const key = `${systemId}:${saved.sync?.savedAtUtc}:${saved.reconciliation?.savedAtUtc}`,
-      message = announce && !inMemory ? lastResultsNotice(saved, syncCurrent) : '';
-    if (message && !lastResultsNoticed.has(key)) {
-      lastResultsNoticed.add(key);
-      notify(message, 'info', 'Saved Results Available');
-    }
-  }
+  const { loadLastResults, rememberSyncReview, discardLastResult } = createLastResultsSession({
+    effectiveSelected,
+    pendingSyncBySystem,
+    recognitionAliases,
+    saveGenerations,
+    setLastResults,
+    setPendingSync,
+    systems,
+    users
+  });
   // Reopens the saved Sync review only while the records still match the ones it was built from.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
     if (hydrated && sessionState === 'active' && accessModeCanWrite(accessMode))
-      // loadLastResults sets state only after it reads the saved results, never synchronously.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       void loadLastResults(selected, true).catch(() => undefined);
   }, [hydrated, selected, sessionState, accessMode]);
   /* eslint-enable react-hooks/exhaustive-deps */
-  const rememberSyncReview = (
-    systemId: string,
-    review: PendingSync | null,
-    baseSystems: SystemRecord[] = [],
-    baseUsers: UserRecord[] = []
-  ) => {
-    const request = outlookRequest(systemId);
-    if (request)
-      void (async () => {
-        if (!review) {
-          await clearLastResult(request, 'sync');
-          return;
-        }
-        const saved = savedSyncReview(
-          review,
-          await recordsFingerprint(baseSystems, baseUsers, recognitionAliases, systemId, sha256Hex),
-          currentActor()
-        );
-        await saveLastResult(request, saved);
-        setLastResults(current => current && { ...current, sync: saved, syncCurrent: true });
-      })().catch(() => undefined);
-  };
-  async function discardLastResult(kind: LastResultKind) {
-    const request = outlookRequest(effectiveSelected);
-    if (request) await clearLastResult(request, kind).catch(() => undefined);
-    setLastResults(current => current && { ...current, [kind]: null });
-  }
   // The state values in this dependency list intentionally refresh the lease timer's backup snapshot.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(
@@ -596,63 +474,12 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [accessMode, hydrated, systems, users, recognitionAliases, sessionState, selected, syncRunning]
   );
-  useEffect(() => {
-    if (hydrated)
-      try {
-        localStorage.setItem('isut-theme', dark ? 'dark' : 'light');
-      } catch {}
-  }, [dark, hydrated]);
-  // The color scheme recolors the brand colors in globals.css; it is a display preference kept like Dark Mode.
-  // The saved scheme is applied before the first paint, so the original colors never flash; after that the choice drives it.
-  useLayoutEffect(() => {
-    try {
-      applyColorScheme(
-        resolveColorScheme(parseColorSchemeChoice(localStorage.getItem(colorSchemeStorageKey))),
-        document.documentElement
-      );
-    } catch {}
-  }, []);
-  useLayoutEffect(() => {
-    try {
-      if (localStorage.getItem('isut-theme') === 'dark')
-        document.querySelector('main.app')?.classList.add('dark');
-    } catch {}
-  }, []);
-  useEffect(() => {
-    if (!hydrated) return;
-    applyColorScheme(resolveColorScheme(colorScheme), document.documentElement);
-    try {
-      localStorage.setItem(colorSchemeStorageKey, JSON.stringify(colorScheme));
-    } catch {}
-  }, [colorScheme, hydrated]);
   // Evidence already recorded for a user stays accepted; Sync applies a system's digital-signature setting only to new evidence.
   const recordedEvidence = useMemo(() => recordedEvidenceKeys(users), [users]);
-  // What each file's content check learned during the current Sync, so its analysis does not read the same file from the share again.
-  /** A SAAR's fields from this Sync's content check when they are known; otherwise the file is read as before. */
-  const readSaarOnce = async (
-    evidence: { ref: EvidenceHandle; path: string; size?: number; lastModifiedUnixMs?: number },
-    signal: AbortSignal,
-    recover: boolean
-  ) => {
-    const digest = syncDigests.current.find(evidence),
-      known =
-        digest?.saarFields && !digest.encryptedPdf
-          ? saarReadFromFields(digest.saarFields, digest.pdfName, recover)
-          : undefined;
-    return known ?? readSaar(evidence.ref, signal, recover);
-  };
-  /** A PDF's content hash from this Sync's content check when it is known; otherwise the file is read and hashed. */
-  const hashPdfOnce = async (
-    item: {
-      ref: EvidenceHandle;
-      path: string;
-      filename: string;
-      size?: number;
-      lastModifiedUnixMs?: number;
-    },
-    signal: AbortSignal
-  ) =>
-    syncDigests.current.find(item)?.pdfSha256 ?? hashEvidencePdf(item.ref, item.filename, signal);
+  const { readSaarOnce, hashPdfOnce, syncSignatureRequirement } = createSyncEvidenceReaders({
+    recordedEvidence,
+    syncDigests
+  });
   const directoryView = useDirectoryView(directoryState, {
       users,
       systemsById,
@@ -661,7 +488,7 @@ export default function Home() {
       affiliatedOrganizations,
       privilegedTypes
     }),
-    { orgFilter, affiliationFilter, privTypeFilter, artifactFilter, visible } = directoryView;
+    { visible } = directoryView;
   const recoveryRoot = rootFor(effectiveSelected),
     recoveryRequest =
       recoveryRoot && isPortableRoot(recoveryRoot)
@@ -811,89 +638,6 @@ export default function Home() {
     users,
     writeSystemManifest
   });
-  /** The evidence type a scanned file must be signed as: its system requires that type signed, and the file is not already recorded. */
-  function syncSignatureRequirement(systemId: string, filename: string, path: string) {
-    return isRecordedEvidence(recordedEvidence, systemId, filename, path)
-      ? undefined
-      : signatureRequiredFor(
-          artifactKindFromFilename(withoutReworkMarker(filename), systemId),
-          signatureRequiredKindsUnder(requirementPolicyFor(systemId)),
-          required => kindLabelFor(required, systemId)
-        );
-  }
-  async function sync(forceFull = false, organization?: string, syncMode: SyncMode = 'daily') {
-    let systemId = effectiveSelected,
-      h = rootFor(systemId);
-    if (!h) {
-      const mapped = await mapFolder(systemId);
-      if (!mapped) return;
-      h = mapped.handle;
-      systemId = mapped.systemId;
-    }
-    await syncMapped(systemId, h, systems, users, forceFull, organization, syncMode);
-  }
-  async function openSyncScope() {
-    let systemId = effectiveSelected,
-      h = rootFor(systemId);
-    if (!h) {
-      const mapped = await mapFolder(systemId);
-      if (!mapped) return;
-      h = mapped.handle;
-      systemId = mapped.systemId;
-    }
-    try {
-      setSyncOrganizations(
-        isPortableRoot(h)
-          ? await organizationFolderNames(h)
-          : Array.from(
-              new Set(
-                users.filter(user => user.systemId === systemId).map(user => user.organization)
-              )
-            ).sort()
-      );
-      setModal(null);
-      setSyncScopeOpen(true);
-    } catch (error) {
-      await showOperationalError('Sync scope could not be loaded.', error, systemId, {
-        fallback: 'The organization folder list could not be read.'
-      });
-    }
-  }
-  useEffect(() => {
-    const startAnotherSync = () => void openSyncScope();
-    window.addEventListener('tracker:start-another-sync', startAnotherSync);
-    return () => window.removeEventListener('tracker:start-another-sync', startAnotherSync);
-  });
-  function stopSync() {
-    syncAbort.current?.abort();
-    setSyncText('Stopping…');
-  }
-  function exportDirectoryCsv() {
-    if (!system) return;
-    const asOf = new Date(),
-      result = filteredDirectoryCsvRows(visible, system, asOf);
-    if (!result.rowCount) {
-      notify('No users match the selected User Directory filters.', 'info', 'Nothing to Export');
-      return;
-    }
-    const link = document.createElement('a'),
-      url = URL.createObjectURL(new Blob([result.csv], { type: 'text/csv;charset=utf-8' }));
-    link.href = url;
-    link.download = `${safeFilePart(system.name, 80)}_${orgFilter === 'All organizations' ? '' : `${safeFilePart(orgFilter, 60)}_`}Compliance_${calendarDateIn(asOf, complianceTimeZoneFor(system.id)).replaceAll('-', '')}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-    notify(
-      `${result.rowCount} user${result.rowCount === 1 ? ' was' : 's were'} exported, one per row. ${result.notCompliant} ${result.notCompliant === 1 ? 'is' : 'are'} not compliant.`,
-      'success',
-      'CSV Export Complete'
-    );
-    void appendAudit(
-      `EXPORT FILTERED USER DIRECTORY CSV: system ${system.name}; user status ${accountFilter}; Official Email ${emailFilter}; SAAR ${saarFilter}; storage organization ${orgFilter}; affiliated organization ${affiliationFilter}; role ${roleFilter}; privileged type ${privTypeFilter}; artifact ${artifactFilter}; status ${statusFilter}; search ${query.trim() ? 'applied' : 'none'}; ${result.rowCount} users; ${result.notCompliant} not compliant`,
-      system.id
-    ).then(warnAuditFailure);
-  }
   const { selectInformationSystem, updateInformationSystem, deleteInformationSystem } =
     createSystemRecordSession({
       accessMode,
@@ -1105,6 +849,25 @@ export default function Home() {
     users,
     writeSystemManifest
   });
+  const { sync, openSyncScope, stopSync } = createSyncLaunch({
+    effectiveSelected,
+    mapFolder,
+    setModal,
+    setSyncOrganizations,
+    setSyncScopeOpen,
+    setSyncText,
+    syncAbort,
+    syncMapped,
+    systems,
+    users
+  });
+  useEffect(() => {
+    const startAnotherSync = () => void openSyncScope();
+    window.addEventListener('tracker:start-another-sync', startAnotherSync);
+    return () => window.removeEventListener('tracker:start-another-sync', startAnotherSync);
+  });
+  const exportDirectoryCsv = () =>
+    exportFilteredDirectoryCsv(system, visible, { ...directoryState, ...directoryView });
   return (
     <main
       className={['app', dark ? 'dark' : '', accessMode === 'read-only' ? 'read-only-mode' : '']

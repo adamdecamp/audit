@@ -322,7 +322,8 @@ test('the page storage code is split into layered modules without circular impor
       importsOf(evidence).includes('system-storage')
   );
   codeDoesNotMatch(`${session}${system}${evidence}`, /from '\.\/page(?:\.tsx)?'/);
-  for (const name of ['storage-session', 'system-storage', 'evidence-storage'])
+  // The page reaches evidence storage only through the workflows split out of it.
+  for (const name of ['storage-session', 'system-storage'])
     assert.match(page, new RegExp(`from './services/${name}\\.ts';`));
   assert.match(session, /export async function requireActiveLease/);
   assert.match(system, /export async function verifyMappedStorageHealth/);

@@ -59,7 +59,12 @@ export const pageSourceFiles = [
   '../app/services/storage-recovery-session.ts',
   '../app/services/session-runtime.ts',
   '../app/hooks/useDirectoryState.ts',
-  '../app/components/UserDirectory.tsx'
+  '../app/components/UserDirectory.tsx',
+  '../app/hooks/useDisplayPreferences.ts',
+  '../app/hooks/useSyncJobCheckpoint.ts',
+  '../app/services/last-results-session.ts',
+  '../app/services/sync-launch.ts',
+  '../app/services/directory-export.ts'
 ] as const;
 
 export function readPageSource() {
