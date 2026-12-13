@@ -333,7 +333,8 @@ internal sealed partial class PortableStorage
 
     private static int NetworkRetryDelay(int attempt)
     {
-        return Math.Min(8000, 500 * (1 << Math.Min(attempt, 4)));
+        int delay = Math.Min(8000, 500 * (1 << Math.Min(attempt, 4)));Func<int, int> forTests = NetworkRetryDelayForTests;
+        return forTests == null ? delay : forTests(delay);
     }
 
     private static bool DirectoryExistsWithRetry(string path)

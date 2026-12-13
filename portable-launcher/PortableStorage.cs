@@ -118,6 +118,7 @@ internal sealed partial class PortableStorage : IDisposable
     internal static Func<string, uint?> ReparseTagOverrideForTests { get; set; }
     internal static byte[] AuditSigningKeyOverrideForTests { get; set; }
     internal static Action<string> DirectoryEnumerationForTests { get; set; }
+    internal static Func<int, int> NetworkRetryDelayForTests { get; set; }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NativeFindData
@@ -745,7 +746,8 @@ internal sealed partial class PortableStorage : IDisposable
         {
             string root = Root(systemId), manifest = SystemFile(root, ManifestFilename);
             RecoverTransactions(root);
-            if (File.Exists(manifest))
+            bool manifestFound = File.Exists(manifest);
+            if (manifestFound)
             {
                 try
                 {
@@ -762,7 +764,8 @@ internal sealed partial class PortableStorage : IDisposable
             }
             database["updated"] = now;string canonical = json.Serialize(database);
             HashSet<string> activeShardFiles;byte[] manifestBytes = BuildShardedManifest(root, database, now, out activeShardFiles);
-            string destinationHash = Sha256Bytes(manifestBytes), transaction = BeginTransaction(root, "manifest-write", manifest, manifest, TryFileHash(manifest), destinationHash);CatalogRecoveryHead previousCatalog = CaptureCatalogRecoveryHead(root, manifest);
+            // A first save has no database to hash, and hashing a file that is not there waits out the whole network retry budget.
+            string destinationHash = Sha256Bytes(manifestBytes), transaction = BeginTransaction(root, "manifest-write", manifest, manifest, !manifestFound && FileIsAbsent(manifest) ? "" : TryFileHash(manifest), destinationHash);CatalogRecoveryHead previousCatalog = CaptureCatalogRecoveryHead(root, manifest);
             try { AtomicWrite(manifest, manifestBytes);FailAfter("manifest-write-before-checksum");WriteManifestChecksum(manifest, destinationHash);SaveLocalManifestCache(root, canonical, destinationHash);FailAfter("manifest-write");CommitCatalogRecoveryHeads(root, manifestBytes, destinationHash, previousCatalog);CompleteTransaction(transaction);PruneManifestShardFiles(root,activeShardFiles); }
             catch { if (!String.Equals(TryFileHash(manifest), destinationHash, StringComparison.OrdinalIgnoreCase)) CompleteTransaction(transaction);throw; }
             string backupDirectory = SupportDirectory(root, "backup");

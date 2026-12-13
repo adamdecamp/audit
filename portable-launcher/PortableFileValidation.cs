@@ -239,6 +239,13 @@ internal sealed partial class PortableStorage
         throw new IOException("The requested file could not be hashed within the network retry budget.");
     }
     private static string TryFileHash(string path) { try { return FileHashWithRetry(path, Math.Max(ManifestLimit, EvidenceLimit)); } catch { return ""; } }
+    // True only when the folder can be listed and does not hold the file. A folder that cannot be read right now is
+    // not proof that the file is gone, so that case is left to the retrying readers.
+    private static bool FileIsAbsent(string path)
+    {
+        try { return !Directory.EnumerateFiles(Path.GetDirectoryName(path), Path.GetFileName(path), SearchOption.TopDirectoryOnly).Any(); }
+        catch { return false; }
+    }
 
     private static string StreamVerifiedEvidenceCopy(string source, string destination, out long copiedBytes)
     {
