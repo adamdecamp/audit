@@ -77,3 +77,12 @@ test('the Document Renamer names a Domain Admin SAAR so it reads back as Privile
   assert.equal(name, 'Brown_Jacob_(LM)_PRIV_DOMAIN-ADMIN_SAAR_26AUG2026.pdf');
   assert.deepEqual(saarLabelFromFilename(name!), { role: 'PRIV', privilegedType: 'DOMAIN-ADMIN' });
 });
+
+test('a privileged type of hyphens and punctuation is named quickly and stays within 80 characters', () => {
+  const started = performance.now();
+  assert.equal(saarFilenamePrivilegedType('-'.repeat(100000) + 'x'), 'X');
+  assert.equal(saarFilenamePrivilegedType('-'.repeat(100000)), '');
+  assert.ok(performance.now() - started < 1000);
+  assert.equal(saarFilenamePrivilegedType('A'.repeat(90)), 'A'.repeat(80));
+  assert.equal(saarFilenamePrivilegedType(`${'A'.repeat(79)} BB`), 'A'.repeat(79));
+});

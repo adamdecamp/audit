@@ -704,12 +704,17 @@ export function saarLabelFromFilename(
  * written DOMAIN-ADMIN. Written any other way (DOMAIN_ADMIN), the PRIV marker cannot be read back and the SAAR
  * would be taken for an unlabeled one.
  */
-export const saarFilenamePrivilegedType = (value = '') =>
-  normalizePrivilegedType(value)
-    .replace(/[^A-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80)
-    .replace(/-+$/, '');
+export function saarFilenamePrivilegedType(value = '') {
+  // Split into words rather than trimming hyphens with a regular expression, which would be slow on a long run of them.
+  let type = '';
+  for (const word of normalizePrivilegedType(value).split(/[^A-Z0-9]+/)) {
+    if (!word) continue;
+    const next = type ? `${type}-${word}` : word;
+    if (next.length > 80) return type || word.slice(0, 80);
+    type = next;
+  }
+  return type;
+}
 const canonicalFilePart = (value: string, maxLength = 80) =>
   clean(value, maxLength)
     .replace(/[<>:"/\\|?*()]/g, ' ')
