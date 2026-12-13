@@ -40,6 +40,7 @@ internal sealed partial class PortableStorage
             string directory = SupportDirectory(Root(systemId), "Audit Logs");
             AuditState state = VerifyAuditChain(directory);
             EnsureAuditAnchor(directory, state);SaveAuditCheckpoint(directory, state);
+            if (state.Recent.Count > 500) state.Recent.RemoveRange(0, state.Recent.Count - 500);
             state.Recent.Reverse();
             return json.Serialize(new Dictionary<string, object> { { "healthy", true }, { "entries", state.Entries }, { "files", state.Files }, { "legacyFiles", state.LegacyFiles }, { "firstTimestamp", state.FirstTimestamp }, { "lastTimestamp", state.LastTimestamp }, { "headHash", state.HeadHash }, { "anchorHash", state.AnchorHash }, { "anchoredEntries", state.AnchoredEntries }, { "anchorAlgorithm", "RSA-SHA256" }, { "recent", state.Recent } });
         }
@@ -182,7 +183,7 @@ internal sealed partial class PortableStorage
         try
         {
             string root = Path.GetDirectoryName(Path.GetDirectoryName(directory));if (String.IsNullOrWhiteSpace(root)) return null;path = Path.Combine(LocalPerformanceCacheDirectory(root, "Audit"), LocalAuditCheckpointFilename);if (!File.Exists(path) || new FileInfo(path).Length <= 0 || new FileInfo(path).Length > 10L * 1024 * 1024) return null;
-            byte[] clear = ProtectedData.Unprotect(File.ReadAllBytes(path), AuditCheckpointEntropy(), DataProtectionScope.CurrentUser);Dictionary<string, object> envelope = ObjectDictionary(json.DeserializeObject(new UTF8Encoding(false, true).GetString(clear)));if (Convert.ToInt32(envelope["version"], CultureInfo.InvariantCulture) != AuditCheckpointVersion) return null;
+            byte[] clear = UnprotectAuditCheckpoint(path, File.ReadAllBytes(path));Dictionary<string, object> envelope = ObjectDictionary(json.DeserializeObject(new UTF8Encoding(false, true).GetString(clear)));if (Convert.ToInt32(envelope["version"], CultureInfo.InvariantCulture) != AuditCheckpointVersion) return null;
             object[] cachedFiles = ObjectArray(envelope["files"]);string[] current = Directory.Exists(directory) ? Directory.EnumerateFiles(directory, "audit-*.jsonl", SearchOption.TopDirectoryOnly).OrderBy(Path.GetFileName, StringComparer.Ordinal).ToArray() : new string[0];if (cachedFiles.Length != current.Length) return null;
             for (int index = 0; index < current.Length; index++)
             {
@@ -203,8 +204,11 @@ internal sealed partial class PortableStorage
         string directory = LocalPerformanceCacheDirectory(root, "Audit"), path = Path.Combine(directory, LocalAuditSigningKeyFilename);
         if (File.Exists(path))
         {
-            byte[] clear = ProtectedData.Unprotect(File.ReadAllBytes(path), AuditSigningKeyEntropy(), DataProtectionScope.CurrentUser);
+            byte[] protectedKey = File.ReadAllBytes(path), clear = CachedAuditClear(path, protectedKey);
+            if (clear != null) return clear;
+            clear = ProtectedData.Unprotect(protectedKey, AuditSigningKeyEntropy(), DataProtectionScope.CurrentUser);
             using (var probe = new RSACryptoServiceProvider()) { probe.PersistKeyInCsp = false;probe.ImportCspBlob(clear);if (probe.PublicOnly) throw new InvalidDataException("The local audit signing key does not contain its private component."); }
+            RememberAuditClear(path, protectedKey, clear);
             return clear;
         }
         byte[] privateBlob;
@@ -240,7 +244,7 @@ internal sealed partial class PortableStorage
         try
         {
             if (!File.Exists(path)) return AuditGenesisHash;
-            byte[] clear = ProtectedData.Unprotect(File.ReadAllBytes(path), AuditCheckpointEntropy(), DataProtectionScope.CurrentUser);Dictionary<string, object> envelope = ObjectDictionary(json.DeserializeObject(new UTF8Encoding(false, true).GetString(clear)));
+            byte[] clear = UnprotectAuditCheckpoint(path, File.ReadAllBytes(path));Dictionary<string, object> envelope = ObjectDictionary(json.DeserializeObject(new UTF8Encoding(false, true).GetString(clear)));
             if (Convert.ToInt32(envelope["version"], CultureInfo.InvariantCulture) != AuditCheckpointVersion) return AuditGenesisHash;
             string value = Convert.ToString(envelope["anchorHash"], CultureInfo.InvariantCulture);return IsSha256(value) ? value.ToLowerInvariant() : AuditGenesisHash;
         }
@@ -324,7 +328,8 @@ internal sealed partial class PortableStorage
                     TrackLogonActivity(state, entryActor, timestamp, entryAction);
                     TrackOperator(state, entryActor, timestamp);
                     state.Recent.Add(new Dictionary<string, object> { { "version", version }, { "sequence", sequence }, { "timestampUtc", timestamp }, { "actor", entryActor }, { "action", entryAction }, { "previousHash", previousHash }, { "entryHash", entryHash } });
-                    if (state.Recent.Count > 500) state.Recent.RemoveAt(0);
+                    // Trimmed in bulk rather than once per entry; ReadAuditLogs keeps the newest 500.
+                    if (state.Recent.Count > 1000) state.Recent.RemoveRange(0, state.Recent.Count - 500);
                     fileEntries++;
                 }
             }

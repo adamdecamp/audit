@@ -45,7 +45,8 @@ function publication() {
   const root = new MemoryDirectory('SYSTEM'),
     cache = new SystemCommitPayloadCache(),
     saveGenerations = new SaveGenerations(),
-    health: { status: string; message?: string }[] = [];
+    health: { status: string; message?: string }[] = [],
+    built = { payloads: 0 };
   systemRoots().clear();
   systemRoots().set('system-1', asDirectoryHandle(root));
   const context: Partial<WorkspacePublicationContext> = {
@@ -58,11 +59,15 @@ function publication() {
     updateHealth: (_systemId, value) => {
       health.push({ status: value.status ?? '', message: value.message });
     },
-    systemCommitPayload: (systems, users, systemId, aliases) =>
+    systemCommitPayload: (systems, users, systemId, aliases) => (
+      built.payloads++,
       cache.get(systems, users, systemId, { hashState: sha256Hex, buildCsv: csvRows }, aliases)
+    ),
+    systemCommitState: (systems, users, systemId, aliases) =>
+      cache.getState(systems, users, systemId, { hashState: sha256Hex, buildCsv: csvRows }, aliases)
   };
   const service = createWorkspacePublication(context as WorkspacePublicationContext);
-  return { root, service, saveGenerations, health };
+  return { root, service, saveGenerations, health, built };
 }
 
 test('a save writes the database, its SHA-256 sidecar, the daily CSV and a verified backup', async () => {
@@ -90,12 +95,14 @@ test('a saved database reads back through its integrity check', async () => {
 });
 
 test('saving the same state again writes nothing and does not advance the save generation', async () => {
-  const { root, service, saveGenerations, health } = publication();
+  const { root, service, saveGenerations, health, built } = publication();
   await service.writeSystemManifest(asDirectoryHandle(root), 'system-1');
   const generation = saveGenerations.current('system-1'),
-    files = filePaths(root);
+    files = filePaths(root),
+    payloads = built.payloads;
   const again = await service.writeSystemManifest(asDirectoryHandle(root), 'system-1');
   assert.equal(again.unchanged, true);
+  assert.equal(built.payloads, payloads, 'an unchanged save builds no database or CSV');
   assert.equal(saveGenerations.current('system-1'), generation);
   assert.deepEqual(filePaths(root), files);
   assert.equal(

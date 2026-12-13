@@ -1963,7 +1963,9 @@ export async function archiveFlattenedSaars(
   root: StorageRoot,
   evidence: ScannedEvidence[],
   signal: AbortSignal,
-  onProgress?: (processed: number, total: number, filename: string) => void
+  onProgress?: (processed: number, total: number, filename: string) => void,
+  /** Whether this Sync's content check already found the form fillable; undefined reads the file. */
+  knownFillable?: (item: ScannedEvidence) => boolean | undefined
 ): Promise<FlattenedSaarArchiveResult> {
   const candidates = evidence.filter(item => requiresSaarFormClassification(item.filename)),
     result: FlattenedSaarArchiveResult = {
@@ -1978,6 +1980,8 @@ export async function archiveFlattenedSaars(
     4,
     async item => {
       try {
+        const fillable = knownFillable?.(item);
+        if (fillable !== undefined) return { item, flattened: !fillable };
         const { bytes } = await readEvidencePayload(item.ref, signal, 20000, item.filename),
           inspected = inspectEvidenceBytes(item.filename, bytes),
           fields = await readSaarFormFields(inspected.pdfBytes);
@@ -2167,6 +2171,7 @@ export async function refreshEvidenceLocations(
     const current = pending.pop()!;
     if (current.depth > 25)
       throw new Error('Folder nesting limit exceeded while refreshing evidence locations.');
+    const files: { path: string; filename: string; ref: BrowserFileRef }[] = [];
     for await (const [name, entry] of (current.directory as DirectoryWithEntries).entries()) {
       throwIfSyncCancelled(signal);
       const path = current.path ? `${current.path}/${name}` : name;
@@ -2191,33 +2196,53 @@ export async function refreshEvidenceLocations(
         continue;
       if (scanned >= 100000) throw new Error('Evidence location limit exceeded.');
       scanned++;
-      const filename = oneLine(name),
-        ref: BrowserFileRef = {
+      const filename = oneLine(name);
+      files.push({
+        path,
+        filename,
+        ref: {
           kind: 'browser',
           path,
           name: filename,
           parent: current.directory,
           handle: entry as FileSystemFileHandle
-        };
-      try {
-        const file = await ref.handle.getFile();
+        }
+      });
+    }
+    // A mapped share answers each metadata read slowly, so a folder's files are read several at a time. Results are
+    // added in the folder's own order, so the evidence list is the same as reading them one by one.
+    const before = scanned - files.length,
+      metadata = await mapWithConcurrency(
+        files,
+        8,
+        async ({
+          ref
+        }): Promise<{ size: number; lastModifiedUnixMs: number } | { error: string }> => {
+          try {
+            const file = await ref.handle.getFile();
+            return { size: file.size, lastModifiedUnixMs: file.lastModified };
+          } catch (error) {
+            return { error: errorDetail(error, 'File metadata could not be read.') };
+          }
+        },
+        {
+          signal,
+          onCompleted: (completed, _total, index) =>
+            onProgress?.(before + completed, undefined, files[index].filename)
+        }
+      );
+    for (const [index, { path, filename, ref }] of files.entries()) {
+      const read = metadata[index];
+      if ('error' in read) rejected.push({ filename, path, ref, reason: read.error });
+      else
         evidence.push({
           id: path,
           path,
           filename,
           ref,
-          size: file.size,
-          lastModifiedUnixMs: file.lastModified
+          size: read.size,
+          lastModifiedUnixMs: read.lastModifiedUnixMs
         });
-      } catch (error) {
-        rejected.push({
-          filename,
-          path,
-          ref,
-          reason: errorDetail(error, 'File metadata could not be read.')
-        });
-      }
-      onProgress?.(scanned, undefined, filename);
     }
   }
   return {

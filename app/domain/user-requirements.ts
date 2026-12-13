@@ -24,11 +24,18 @@ export type RequirementUser = {
 };
 
 const systemPolicies = new Map<string, RequirementPolicy>();
+let policyGeneration = 0;
+
+/** Changes every time the system policies are registered, so results cached under the old policies are not reused. */
+export function requirementPolicyGeneration() {
+  return policyGeneration;
+}
 
 /** Refresh the system-to-policy lookup used by every requirement and status helper. */
 export function registerSystemRequirementPolicies(
   systems: readonly { id: string; requirementPolicy?: RequirementPolicy }[]
 ): void {
+  policyGeneration++;
   systemPolicies.clear();
   for (const system of systems)
     if (system.requirementPolicy) systemPolicies.set(system.id, system.requirementPolicy);

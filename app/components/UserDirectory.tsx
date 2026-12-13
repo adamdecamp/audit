@@ -21,7 +21,8 @@ export type UserDirectoryProps = {
   orgs: string[];
   affiliatedOrganizations: string[];
   privilegedTypes: string[];
-  directoryAsOf: Date;
+  /** The whole minute the directory's statuses are evaluated at. */
+  directoryAsOfMinute: number;
   setModal: (modal: PageModal) => void;
   exportDirectoryCsv: () => void;
   openUser: (user: UserRecord) => void;
@@ -37,7 +38,7 @@ export function UserDirectory({
   orgs,
   affiliatedOrganizations,
   privilegedTypes,
-  directoryAsOf,
+  directoryAsOfMinute,
   setModal,
   exportDirectoryCsv,
   openUser
@@ -137,7 +138,7 @@ export function UserDirectory({
           users={directoryPage.items}
           shownColumns={shownColumns}
           showPrivilegedType={roleFilter !== 'General'}
-          directoryAsOf={directoryAsOf}
+          directoryAsOfMinute={directoryAsOfMinute}
           onOpenUser={openUser}
         />
         {!visible.length && (

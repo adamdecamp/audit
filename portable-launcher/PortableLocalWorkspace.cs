@@ -29,7 +29,8 @@ internal sealed partial class PortableStorage
         byte[] bytes = File.ReadAllBytes(path);if (bytes.LongLength <= 0 || bytes.LongLength > ManifestLimit * 2) throw new InvalidDataException("The protected local working database is empty or exceeds the safety limit.");
         string expected = ReadText(checksumPath, 1024).Trim(), actual = Sha256Bytes(bytes);
         if (!IsSha256(expected) || !String.Equals(expected, actual, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The local working database failed its SHA-256 integrity check.");
-        string text = ReadProtectedLocalJson(path, "workspace-database", ManifestLimit);
+        // The bytes decrypted are the bytes just hashed, so the file is read only once.
+        string text = ReadProtectedLocalJsonBytes(bytes, "workspace-database", ManifestLimit);
         return ValidateDatabase(text);
     }
 
@@ -40,7 +41,7 @@ internal sealed partial class PortableStorage
         LocalWorkspaceState previous = ReadLocalWorkspaceState(workspaceRoot);
         LocalWorkspaceState writing = previous ?? new LocalWorkspaceState { BaseSharedSha256 = baseSharedSha256.ToLowerInvariant(), PendingEvidenceCount = -1, PulledAtUtc = now, SavedAtUtc = "" };
         writing.DatabaseStateHash = "";writing.Dirty = true;WriteLocalWorkspaceState(workspaceRoot, writing);
-        string path = LocalWorkspaceManifestPath(workspaceRoot);WriteProtectedLocalJson(path, "workspace-database", clear);byte[] protectedBytes = File.ReadAllBytes(path);string hash = Sha256Bytes(protectedBytes);AtomicWrite(path + ".sha256", Encoding.ASCII.GetBytes(hash + Environment.NewLine));FailAfter("local-workspace-database-before-state");
+        string path = LocalWorkspaceManifestPath(workspaceRoot);string hash = Sha256Bytes(WriteProtectedLocalJson(path, "workspace-database", clear));AtomicWrite(path + ".sha256", Encoding.ASCII.GetBytes(hash + Environment.NewLine));FailAfter("local-workspace-database-before-state");
         WriteLocalWorkspaceState(workspaceRoot, new LocalWorkspaceState { BaseSharedSha256 = baseSharedSha256.ToLowerInvariant(), DatabaseStateHash = StateHash(database), PendingEvidenceCount = previous == null ? -1 : previous.PendingEvidenceCount, Dirty = dirty, PulledAtUtc = previous == null || String.IsNullOrWhiteSpace(previous.PulledAtUtc) ? now : previous.PulledAtUtc, SavedAtUtc = now });
         EnsureLocalWorkspaceOrganizationFolders(workspaceRoot, database);
         return now;
@@ -48,16 +49,33 @@ internal sealed partial class PortableStorage
 
     private static byte[] LocalWorkspaceEntropy(string purpose) { return Encoding.UTF8.GetBytes("AUDIT protected local workspace v1\n" + purpose); }
 
-    private void WriteProtectedLocalJson(string path, string purpose, string clearJson)
+    // Returns the envelope bytes written; AtomicWrite has already read them back and checked their hash.
+    private byte[] WriteProtectedLocalJson(string path, string purpose, string clearJson)
     {
         byte[] clear = Encoding.UTF8.GetBytes(clearJson), protectedBytes = ProtectedData.Protect(clear, LocalWorkspaceEntropy(purpose), DataProtectionScope.CurrentUser);
         var envelope = new Dictionary<string, object> { { "version", LocalWorkspaceProtectionVersion }, { "protection", "DPAPI-CurrentUser" }, { "purpose", purpose }, { "payload", Convert.ToBase64String(protectedBytes) } };
-        AtomicWrite(path, Encoding.UTF8.GetBytes(json.Serialize(envelope)));
+        byte[] envelopeBytes = Encoding.UTF8.GetBytes(json.Serialize(envelope));
+        AtomicWrite(path, envelopeBytes);
+        return envelopeBytes;
     }
+
+    private static long ProtectedLocalEnvelopeLimit(long clearLimit) { return Math.Min(Int32.MaxValue, checked((int)Math.Min(clearLimit * 2L, 100L * 1024 * 1024))); }
 
     private string ReadProtectedLocalJson(string path, string purpose, long clearLimit)
     {
-        string envelopeText = ReadText(path, Math.Min(Int32.MaxValue, checked((int)Math.Min(clearLimit * 2L, 100L * 1024 * 1024))));Dictionary<string, object> envelope;
+        return DecodeProtectedLocalJson(ReadText(path, ProtectedLocalEnvelopeLimit(clearLimit)), purpose, clearLimit);
+    }
+
+    // Decodes envelope bytes the caller already read and hashed, so the bytes checked are the bytes decrypted.
+    private string ReadProtectedLocalJsonBytes(byte[] envelopeBytes, string purpose, long clearLimit)
+    {
+        if (envelopeBytes.LongLength > ProtectedLocalEnvelopeLimit(clearLimit)) throw new InvalidDataException("The requested file exceeds its size limit.");
+        using (var reader = new StreamReader(new MemoryStream(envelopeBytes, false), Encoding.UTF8, true)) return DecodeProtectedLocalJson(reader.ReadToEnd(), purpose, clearLimit);
+    }
+
+    private string DecodeProtectedLocalJson(string envelopeText, string purpose, long clearLimit)
+    {
+        Dictionary<string, object> envelope;
         try { envelope = ObjectDictionary(json.DeserializeObject(envelopeText)); }
         catch (Exception) { throw new InvalidDataException("A protected local workspace record has an invalid envelope."); }
         if (!envelope.ContainsKey("version") || Convert.ToInt32(envelope["version"], CultureInfo.InvariantCulture) != LocalWorkspaceProtectionVersion || !String.Equals(Convert.ToString(envelope["protection"], CultureInfo.InvariantCulture), "DPAPI-CurrentUser", StringComparison.Ordinal) || !String.Equals(Convert.ToString(envelope["purpose"], CultureInfo.InvariantCulture), purpose, StringComparison.Ordinal)) throw new InvalidDataException("A protected local workspace record uses an invalid protection context.");

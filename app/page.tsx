@@ -1,5 +1,5 @@
 'use client';
-import { lazy, useEffect, useMemo, useState, Suspense } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useState, Suspense } from 'react';
 import { SystemRulesSummary } from './components/SystemRulesSummary.tsx';
 import { ComplianceTrendChart } from './components/ComplianceTrendChart.tsx';
 
@@ -571,10 +571,11 @@ export default function Home() {
       users,
       writeSystemManifest
     });
-  function openUser(u: UserRecord) {
+  // Stable, so memoized directory rows do not re-render just because the page did.
+  const openUser = useCallback((u: UserRecord) => {
     setActiveUser(u);
     setModal('user');
-  }
+  }, []);
   function openMessages(state: NotificationState) {
     if (accessMode === 'read-only') {
       setStatusFilter(state);
@@ -691,7 +692,7 @@ export default function Home() {
         pendingSync.reworkCandidates.length +
         pendingSync.collisionCandidates.length
       : 0,
-    directoryAsOf = new Date(),
+    directoryAsOfMinute = Math.floor(new Date().getTime() / 60_000),
     canWrite = accessModeCanWrite(accessMode) && sessionState === 'active',
     displayedSessionSummary: SessionChangeSummary =
       processing?.state === 'running' && processing.title === 'Commit Session'
@@ -872,7 +873,7 @@ export default function Home() {
           orgs,
           affiliatedOrganizations,
           privilegedTypes,
-          directoryAsOf,
+          directoryAsOfMinute,
           setModal,
           exportDirectoryCsv,
           openUser

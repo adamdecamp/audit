@@ -196,7 +196,8 @@ type DateMatch = {
   defaultFormat: boolean;
   ambiguous?: boolean;
 };
-const filenameCacheLimit = 20000,
+// Large systems pass well over 20,000 distinct filenames in one directory pass, so the limit leaves room for them.
+const filenameCacheLimit = 100000,
   dateCache = new Map<string, DateMatch | null>(),
   tokenListCache = new Map<string, string[]>(),
   tokenSetCache = new Map<string, Set<string>>(),
@@ -204,8 +205,9 @@ const filenameCacheLimit = 20000,
   organizationCache = new Map<string, string | null>(),
   identityCache = new Map<string, { last: string; first: string } | null>(),
   artifactKindCache = new Map<string, string | null>();
+// At the limit the oldest entry is dropped (a Map keeps insertion order), so a full pass never empties the cache.
 function remember<K, V>(cache: Map<K, V>, key: K, value: V) {
-  if (cache.size >= filenameCacheLimit) cache.clear();
+  if (cache.size >= filenameCacheLimit) cache.delete(cache.keys().next().value as K);
   cache.set(key, value);
   return value;
 }

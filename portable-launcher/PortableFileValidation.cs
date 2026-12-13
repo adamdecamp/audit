@@ -210,12 +210,12 @@ internal sealed partial class PortableStorage
     }
 
     private static string Sha256Stream(Stream value) { using (var sha = SHA256.Create()) { return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant(); } }
-    private static string Sha256(string value) { using (var sha = SHA256.Create()) { return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "").ToLowerInvariant(); } }
+    private static string Sha256(string value) { return Sha256Bytes(Encoding.UTF8.GetBytes(value)); }
     private static bool TryValidateEvidenceBytes(byte[] bytes, string path, out string error) { error = "";try { using (var stream = new MemoryStream(bytes, false)) { if (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) ValidatePdfStream(stream, Path.GetFileName(path), bytes.LongLength);else if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) ValidateEvidenceZip(stream, Path.GetFileName(path));else { error = "Only PDF evidence or a ZIP containing one PDF is accepted.";return false; } }return true; } catch (Exception ex) { error = CleanLine(ex.Message, 300);return false; } }
     // A rename in one directory, or a move within one local volume that passes no junction, is a metadata change that cannot rewrite file contents, so its post-move SHA-256 reread is skipped. Network and cross-volume moves are still reread.
     private static bool MoveKeepsContents(string root, string source, string destination) { try { string from = Path.GetDirectoryName(Path.GetFullPath(source)), to = Path.GetDirectoryName(Path.GetFullPath(destination));if (String.Equals(from, to, StringComparison.OrdinalIgnoreCase)) return true;return !IsNetworkRoot(root) && String.Equals(Path.GetPathRoot(from), Path.GetPathRoot(to), StringComparison.OrdinalIgnoreCase) && !ThroughReparsePoint(from) && !ThroughReparsePoint(to); } catch { return false; } }
     private static bool ThroughReparsePoint(string directory) { for (var current = new DirectoryInfo(directory); current != null && current.Parent != null; current = current.Parent) if ((current.Attributes & FileAttributes.ReparsePoint) != 0) return true;return false; }
-    private static string Sha256Bytes(byte[] value) { using (var sha = SHA256.Create()) { return BitConverter.ToString(sha.ComputeHash(value)).Replace("-", "").ToLowerInvariant(); } }
+    private static string Sha256Bytes(byte[] value) { if (threadSha256 == null) threadSha256 = SHA256.Create();return LowerHex(threadSha256.ComputeHash(value)); }
     private static byte[] ReadAllBytesWithRetry(string path, long limit)
     {
         for (int attempt = 0; attempt < NetworkReadAttempts; attempt++)
