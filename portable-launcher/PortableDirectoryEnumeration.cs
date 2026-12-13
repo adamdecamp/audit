@@ -333,6 +333,7 @@ internal sealed partial class PortableStorage
 
     private static int NetworkRetryDelay(int attempt)
     {
+        Func<int, int> forTests = NetworkRetryDelayForTests;if (forTests != null) return forTests(attempt);
         return Math.Min(8000, 500 * (1 << Math.Min(attempt, 4)));
     }
 

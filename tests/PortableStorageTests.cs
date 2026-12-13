@@ -16,6 +16,7 @@ internal static class PortableStorageTests
     private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 100 * 1024 * 1024 };
 
     private static void Assert(bool condition, string message) { if (!condition) throw new Exception(message); }
+    private static int networkRetryWaits;
 
     private static string LocalEvidenceFile(PortableStorage storage, string systemId, string relative)
     {
@@ -859,6 +860,10 @@ internal static class PortableStorageTests
     private static int RunTests(string[] args)
     {
         if (args.Length != 1) throw new ArgumentException("A test directory is required.");
+        MethodInfo networkRetryDelay = typeof(PortableStorage).GetMethod("NetworkRetryDelay", BindingFlags.NonPublic | BindingFlags.Static);
+        Assert(networkRetryDelay != null && new[] { 0, 1, 2, 3, 4, 9 }.Select(attempt => (int)networkRetryDelay.Invoke(null, new object[] { attempt })).SequenceEqual(new[] { 500, 1000, 2000, 4000, 8000, 8000 }), "Network retries must back off from half a second to at most eight seconds.");
+        // The retries themselves still run below; only the pauses between them are skipped, and counted.
+        PortableStorage.NetworkRetryDelayForTests = delegate(int attempt) { Interlocked.Increment(ref networkRetryWaits);return 0; };
         using (var auditTestKey = new RSACryptoServiceProvider(2048)) { auditTestKey.PersistKeyInCsp = false;PortableStorage.AuditSigningKeyOverrideForTests = auditTestKey.ExportCspBlob(true); }
         MethodInfo optionalQueryValue = typeof(TrackerContext).GetMethod("OptionalQueryValue", BindingFlags.NonPublic | BindingFlags.Static);
         Assert(optionalQueryValue != null, "The launcher must expose its optional archive request-value parser.");
@@ -907,7 +912,8 @@ internal static class PortableStorageTests
             Assert(compatibilityStorage.MapForFullSession("compatibility-key", compatibilityRoot, "compatibility-session"), "Full Access mapping should acquire its exclusive lease before initializing the selected folder, including on filesystems that require compatible buffered I/O.");
             var compatibilityDatabase = (Dictionary<string, object>)Json.DeserializeObject(Database("compatibility@example.mil"));((Dictionary<string, object>)((object[])compatibilityDatabase["systems"])[0])["organization"] = "SYSTEM-METADATA-ONLY";
             byte[] compatibilityState = Encoding.UTF8.GetBytes(Json.Serialize(new Dictionary<string, object> { { "database", compatibilityDatabase }, { "csv", "header\nvalue" } }));
-            compatibilityStorage.PublishWorkspace("compatibility-key", compatibilityState);
+            int retryWaitsBeforeFirstSave = networkRetryWaits;compatibilityStorage.PublishWorkspace("compatibility-key", compatibilityState);
+            Assert(networkRetryWaits == retryWaitsBeforeFirstSave, "The first save into a new system folder must not wait through the network retry budget for a database that does not exist yet.");
             string protectedWorkspace = compatibilityStorage.LocalWorkspacePath("compatibility-key"), protectedDatabasePath = Path.Combine(protectedWorkspace, "System", "information-system-user-tracker.local.json"), protectedDatabaseText = File.ReadAllText(protectedDatabasePath, Encoding.UTF8);
             Assert(protectedDatabaseText.Contains("DPAPI-CurrentUser") && !protectedDatabaseText.Contains("compatibility@example.mil"), "The local working database must be protected with Windows DPAPI and must not expose user data as plaintext.");
             Assert(Directory.Exists(Path.Combine(protectedWorkspace, "Organizations", "GOV")) && !Directory.Exists(Path.Combine(protectedWorkspace, "Organizations", "SYSTEM-METADATA-ONLY")) && !Directory.Exists(Path.Combine(compatibilityRoot, "Organizations", "SYSTEM-METADATA-ONLY")), "The information-system Organization field must not create a local or shared organization folder; only actual user organizations or operator-created folders do.");
