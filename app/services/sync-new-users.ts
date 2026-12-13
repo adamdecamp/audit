@@ -68,6 +68,8 @@ export type ProposeSyncNewUsersInput = {
   formMatchedSources: Set<string>;
   h: StorageRoot;
   identityConflicts: IdentityConflict[];
+  /** Files another program held open during Sync's renames; they wait for the next Sync. */
+  inUsePaths: Set<string>;
   invalidZipCorrections: ReworkCandidate[];
   newUserCorrections: { evidence: ScannedEvidence; reason: string }[];
   normalizationCollisionPaths: Set<string>;
@@ -103,6 +105,7 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
     formMatchedSources,
     h,
     identityConflicts,
+    inUsePaths,
     invalidZipCorrections,
     newUserCorrections,
     normalizationCollisionPaths,
@@ -483,9 +486,16 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
           ref: item.ref!
         }))
     ],
-    archiveCandidates = distinctByPath(duplicateCandidates),
-    reworkCandidates = distinctByPath(correctionSources),
+    archiveCandidates = distinctByPath(duplicateCandidates).filter(
+      candidate => !inUsePaths.has(scanPathKey(candidate.path))
+    ),
+    reworkCandidates = distinctByPath(correctionSources).filter(
+      candidate => !inUsePaths.has(scanPathKey(candidate.path))
+    ),
     excludedCleanupPaths = [
+      ...scanResult.rejected.flatMap(item =>
+        item.path && inUsePaths.has(scanPathKey(item.path)) ? [item.path] : []
+      ),
       ...archiveCandidates.map(candidate => candidate.path),
       ...reworkCandidates.map(candidate => candidate.path),
       ...collisionCandidates.flatMap(candidate => [

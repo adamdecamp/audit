@@ -220,3 +220,6 @@ tests/page-sync-apply.test.ts
 tests/share-with-organizations.test.ts
 tests/compliance-trend-chart.test.ts
 tests/page-sync-signature.test.ts
+tests/saar-privileged-type-filenames.test.ts
+tests/manual-evidence-target.test.ts
+tests/notification-overflow.test.ts

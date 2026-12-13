@@ -5,6 +5,7 @@ import {
   identityFromFilename,
   legacy8570MemoFilename,
   plausiblePersonIdentity,
+  saarFilenamePrivilegedType,
   saarLabelFromFilename
 } from '../lib/filename-utils.ts';
 import { normalizePrivilegedType } from '../lib/privileged-type-utils.ts';
@@ -620,7 +621,7 @@ export function buildTrackerFilename(
     if (!input.role) return;
     kind =
       input.role === 'PRIV'
-        ? `PRIV_${token(normalizePrivilegedType(input.privilegedType))}_SAAR`
+        ? `PRIV_${saarFilenamePrivilegedType(input.privilegedType)}_SAAR`
         : 'GEN_SAAR';
     if (kind.includes('__')) return;
   }
