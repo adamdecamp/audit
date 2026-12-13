@@ -12,6 +12,8 @@ import { matchSyncEvidence } from '../app/services/sync-evidence-matching.ts';
 import { proposeSyncNewUsers } from '../app/services/sync-new-users.ts';
 import { type SyncScanResult } from '../app/services/sync-phase-types.ts';
 import { complianceTimeZoneFor } from '../app/lib/compliance-time-zone.ts';
+import { fileInUseReason, isFileInUseError } from '../app/lib/sync-utils.ts';
+import { scanPathKey } from '../app/services/system-storage.ts';
 
 // Behavior tests for the Sync new-user step. They run the identity, matching and new-user steps on a sample
 // scan, as a Sync does, and check which users the review proposes and which files it sends to Rework.
@@ -54,7 +56,8 @@ async function proposeNewUsers(
   users: UserRecord[],
   filenames: string[],
   read: Partial<SaarReadResult> = {},
-  rejected: SyncScanResult['rejected'] = []
+  rejected: SyncScanResult['rejected'] = [],
+  inUsePaths = new Set<string>()
 ) {
   const scanResult = {
     evidence: filenames.map(evidence),
@@ -88,6 +91,7 @@ async function proposeNewUsers(
     collisionIdentityScopes: new Set(),
     controller: new AbortController(),
     h: root,
+    inUsePaths,
     invalidZipCorrections: [],
     normalizationCollisionPaths: new Set(),
     readSaarOnce,
@@ -224,4 +228,35 @@ test('supporting evidence from an earlier year stays unmatched instead of propos
   const result = await proposeNewUsers([], [filename]);
   assert.deepEqual(result.newUsers, []);
   assert.deepEqual(result.unmatched, [filename]);
+});
+
+test('a Windows sharing violation is recognized in a launcher rename error', () => {
+  assert.equal(
+    isFileInUseError(
+      'Normalization failed: The process cannot access the file because it is being used by another process.'
+    ),
+    true
+  );
+  assert.equal(isFileInUseError('IOException: sharing violation on Shaw_Vivian.pdf'), true);
+  assert.equal(isFileInUseError('HRESULT 0x80070020'), true);
+  assert.equal(isFileInUseError('Normalization failed: Access to the path is denied.'), false);
+  assert.equal(isFileInUseError('A file with that name already exists.'), false);
+  assert.match(fileInUseReason, /PDF viewer or Explorer preview pane/);
+  assert.match(fileInUseReason, /run Sync again/);
+});
+
+test('a file another program held open is kept out of Rework and the other Clean Up steps', async () => {
+  const filename = 'smith ann LM cyber cert.pdf',
+    path = folder + filename;
+  const rejection = { filename, path, reason: fileInUseReason, ref: evidence(filename).ref };
+  const locked = await proposeNewUsers([], [], {}, [rejection], new Set([scanPathKey(path)]));
+  assert.deepEqual(locked.reworkCandidates, []);
+  assert.ok(locked.excludedCleanupPaths.includes(path));
+  const unlocked = await proposeNewUsers([], [], {}, [
+    { ...rejection, reason: 'Rejected by the scan.' }
+  ]);
+  assert.deepEqual(
+    unlocked.reworkCandidates.map(candidate => candidate.path),
+    [path]
+  );
 });

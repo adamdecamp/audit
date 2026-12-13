@@ -12,7 +12,7 @@ import {
   saarAccountDate
 } from './evidence-storage.ts';
 import { type SaarReadResult } from '../application/saar-reader.ts';
-import { throwIfSyncCancelled } from '../lib/sync-utils.ts';
+import { fileInUseReason, isFileInUseError, throwIfSyncCancelled } from '../lib/sync-utils.ts';
 import {
   canRecoverNewUserSaarFromForm,
   canonicalValidatedSaarFilename,
@@ -259,11 +259,17 @@ export async function prepareSyncSaars(input: PrepareSyncSaarsInput) {
       if (!normalizedSourcePaths.has(key) && !known.has(key)) scanResult.rejected.push(rejection);
     }
   }
+  // A locked file keeps its name and is retried on the next Sync; it is never offered for REWORK.
+  const inUsePaths = new Set<string>();
   if (normalizationFailures.length) {
     const known = new Set(scanResult.rejected.map(item => scanPathKey(item.path ?? item.filename)));
-    for (const failure of normalizationFailures)
-      if (!known.has(scanPathKey(failure.path ?? failure.filename)))
-        scanResult.rejected.push(failure);
+    for (const failure of normalizationFailures) {
+      const key = scanPathKey(failure.path ?? failure.filename),
+        inUse = isFileInUseError(failure.reason);
+      if (inUse) inUsePaths.add(key);
+      if (!known.has(key))
+        scanResult.rejected.push(inUse ? { ...failure, reason: fileInUseReason } : failure);
+    }
   }
-  return { renamedDuringSync, scanResult, saarReads };
+  return { inUsePaths, renamedDuringSync, scanResult, saarReads };
 }

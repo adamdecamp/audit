@@ -488,7 +488,7 @@ export function createSyncSession(context: SyncSessionContext) {
         updateProcessing
       });
       ({ renamedDuringSync, scanResult } = prepareSyncSaarsResult);
-      const { saarReads } = prepareSyncSaarsResult;
+      const { inUsePaths, saarReads } = prepareSyncSaarsResult;
       await classifyFlattenedSaars({
         controller,
         h,
@@ -603,6 +603,7 @@ export function createSyncSession(context: SyncSessionContext) {
         formMatchedSources,
         h,
         identityConflicts,
+        inUsePaths,
         invalidZipCorrections,
         newUserCorrections,
         normalizationCollisionPaths,
