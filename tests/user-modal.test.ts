@@ -555,6 +555,49 @@ test('a file that is not valid evidence is refused with a warning, not an error 
   assert.doesNotMatch(box.textContent!, /Ready/);
 });
 
+test('a system that requires a signed User Agreement refuses an unsigned one when it is chosen', async () => {
+  const { registerSystemRequirementPolicies } = await import('../app/domain/user-requirements.ts');
+  const { defaultRequirementPolicy } = await import('../app/domain/requirement-policy.ts');
+  const shown = (label: string) => `${label} Rules`;
+  registerSystemRequirementPolicies([
+    {
+      ...atlas,
+      requirementPolicy: {
+        ...defaultRequirementPolicy,
+        requirements: defaultRequirementPolicy.requirements.map(item =>
+          item.kind === 'User Agreement' ? { ...item, signatureRequired: true } : item
+        ),
+        typeLabels: [{ kind: 'User Agreement', label: shown('Behavior') }]
+      }
+    }
+  ]);
+  try {
+    const run = open();
+    const box = screen.getByRole('group', { name: 'Behavior Rules Upload' });
+    fireEvent.drop(box, {
+      dataTransfer: { files: [new File([pdf], 'Brown_Jacob_(LM)_User_Agreement_08JAN2026.pdf')] }
+    });
+    await until(() => run.notes.length);
+    assert.deepEqual(
+      run.notes.map(note => [note.kind, note.title]),
+      [['warning', 'Check the Selected File']]
+    );
+    assert.match(
+      run.notes[0].message,
+      /requires Behavior Rules evidence to carry a digital signature/,
+      'the message names the type the way the system shows it'
+    );
+    assert.doesNotMatch(box.textContent!, /Ready/);
+  } finally {
+    registerSystemRequirementPolicies([]);
+  }
+  // Without the setting, the same file is accepted.
+  cleanup();
+  const run = open();
+  await drop('User Agreement', 'Brown_Jacob_(LM)_User_Agreement_08JAN2026.pdf');
+  assert.equal(run.notes.length, 0);
+});
+
 const exceptionFor = (artifact: string): ComplianceException => ({
   id: `exception-${artifact}`,
   artifact,

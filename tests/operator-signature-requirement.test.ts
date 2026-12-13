@@ -302,26 +302,17 @@ test('uploads and Sync apply the system setting; evidence already recorded is no
   const page = readPageSource(),
     storage = read('../app/services/evidence-storage.ts'),
     recheck = read('../app/application/evidence-recheck.ts');
-  codeMatch(
-    page,
-    /function syncSignatureRequirement\(systemId:string,filename:string,path:string\)\{return isRecordedEvidence\(recordedEvidence,systemId,filename,path\)\?undefined:signatureRequiredFor\(artifactKindFromFilename\(withoutReworkMarker\(filename\),systemId\),signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\),required=>kindLabelFor\(required,systemId\)\)\}/
-  );
+  // A browser Sync refusing an unsigned file when the system requires a signature, and accepting it otherwise, is run on
+  // the whole page in tests/page-sync-signature.test.ts.
   codeMatch(
     page,
     /recheck\(operationSignal=>portableFile\(ref,operationSignal\),cleanName,cleanPath,syncSignatureRequirement\(dir\.systemId,cleanName,cleanPath\),filenameMatchesKind\(withoutReworkMarker\(cleanName\),'SAAR'\)\)/
   );
   codeMatch(
-    page,
-    /\{signatureRequiredFor:syncSignatureRequirement\(effectiveSelected,cleanName,path\)\}/
-  );
-  codeMatch(
     recheck,
     /checkEvidenceOffThread\(loaded\.bytes,filename,withoutReworkMarker\(filename\),path,rootName,operationSignal,\{signatureRequiredFor,readSaarFields\}\)/
   );
-  codeMatch(
-    storage,
-    /try\{await assertDigitalSignature\(inspected,source\.name,uploadSignatureRequirement\(user\.systemId,kind\)\)\}catch\(error\)\{throw new InputError/
-  );
+  // An upload refusing an unsigned file as soon as it is chosen, with a warning, is run in tests/user-modal.test.ts.
   codeMatch(
     storage,
     /\{signatureRequiredFor:uploadSignatureRequirement\(user\.systemId,kind\)\}\),\{timeoutMs:120000/
@@ -354,12 +345,8 @@ test('the unsigned-evidence message names the type the way the system shows it',
     /This information system requires Rules of Behavior evidence to carry a digital signature/
   );
   // The name is looked up before the check goes to the PDF worker, which has no system policies.
-  const page = readPageSource(),
-    storage = read('../app/services/evidence-storage.ts');
-  codeMatch(
-    storage,
-    /signatureRequiredFor\(kind,signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\),required=>kindLabelFor\(required,systemId\)\)/
-  );
+  const page = readPageSource();
+  // The upload message naming the type as the system shows it is run in tests/user-modal.test.ts.
   codeMatch(
     page,
     /signatureRequiredKindsUnder\(requirementPolicyFor\(systemId\)\),required=>kindLabelFor\(required,systemId\)\)\}/
