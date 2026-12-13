@@ -54,6 +54,31 @@ internal static class StorageBehaviorTests
         RunCompleteCopyNotPublished(parent);
         RunChangeWatcherOverflow(parent);
         RunCustomTypeFolders(parent);
+        RunFastDailyPreflight(parent);
+    }
+
+    // A routine daily Sync's Archive preflight inspects only files waiting in an organization folder, Incoming, and
+    // Rework; a Daily Full Rescan or legacy import walks every evidence folder and records the day's sweep.
+    private static void RunFastDailyPreflight(string parent)
+    {
+        string root = Path.Combine(parent, "fast-daily"), cacheDirectory = Path.Combine(parent, "fast-daily-cache");
+        Directory.CreateDirectory(root);Directory.CreateDirectory(cacheDirectory);
+        using (var storage = new PortableStorage("DOMAIN\\fast-daily", Path.Combine(cacheDirectory, "mappings.json")))
+        {
+            Assert(storage.MapForFullSession("fast-daily", root, "fast-daily-session"), "The fast daily test must acquire its lease.");
+            string local = (string)Call(storage, "LocalEvidenceRoot", "fast-daily"), organization = Path.Combine(local, "Organizations", "LM");
+            string waiting = Path.Combine(organization, "waiting-notes.txt"), incoming = Path.Combine(organization, "LM Incoming", "incoming-notes.txt"), filed = Path.Combine(organization, "LM Training", "filed-notes.txt");
+            foreach (string file in new[] { waiting, incoming, filed }) { Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllText(file, "unsupported evidence format", Encoding.UTF8); }
+            string marker = Path.Combine(local, "System", "retention-preflight-date.txt");
+            var daily = (Dictionary<string, object>)Json.DeserializeObject(storage.ProcessReworkRetention("fast-daily", "legacy", false, null, false));
+            Assert(!File.Exists(waiting) && File.Exists(Path.Combine(organization, "REWORK_waiting-notes.txt")), "A routine daily preflight inspects files waiting in the organization folder.");
+            Assert(!File.Exists(incoming), "A routine daily preflight inspects Incoming.");
+            Assert(File.Exists(filed) && !Convert.ToBoolean(daily["dailyFullSweep"]), "A routine daily preflight leaves filed evidence folders to the Daily Full Rescan.");
+            Assert(!File.Exists(marker), "A routine daily preflight never records the day's full sweep.");
+            var sweep = (Dictionary<string, object>)Json.DeserializeObject(storage.ProcessReworkRetention("fast-daily", "legacy", false, null, true));
+            Assert(!File.Exists(filed) && Convert.ToBoolean(sweep["dailyFullSweep"]), "A legacy import walks every evidence folder.");
+            Assert(File.Exists(marker), "A full sweep records the day so later runs that day can skip unchanged files.");
+        }
     }
 
     private static int Concurrency(string root, long probeMilliseconds, int count)

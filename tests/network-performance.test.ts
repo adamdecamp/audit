@@ -189,10 +189,10 @@ test('routine Archive Preflight stays within Incoming and Rework', () => {
     ),
     storage.indexOf('public string CommitSyncJournals')
   );
-  assert.match(preflight, /fastDaily = !forceFull && !legacyImport/);
-  assert.match(preflight, /fastDaily && !current\.Item5 && !current\.Item6/);
+  // Which folders a routine daily preflight inspects, and that only a full sweep records the day, is run in
+  // StorageBehaviorTests.RunFastDailyPreflight. Incoming files reach the organization folder before the
+  // preflight runs, so the Incoming folder test is still checked here.
   assert.match(preflight, /IsIncomingStorageDirectory/);
-  assert.match(preflight, /if \(!fastDaily\)[\s\S]*markerPath/);
 });
 
 test('portable Sync combines preflight and discovery while reusing directory metadata', () => {
