@@ -130,8 +130,8 @@ test('architectural size budgets prevent silent monolith growth', () => {
     /\r?\n/
   ).length;
   assert.ok(
-    pageBytes <= 32_000,
-    `app/page.tsx has ${pageBytes} code bytes; extract behavior before exceeding 32,000.`
+    pageBytes <= 27_000,
+    `app/page.tsx has ${pageBytes} code bytes; extract behavior before exceeding 27,000.`
   );
   for (const [file, limit] of [
     ['components/PageModals.tsx', 14_500],
@@ -143,6 +143,12 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/last-results-session.ts', 4_000],
     ['services/sync-launch.ts', 5_500],
     ['services/directory-export.ts', 3_000],
+    ['hooks/useSelectedSystem.ts', 2_500],
+    ['hooks/useSystemCommitPayloads.ts', 2_000],
+    ['hooks/usePageDialogState.ts', 3_000],
+    ['hooks/usePageWindowEvents.ts', 3_000],
+    ['hooks/useComplianceHistoryRecording.ts', 2_000],
+    ['components/SyncScopeDialog.tsx', 2_000],
     ['services/storage-recovery-session.ts', 7_500],
     ['services/access-mode-session.ts', 10_000],
     ['services/lease-watch.ts', 4_500],

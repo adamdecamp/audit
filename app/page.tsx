@@ -1,8 +1,7 @@
 'use client';
-import { lazy, useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import { lazy, useEffect, useMemo, useState, Suspense } from 'react';
 import { SystemRulesSummary } from './components/SystemRulesSummary.tsx';
 import { ComplianceTrendChart } from './components/ComplianceTrendChart.tsx';
-import { recordComplianceHistory } from './application/compliance-trend.ts';
 
 import { LiveProcessingStatus } from './components/LiveProcessingStatus.tsx';
 import { useProcessingStatus } from './hooks/useProcessingStatus.ts';
@@ -13,54 +12,38 @@ import { useLastLogonNotice } from './hooks/useLastLogonNotice.ts';
 import { LegacyWorkspaceRecoveryPanel } from './components/LegacyWorkspaceRecoveryPanel.tsx';
 import { ReadOnlyRecoveryPanel } from './components/ReadOnlyRecoveryPanel.tsx';
 
-import { AccessibleModal } from './components/AccessibleModal.tsx';
 import { ConfirmationCenter } from './components/ConfirmationCenter.tsx';
 import { NotificationCenter } from './components/NotificationCenter.tsx';
 import type { SessionChangeSummary } from './components/SessionChangeIndicator.tsx';
 import { OperatorDashboardHeader } from './components/OperatorDashboardHeader.tsx';
 import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx';
-import type { RestoreCandidate, RestoreDrillResult } from './components/RecoveryPanel.tsx';
-import { SyncScopeModal } from './components/TrackerViewParts.tsx';
-import { OutlookIntakePanel } from './components/OutlookIntakePanel.tsx';
-import { normalizeAffiliatedOrganizations } from './lib/affiliated-organization-utils.ts';
-import { sha256Hex } from './application/backup-utils.ts';
 
-import { csvRows } from './application/csv-utils.ts';
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 
 import { type NotificationState } from './application/notification-utils.ts';
 import { startPortablePresenceHeartbeat } from './lib/portable-request-utils.ts';
-import { normalizePrivilegedTypes } from './lib/privileged-type-utils.ts';
 import {
   changeSessionValue,
   createSessionRuntime,
   recordProcessing
 } from './services/session-runtime.ts';
-import { accessModeCanWrite, automaticSaveAllowed, type AccessMode } from './lib/session-utils.ts';
-import { registerSystemRequirementPolicies } from './domain/user-requirements.ts';
+import { accessModeCanWrite, type AccessMode } from './lib/session-utils.ts';
 import { applicationVersion, complianceRuleSetVersion } from './lib/version.ts';
-import { type ReconciliationIssue } from './application/workflow-utils.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracker-models.ts';
 
-import { registerSystemTimeZones } from './lib/compliance-time-zone.ts';
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
 import { type PageModal } from './components/dialog-labels.ts';
 import { ComplianceStatTiles } from './components/ComplianceStatTiles.tsx';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
-import type {
-  AuditView,
-  PendingSync,
-  StorageHealth
-} from './application/tracker-workflow-types.ts';
+import type { PendingSync, StorageHealth } from './application/tracker-workflow-types.ts';
 import { type ReadOnlyRecovery } from './application/read-only-recovery.ts';
 import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
 import { type LastResultsState } from './components/LastResultsPanel.tsx';
 import { recordedEvidenceKeys } from './lib/evidence-signature.ts';
 
 import { launcherPost } from './infrastructure/launcher-session-client.ts';
-import { type OperatorDirectoryEntry } from './infrastructure/portable-contracts.ts';
 import {
   appendAudit,
   currentActor,
@@ -71,7 +54,7 @@ import {
   trackerWindow
 } from './services/storage-session.ts';
 import { warnAuditFailure } from './services/system-storage.ts';
-import { outlookRequest, uid } from './services/page-helpers.ts';
+import { uid } from './services/page-helpers.ts';
 import { type ReportPreset } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
@@ -92,14 +75,24 @@ import {
 } from './services/storage-recovery-session.ts';
 import { createStorageMaintenanceSession } from './services/storage-maintenance-session.ts';
 import { createSyncSession } from './services/sync-session.ts';
-import { PageModals, preloadPopupWindows } from './components/PageModals.tsx';
+import { PageModals } from './components/PageModals.tsx';
 import { useDirectoryState, useDirectoryView } from './hooks/useDirectoryState.ts';
 import { UserDirectory } from './components/UserDirectory.tsx';
+import { SyncScopeDialog } from './components/SyncScopeDialog.tsx';
 import { useDisplayPreferences } from './hooks/useDisplayPreferences.ts';
 import { useSyncJobCheckpoint } from './hooks/useSyncJobCheckpoint.ts';
 import { createLastResultsSession } from './services/last-results-session.ts';
 import { createSyncEvidenceReaders, createSyncLaunch } from './services/sync-launch.ts';
 import { exportFilteredDirectoryCsv } from './services/directory-export.ts';
+import { useSelectedSystem } from './hooks/useSelectedSystem.ts';
+import { useSystemCommitPayloads } from './hooks/useSystemCommitPayloads.ts';
+import { useMaintenanceDialogState, useReconciliationState } from './hooks/usePageDialogState.ts';
+import {
+  usePopupPreload,
+  useShutdownRequests,
+  useStartAnotherSync
+} from './hooks/usePageWindowEvents.ts';
+import { useComplianceHistoryRecording } from './hooks/useComplianceHistoryRecording.ts';
 const RecoveryCenterLayer = lazy(() =>
   import('./components/OperationalPanels.tsx').then(module => ({
     default: module.RecoveryCenterLayer
@@ -108,19 +101,7 @@ const RecoveryCenterLayer = lazy(() =>
 const starterSystems: SystemRecord[] = [];
 const starterUsers: UserRecord[] = [];
 export default function Home() {
-  useEffect(() => {
-    const idle = (
-      globalThis as {
-        requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      }
-    ).requestIdleCallback;
-    if (idle) {
-      idle(preloadPopupWindows, { timeout: 5000 });
-      return;
-    }
-    const timer = setTimeout(preloadPopupWindows, 2000);
-    return () => clearTimeout(timer);
-  }, []);
+  usePopupPreload();
   const [systems, setSystems] = useState<SystemRecord[]>(starterSystems),
     [users, setUsers] = useState<UserRecord[]>(starterUsers),
     [recognitionAliases, setRecognitionAliases] = useState<RecognitionAlias[]>([]),
@@ -131,24 +112,12 @@ export default function Home() {
     [activeUser, setActiveUser] = useState<UserRecord | null>(null),
     [pendingSync, setPendingSync] = useState<PendingSync | null>(null),
     [syncOrganizations, setSyncOrganizations] = useState<string[]>([]),
-    [restoreCandidates, setRestoreCandidates] = useState<RestoreCandidate[]>([]),
-    [restoreLoading, setRestoreLoading] = useState(false),
-    [restoreSaving, setRestoreSaving] = useState(false),
-    [restoreDrill, setRestoreDrill] = useState<RestoreDrillResult | null>(null),
-    [restoreDrillLoading, setRestoreDrillLoading] = useState(false),
-    [auditView, setAuditView] = useState<AuditView | null>(null),
-    [auditLoading, setAuditLoading] = useState(false),
-    [auditError, setAuditError] = useState(''),
-    [operatorDirectory, setOperatorDirectory] = useState<OperatorDirectoryEntry[]>([]),
-    [operatorDirectoryLoading, setOperatorDirectoryLoading] = useState(false),
-    [operatorDirectoryError, setOperatorDirectoryError] = useState(''),
     [messagePreset, setMessagePreset] = useState<NotificationState>('Missing'),
-    [reconciliationIssues, setReconciliationIssues] = useState<ReconciliationIssue[]>([]),
-    [reconciliationLoading, setReconciliationLoading] = useState(false),
-    [reconciliationError, setReconciliationError] = useState(''),
     [folderNames, setFolderNames] = useState<Record<string, string>>({}),
     [syncText, setSyncText] = useState('Sync'),
     [hydrated, setHydrated] = useState(false);
+  const maintenanceDialogs = useMaintenanceDialogState(),
+    reconciliationState = useReconciliationState();
   const { dark, setDark, colorScheme, setColorScheme, restoreDisplayPreferences } =
     useDisplayPreferences(hydrated);
   const directoryState = useDirectoryState(hydrated),
@@ -192,10 +161,7 @@ export default function Home() {
       [systemId]: { ...(current[systemId] ?? { status: 'unmapped' }), ...update }
     }));
   }
-  const [reconciliationReportGenerating, setReconciliationReportGenerating] = useState(false),
-    [reconciliationReportStatus, setReconciliationReportStatus] = useState(''),
-    [reconciliationSavedAt, setReconciliationSavedAt] = useState(''),
-    [lastResults, setLastResults] = useState<LastResultsState | null>(null);
+  const [lastResults, setLastResults] = useState<LastResultsState | null>(null);
   const [legacyRecovery, setLegacyRecovery] = useState<LegacyRecovery | null>(null);
   const [readOnlyRecovery, setReadOnlyRecovery] = useState<ReadOnlyRecovery | null>(null);
   // Values fixed for the life of the page are created once by a lazy initializer, so nothing reads a ref or calls
@@ -249,35 +215,15 @@ export default function Home() {
     setSessionMessage,
     syncCheckpointWriteKey
   });
-  // Register each system's time zone and evidence requirements before any status is computed from these systems.
-  const systemsById = useMemo(() => {
-    registerSystemTimeZones(systems);
-    registerSystemRequirementPolicies(systems);
-    return new Map(systems.map(item => [item.id, item]));
-  }, [systems]);
-  const effectiveSelected = systems.some(s => s.id === selected && !s.archived)
-    ? selected
-    : (systems.find(s => !s.archived)?.id ?? selected);
-  const system = systemsById.get(effectiveSelected);
-  const systemUsers = useMemo(
-    () => users.filter(u => u.systemId === effectiveSelected),
-    [users, effectiveSelected]
-  );
-  const orgs = useMemo(
-    () => Array.from(new Set(systemUsers.map(u => u.organization))).sort(),
-    [systemUsers]
-  );
-  const affiliatedOrganizations = useMemo(
-    () =>
-      normalizeAffiliatedOrganizations(systemUsers.flatMap(u => u.affiliatedOrganizations)).sort(
-        (a, b) => a.localeCompare(b)
-      ),
-    [systemUsers]
-  );
-  const privilegedTypes = useMemo(
-    () => normalizePrivilegedTypes(systemUsers.flatMap(u => u.privilegedTypes)).sort(),
-    [systemUsers]
-  );
+  const {
+    systemsById,
+    effectiveSelected,
+    system,
+    systemUsers,
+    orgs,
+    affiliatedOrganizations,
+    privilegedTypes
+  } = useSelectedSystem(systems, users, selected);
   const {
     activateReadOnlyRecovery,
     offerLegacyWorkspaceRecovery,
@@ -302,36 +248,10 @@ export default function Home() {
     setUsers,
     updateHealth
   });
-  const systemCommitState = useCallback(
-    (
-      nextSystems: SystemRecord[],
-      nextUsers: UserRecord[],
-      systemId: string,
-      nextAliases = recognitionAliases
-    ) =>
-      systemPayloadCache.getState(
-        nextSystems,
-        nextUsers,
-        systemId,
-        { hashState: sha256Hex, buildCsv: csvRows },
-        nextAliases
-      ),
-    [systemPayloadCache, recognitionAliases]
+  const { systemCommitState, systemCommitPayload } = useSystemCommitPayloads(
+    systemPayloadCache,
+    recognitionAliases
   );
-  function systemCommitPayload(
-    nextSystems: SystemRecord[],
-    nextUsers: UserRecord[],
-    systemId: string,
-    nextAliases = recognitionAliases
-  ) {
-    return systemPayloadCache.get(
-      nextSystems,
-      nextUsers,
-      systemId,
-      { hashState: sha256Hex, buildCsv: csvRows },
-      nextAliases
-    );
-  }
   const { writeSystemManifest, saveRecognitionAliases, publishSystemWorkspace } =
     createWorkspacePublication({
       applyVerifiedSystemManifest,
@@ -551,22 +471,16 @@ export default function Home() {
   );
   // The trend chart follows the User Directory filters; disabled users are never counted.
   const trendUsers = useMemo(() => visible.filter(u => !u.disabled), [visible]);
-  // Manifest v10: while this session may save automatically (Full Access, active, not mid-Sync), record each active
-  // user's compliance changes in the selected system. Nothing is written when no state changed.
-  useEffect(() => {
-    if (
-      !automaticSaveAllowed(hydrated, sessionState, syncRunning, accessMode) ||
-      !system ||
-      system.archived
-    )
-      return;
-    queueMicrotask(() =>
-      setUsers(current => {
-        const next = recordComplianceHistory(current, new Set([effectiveSelected]));
-        return next === current ? current : [...next];
-      })
-    );
-  }, [users, hydrated, sessionState, syncRunning, accessMode, system, effectiveSelected]);
+  useComplianceHistoryRecording({
+    accessMode,
+    effectiveSelected,
+    hydrated,
+    sessionState,
+    setUsers,
+    syncRunning,
+    system,
+    users
+  });
   const { saveOperatorIdentity, chooseAccessMode, switchAccessMode, openOrganizationStatusFile } =
     createAccessModeSession({
       accessMode,
@@ -596,24 +510,15 @@ export default function Home() {
       updateHealth,
       users
     });
-  // prepareShutdown closes over the same current values listed below.
-  /* eslint-disable react-hooks/exhaustive-deps */
-  useEffect(() => {
-    const requested = (event: Event) => {
-        event.preventDefault();
-        void prepareShutdown((event as CustomEvent<{ reason?: string }>).detail?.reason || 'idle');
-      },
-      closing = () => {
-        void prepareShutdown('browser window closed');
-      };
-    window.addEventListener('tracker-shutdown-request', requested);
-    window.addEventListener('pagehide', closing);
-    return () => {
-      window.removeEventListener('tracker-shutdown-request', requested);
-      window.removeEventListener('pagehide', closing);
-    };
-  }, [accessMode, systems, users, recognitionAliases, sessionId, sessionState]);
-  /* eslint-enable react-hooks/exhaustive-deps */
+  useShutdownRequests({
+    prepareShutdown,
+    accessMode,
+    systems,
+    users,
+    recognitionAliases,
+    sessionId,
+    sessionState
+  });
   const { mapFolder } = createFolderMapping({
     accessMode,
     activateReadOnlyRecovery,
@@ -704,20 +609,12 @@ export default function Home() {
       writeSystemManifest
     });
   const { openReconciliation, generateReconciliationReport } = createReconciliationSession({
+    ...reconciliationState,
     effectiveSelected,
     failProcessing,
     finishProcessing,
-    reconciliationError,
-    reconciliationIssues,
-    reconciliationLoading,
     setLastResults,
     setModal,
-    setReconciliationError,
-    setReconciliationIssues,
-    setReconciliationLoading,
-    setReconciliationReportGenerating,
-    setReconciliationReportStatus,
-    setReconciliationSavedAt,
     startProcessing,
     system,
     updateProcessing,
@@ -759,8 +656,8 @@ export default function Home() {
     openOperatorDirectory,
     downloadAuditAnchor
   } = createStorageMaintenanceSession({
+    ...maintenanceDialogs,
     accessMode,
-    auditView,
     effectiveSelected,
     failProcessing,
     finishProcessing,
@@ -768,23 +665,11 @@ export default function Home() {
     readOnlyRecovery,
     recognitionAliases,
     recordVerificationRecovery,
-    restoreCandidates,
     sessionId,
     setAccessMode,
-    setAuditError,
-    setAuditLoading,
-    setAuditView,
     setModal,
-    setOperatorDirectory,
-    setOperatorDirectoryError,
-    setOperatorDirectoryLoading,
     setReadOnlyRecovery,
     setRecognitionAliases,
-    setRestoreCandidates,
-    setRestoreDrill,
-    setRestoreDrillLoading,
-    setRestoreLoading,
-    setRestoreSaving,
     setSelected,
     setSessionMessage,
     setSessionState,
@@ -861,11 +746,7 @@ export default function Home() {
     systems,
     users
   });
-  useEffect(() => {
-    const startAnotherSync = () => void openSyncScope();
-    window.addEventListener('tracker:start-another-sync', startAnotherSync);
-    return () => window.removeEventListener('tracker:start-another-sync', startAnotherSync);
-  });
+  useStartAnotherSync(openSyncScope);
   const exportDirectoryCsv = () =>
     exportFilteredDirectoryCsv(system, visible, { ...directoryState, ...directoryView });
   return (
@@ -998,23 +879,16 @@ export default function Home() {
         }}
       />
       {canWrite && syncScopeOpen && (
-        <AccessibleModal label="Choose Sync Scope" onClose={() => setSyncScopeOpen(false)}>
-          <SyncScopeModal
-            organizations={syncOrganizations}
-            hasPendingResults={!!pendingSync}
-            outlook={
-              <OutlookIntakePanel
-                systemId={effectiveSelected}
-                users={users}
-                request={outlookRequest(effectiveSelected)}
-              />
-            }
-            onStart={(forceFull, organization, syncMode) => {
-              setSyncScopeOpen(false);
-              void sync(forceFull, organization, syncMode);
-            }}
-          />
-        </AccessibleModal>
+        <SyncScopeDialog
+          effectiveSelected={effectiveSelected}
+          users={users}
+          organizations={syncOrganizations}
+          hasPendingResults={!!pendingSync}
+          onClose={() => setSyncScopeOpen(false)}
+          onStart={(forceFull, organization, syncMode) =>
+            void sync(forceFull, organization, syncMode)
+          }
+        />
       )}
       {trackerWindow().__portableHost && trackerWindow().__windowsUser && !operatorFullName ? (
         <OperatorIdentityGate
@@ -1033,6 +907,8 @@ export default function Home() {
       {modal && (
         <PageModals
           {...{
+            ...maintenanceDialogs,
+            ...reconciliationState,
             modal,
             setModal,
             accessMode,
@@ -1066,17 +942,6 @@ export default function Home() {
             deleteUserRecord,
             openEvidenceLocation,
             prepareIndividualNotificationDraft,
-            reconciliationIssues,
-            setReconciliationIssues,
-            reconciliationLoading,
-            setReconciliationLoading,
-            reconciliationError,
-            setReconciliationError,
-            reconciliationReportGenerating,
-            reconciliationReportStatus,
-            setReconciliationReportStatus,
-            reconciliationSavedAt,
-            setReconciliationSavedAt,
             openReconciliation,
             generateReconciliationReport,
             lastResults,
@@ -1084,22 +949,11 @@ export default function Home() {
             pendingSync,
             pendingCleanupCount,
             applyVerifiedSync,
-            restoreCandidates,
-            restoreLoading,
-            restoreSaving,
-            restoreDrill,
-            restoreDrillLoading,
             runRestoreDrill,
             restoreBackup,
-            auditView,
-            auditLoading,
-            auditError,
             downloadAuditAnchor,
             colorScheme,
-            setColorScheme,
-            operatorDirectory,
-            operatorDirectoryLoading,
-            operatorDirectoryError
+            setColorScheme
           }}
         />
       )}
