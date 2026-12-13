@@ -531,7 +531,7 @@ function saarMarkers(filename: string) {
     ),
     privileged = upper.match(
       new RegExp(
-        `(?:^|[^A-Z0-9])PRIV(?:ILEGED)?[^A-Z0-9]*([A-Z0-9]+?)[^A-Z0-9]*${document}(?:[^A-Z0-9]|$)`
+        `(?:^|[^A-Z0-9])PRIV(?:ILEGED)?[^A-Z0-9]*((?:[A-Z0-9]+-)*[A-Z0-9]+?)[^A-Z0-9]*${document}(?:[^A-Z0-9]|$)`
       )
     );
   return { general, privilegedType: privileged?.[1] };
@@ -699,6 +699,17 @@ export function saarLabelFromFilename(
     : { role: 'PRIV', privilegedType: markers.privilegedType };
 }
 
+/**
+ * A SAAR filename carries its privileged type only as letters and digits joined by hyphens, so "Domain Admin" is
+ * written DOMAIN-ADMIN. Written any other way (DOMAIN_ADMIN), the PRIV marker cannot be read back and the SAAR
+ * would be taken for an unlabeled one.
+ */
+export const saarFilenamePrivilegedType = (value = '') =>
+  normalizePrivilegedType(value)
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+    .replace(/-+$/, '');
 const canonicalFilePart = (value: string, maxLength = 80) =>
   clean(value, maxLength)
     .replace(/[<>:"/\\|?*()]/g, ' ')
@@ -740,7 +751,7 @@ export function canonicalManualEvidenceFilename(input: {
   if (kind === 'SAAR') {
     if (input.role === 'GEN') artifact = 'GEN_SAAR';
     else if (input.role === 'PRIV') {
-      const privilegedType = canonicalFilePart(normalizePrivilegedType(input.privilegedType ?? ''));
+      const privilegedType = saarFilenamePrivilegedType(input.privilegedType);
       if (!privilegedType) return;
       artifact = `PRIV_${privilegedType}_SAAR`;
     } else return;
@@ -749,6 +760,57 @@ export function canonicalManualEvidenceFilename(input: {
   const dateToken = `${String(date.getUTCDate()).padStart(2, '0')}${months[date.getUTCMonth()]}${date.getUTCFullYear()}`,
     target = `${last}_${first}_(${organization})_${artifact}_${dateToken}.pdf.zip`;
   return target.length <= 180 ? target : undefined;
+}
+/** A chosen evidence file's own name and, for a ZIP, the name of the PDF inside it. */
+export type ManualEvidenceSource = { filename: string; pdfName?: string };
+/**
+ * The name a manually chosen file is stored under for this user. Store and the "will be stored as" line both use it,
+ * so the line follows the name, organization, Access Roles and privileged types as the operator edits them.
+ */
+export function manualEvidenceTarget(
+  user: {
+    last: string;
+    first: string;
+    organization: string;
+    roles: readonly string[];
+    privilegedTypes: readonly string[];
+    systemId?: string;
+  },
+  kind: string,
+  source: ManualEvidenceSource,
+  disabledSaar = false
+) {
+  return canonicalManualEvidenceFilename({
+    filename: source.filename,
+    embeddedPdfFilename: source.pdfName,
+    kind,
+    last: user.last,
+    first: user.first,
+    organization: user.organization,
+    role: user.roles.includes('Privileged') ? 'PRIV' : 'GEN',
+    privilegedType: user.privilegedTypes[0],
+    disabledSaar: canonicalArtifactKind(kind) === 'SAAR' && disabledSaar,
+    systemId: user.systemId
+  });
+}
+const saarLabelText = (label: { role: 'GEN' | 'PRIV'; privilegedType?: string }) =>
+  label.role === 'GEN' ? 'GEN' : `PRIV_${saarFilenamePrivilegedType(label.privilegedType)}`;
+/**
+ * When a SAAR will be stored as General or Privileged, or with a privileged type, other than its own filename says,
+ * the reason to show the operator. The stored type is the first privileged type listed (in Add User, the type of the
+ * first privileged username), so a username such as casey_admin files a DOMAIN-ADMIN SAAR as ADMIN unless the
+ * operator notices.
+ */
+export function saarStoredLabelChange(sourceFilename: string, target: string | undefined) {
+  const source = saarLabelFromFilename(sourceFilename),
+    stored = target ? saarLabelFromFilename(target) : undefined;
+  if (!source || !stored) return;
+  const from = saarLabelText(source),
+    to = saarLabelText(stored);
+  if (from === to) return;
+  return stored.role === 'PRIV' && source.role === 'PRIV'
+    ? `This SAAR's filename says ${from}, but it will be stored as ${to} because the first privileged type listed is ${to.slice(5)}. List the SAAR's type first, or confirm ${to} is right.`
+    : `This SAAR's filename says ${from}, but it will be stored as ${to} because of the Access Roles selected. Check the Access Roles before saving.`;
 }
 export function canonicalEvidenceFilename(
   filename: string,
@@ -772,7 +834,7 @@ export function canonicalEvidenceFilename(
     if (markers.general === !!markers.privilegedType) return;
     artifact = markers.general
       ? 'GEN_SAAR'
-      : `PRIV_${canonicalFilePart(normalizePrivilegedType(markers.privilegedType ?? ''))}_SAAR`;
+      : `PRIV_${saarFilenamePrivilegedType(markers.privilegedType)}_SAAR`;
     if (artifact.includes('__')) return;
   }
   const extension = /\.zip$/i.test(filename) ? '.pdf.zip' : '.pdf',
@@ -1041,7 +1103,7 @@ export function canonicalValidatedSaarFilename(
     organization = canonicalFilePart(validation.organization),
     type =
       validation.role === 'Privileged'
-        ? canonicalFilePart(normalizePrivilegedType(validation.privilegedTypes[0] ?? ''))
+        ? saarFilenamePrivilegedType(validation.privilegedTypes[0])
         : '';
   if (!date || !last || !first || !organization || (validation.role === 'Privileged' && !type))
     return;

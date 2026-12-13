@@ -13,7 +13,9 @@ export function EvidenceFilePicker({
   onFile,
   disabled = false,
   required = true,
-  canonicalName
+  canonicalName,
+  nameUnavailable = false,
+  nameWarning
 }: {
   kind: string;
   /** What the system calls this type; the stored type name by default. */ label?: string;
@@ -22,6 +24,10 @@ export function EvidenceFilePicker({
   disabled?: boolean;
   required?: boolean;
   canonicalName?: string;
+  /** The chosen file cannot be given a stored name from the details entered as they stand now. */
+  nameUnavailable?: boolean;
+  /** Shown when the stored name differs from what the chosen file says about itself. */
+  nameWarning?: string;
 }) {
   const input = useRef<HTMLInputElement>(null),
     [dragging, setDragging] = useState(false);
@@ -74,6 +80,17 @@ export function EvidenceFilePicker({
         {canonicalName && (
           <small>
             Document Renamer validated this upload. It will be stored as {canonicalName}.
+          </small>
+        )}
+        {file && nameUnavailable && (
+          <small>
+            No stored name can be made for this file from the details entered. Check the name,
+            organization, and Access Roles.
+          </small>
+        )}
+        {nameWarning && (
+          <small className="evidence-name-warning" role="alert">
+            {nameWarning}
           </small>
         )}
       </p>

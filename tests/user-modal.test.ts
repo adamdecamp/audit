@@ -696,3 +696,17 @@ test('saving the user information or an exception clears only those entries from
   assert.equal(asked.length, 1, 'nothing unsaved is left');
   assert.equal(closed, 1);
 });
+
+test('the stored name of an updated SAAR follows the privileged type as it is edited', async () => {
+  open();
+  modifyToPrivileged('Domain Admin');
+  const box = await drop('Updated SAAR', 'Brown_Jacob_(LM)_PRIV_DOMAIN-ADMIN_SAAR_24AUG2026.pdf');
+  assert.match(box.textContent!, /It will be stored as Brown_Jacob_\(LM\)_PRIV_DOMAIN-ADMIN_SAAR_/);
+  assert.equal(within(box).queryByRole('alert'), null, 'the filename and the stored type agree');
+  type(field(/^Privileged User Type\(s\)/), 'SA, Domain Admin');
+  assert.match(box.textContent!, /It will be stored as Brown_Jacob_\(LM\)_PRIV_SA_SAAR_/);
+  assert.match(
+    within(box).getByRole('alert').textContent!,
+    /filename says PRIV_DOMAIN-ADMIN, but it will be stored as PRIV_SA/
+  );
+});
