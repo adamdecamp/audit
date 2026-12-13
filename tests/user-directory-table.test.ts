@@ -60,7 +60,7 @@ function cells(users: UserRecord[]) {
       users,
       shownColumns: directoryColumns,
       showPrivilegedType: false,
-      directoryAsOf: asOf,
+      directoryAsOfMinute: Math.floor(asOf.getTime() / 60_000),
       onOpenUser: () => undefined
     })
   );

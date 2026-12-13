@@ -250,6 +250,8 @@ internal sealed partial class PortableStorage : IDisposable
         public long DurationMilliseconds;
     }
 
+    private readonly Dictionary<string, ManifestCacheRecord> manifestCacheMemo = new Dictionary<string, ManifestCacheRecord>(StringComparer.Ordinal);
+
     private sealed class ManifestCacheRecord
     {
         public string Manifest;
@@ -607,6 +609,20 @@ internal sealed partial class PortableStorage : IDisposable
             string cachedAtUtc;
             return ReadLocalManifestCache(Root(systemId), out cachedAtUtc);
         }
+    }
+
+    // The working database as an already-validated dictionary, so internal callers skip a serialize and re-parse.
+    private Dictionary<string, object> ReadWorkingDatabase(string systemId)
+    {
+        string cached;
+        lock (RootLock(systemId))
+        {
+            string workspace = LocalWorkspaceRoot(systemId);
+            if (File.Exists(LocalWorkspaceManifestPath(workspace))) return ReadLocalWorkspaceDatabase(workspace);
+            string cachedAtUtc;
+            cached = ReadLocalManifestCache(Root(systemId), out cachedAtUtc);
+        }
+        return String.IsNullOrWhiteSpace(cached) ? null : ValidateDatabase(cached);
     }
 
     private string ReadManifestOptimized(string root, string path, out bool cacheHit)
@@ -992,7 +1008,7 @@ internal sealed partial class PortableStorage : IDisposable
         item.OperationKey = Sha256("publish-file-v1\n" + item.Relative.ToUpperInvariant() + "\n" + item.SourceSha256.ToLowerInvariant() + "\n" + item.PdfSha256.ToLowerInvariant());
         if (TryReusePublicationDestination(item, hashCache)) return item;
         string filename = Path.GetFileName(relative), extension = filename.EndsWith(".pdf.zip", StringComparison.OrdinalIgnoreCase) ? ".pdf.zip" : ".zip", stem = filename.Substring(0, filename.Length - extension.Length), directory = Path.GetDirectoryName(item.Destination);
-        stem = Regex.Replace(stem, @"_CONFLICT_[A-F0-9]{8,64}(?:_[0-9]{1,3})?$", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        stem = ConflictSuffix.Replace(stem, "");
         foreach (int hashLength in new[] { 8, 16, 32, 64 })
         {
             string conflict = FitFilenameForDirectory(directory, stem + "_CONFLICT_" + item.PdfSha256.Substring(0, hashLength).ToUpperInvariant() + extension, extension);

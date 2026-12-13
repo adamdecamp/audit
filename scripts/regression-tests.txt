@@ -223,3 +223,4 @@ tests/page-sync-signature.test.ts
 tests/saar-privileged-type-filenames.test.ts
 tests/manual-evidence-target.test.ts
 tests/notification-overflow.test.ts
+tests/speed-caches.test.ts

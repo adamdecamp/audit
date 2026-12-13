@@ -495,6 +495,7 @@ export function createSyncSession(context: SyncSessionContext) {
         legacyImport,
         scanResult,
         sourceSystem,
+        syncDigests,
         systemId,
         updateProcessing
       });

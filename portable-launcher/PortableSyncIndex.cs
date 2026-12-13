@@ -186,8 +186,7 @@ internal sealed partial class PortableStorage
 
     private void CollectRecordedEvidenceLocations(string systemId, string organization, List<Dictionary<string, object>> result, HashSet<string> seen)
     {
-        string text = ReadWorkingManifest(systemId);if (String.IsNullOrWhiteSpace(text)) return;
-        Dictionary<string, object> database = ValidateDatabase(text);
+        Dictionary<string, object> database = ReadWorkingDatabase(systemId);if (database == null) return;
         foreach (object value in ObjectArray(database["users"]))
         {
             Dictionary<string, object> user = ObjectDictionary(value);
@@ -509,13 +508,25 @@ internal sealed partial class PortableStorage
         {
             path = Path.Combine(LocalPerformanceCacheDirectory(root, "Manifest"), LocalManifestCacheFilename);
             if (!File.Exists(path) || new FileInfo(path).Length <= 0 || new FileInfo(path).Length > ManifestLimit * 2) return null;
-            byte[] clear = ProtectedData.Unprotect(File.ReadAllBytes(path), ManifestCacheEntropy(), DataProtectionScope.CurrentUser);
+            byte[] protectedBytes = File.ReadAllBytes(path);
+            // A record already decrypted and validated is reused only while the encrypted file is
+            // byte-for-byte the same; any other content goes through the full checks below.
+            string protectedHash = Sha256Bytes(protectedBytes);
+            lock (manifestCacheMemo) { ManifestCacheRecord remembered;if (manifestCacheMemo.TryGetValue(path + "|" + protectedHash, out remembered)) return remembered; }
+            byte[] clear = ProtectedData.Unprotect(protectedBytes, ManifestCacheEntropy(), DataProtectionScope.CurrentUser);
             Dictionary<string, object> envelope = ObjectDictionary(json.DeserializeObject(new UTF8Encoding(false, true).GetString(clear)));
             if (Convert.ToInt32(envelope["version"], CultureInfo.InvariantCulture) != ManifestCacheVersion) return null;
             string manifest = Convert.ToString(envelope["manifest"], CultureInfo.InvariantCulture), hash = Convert.ToString(envelope["sharedSha256"], CultureInfo.InvariantCulture), contentHash = Convert.ToString(envelope["contentSha256"], CultureInfo.InvariantCulture), cachedAtUtc = Convert.ToString(envelope["cachedAtUtc"], CultureInfo.InvariantCulture), verifiedAtUtc = Convert.ToString(envelope["verifiedAtUtc"], CultureInfo.InvariantCulture);
             if (String.IsNullOrWhiteSpace(manifest) || !IsSha256(hash) || !IsSha256(contentHash) || !String.Equals(contentHash, Sha256(manifest), StringComparison.OrdinalIgnoreCase)) return null;
             ValidateDatabase(manifest);DateTime parsed, verified;if (!DateTime.TryParse(cachedAtUtc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out parsed) || !DateTime.TryParse(verifiedAtUtc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out verified)) return null;
-            return new ManifestCacheRecord { Manifest = manifest, CachedAtUtc = cachedAtUtc, VerifiedAtUtc = verifiedAtUtc, SharedSha256 = hash.ToLowerInvariant(), ContentSha256 = contentHash.ToLowerInvariant(), SharedLength = Convert.ToInt64(envelope["sharedLength"], CultureInfo.InvariantCulture), SharedModifiedUnixMs = Convert.ToInt64(envelope["sharedModifiedUnixMs"], CultureInfo.InvariantCulture) };
+            var record = new ManifestCacheRecord { Manifest = manifest, CachedAtUtc = cachedAtUtc, VerifiedAtUtc = verifiedAtUtc, SharedSha256 = hash.ToLowerInvariant(), ContentSha256 = contentHash.ToLowerInvariant(), SharedLength = Convert.ToInt64(envelope["sharedLength"], CultureInfo.InvariantCulture), SharedModifiedUnixMs = Convert.ToInt64(envelope["sharedModifiedUnixMs"], CultureInfo.InvariantCulture) };
+            lock (manifestCacheMemo)
+            {
+                foreach (string stale in manifestCacheMemo.Keys.Where(key => key.StartsWith(path + "|", StringComparison.Ordinal)).ToArray()) manifestCacheMemo.Remove(stale);
+                if (manifestCacheMemo.Count >= 8) manifestCacheMemo.Clear();
+                manifestCacheMemo[path + "|" + protectedHash] = record;
+            }
+            return record;
         }
         catch { if (!String.IsNullOrWhiteSpace(path)) TryDelete(path);return null; }
     }
@@ -577,10 +588,15 @@ internal sealed partial class PortableStorage
             foreach (KeyValuePair<string, List<Dictionary<string, object>>> group in groups)
             {
                 string filename = SyncIndexShardFilename(group.Key), indexPath = Path.Combine(directory, filename);written.Add(filename);
-                var envelope = new Dictionary<string, object> { { "version", SyncIndexVersion }, { "ruleSetVersion", ruleSetVersion }, { "organization", group.Key }, { "generatedAtUtc", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) }, { "files", group.Value.ToArray() } };
-                string text = json.Serialize(envelope);byte[] bytes = Encoding.UTF8.GetBytes(text);if (bytes.LongLength > SyncIndexLimit) continue;string hash = Sha256(text), currentHash = File.Exists(indexPath + ".sha256") ? ReadSyncIndexChecksum(indexPath + ".sha256", filename) : null;
-                if (!String.Equals(hash, currentHash, StringComparison.OrdinalIgnoreCase)) { AtomicWrite(indexPath, bytes);AtomicWrite(indexPath + ".sha256", Encoding.ASCII.GetBytes(hash + "  " + filename + Environment.NewLine)); }
-                try { AtomicWrite(Path.Combine(LocalPerformanceCacheDirectory(root, "Sync Index Shards"), filename), bytes); } catch { }
+                string localPath = Path.Combine(LocalPerformanceCacheDirectory(root, "Sync Index Shards"), filename), currentHash = File.Exists(indexPath + ".sha256") ? ReadSyncIndexChecksum(indexPath + ".sha256", filename) : null;
+                // An unchanged index keeps its earlier generation time, so its hash matches the shared checksum and
+                // neither copy is rewritten. The content is still hashed in full.
+                string previousGenerated = currentHash == null ? null : SyncIndexGeneratedAt(localPath), text = SyncIndexText(ruleSetVersion, group.Key, previousGenerated, group.Value), hash = Sha256(text);
+                if (previousGenerated != null && !String.Equals(hash, currentHash, StringComparison.OrdinalIgnoreCase)) { text = SyncIndexText(ruleSetVersion, group.Key, null, group.Value);hash = Sha256(text); }
+                byte[] bytes = Encoding.UTF8.GetBytes(text);if (bytes.LongLength > SyncIndexLimit) continue;
+                if (String.Equals(hash, currentHash, StringComparison.OrdinalIgnoreCase) && SameFileLength(indexPath, bytes.LongLength) && SameFileLength(localPath, bytes.LongLength)) continue;
+                if (!String.Equals(hash, currentHash, StringComparison.OrdinalIgnoreCase) || !SameFileLength(indexPath, bytes.LongLength)) { AtomicWrite(indexPath, bytes);AtomicWrite(indexPath + ".sha256", Encoding.ASCII.GetBytes(hash + "  " + filename + Environment.NewLine)); }
+                try { AtomicWrite(localPath, bytes); } catch { }
             }
             if (String.IsNullOrWhiteSpace(organization))
             {

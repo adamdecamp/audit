@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { complianceFilterAll } from '../application/user-compliance.ts';
 import {
   defaultDirectoryPageSize,
@@ -226,6 +226,8 @@ export function useDirectoryView(
       privilegedTypes,
       effectiveSelected
     });
+  // Typing in the search box stays responsive: the list re-filters once React has time.
+  const directoryQuery = useDeferredValue(query);
   const visible = useMemo(
     () =>
       filterDirectoryUsers({
@@ -237,7 +239,7 @@ export function useDirectoryView(
         emailFilter,
         orgFilter,
         privTypeFilter,
-        query,
+        query: directoryQuery,
         roleFilter,
         saarFilter,
         statusFilter,
@@ -255,7 +257,7 @@ export function useDirectoryView(
       affiliationFilter,
       roleFilter,
       privTypeFilter,
-      query,
+      directoryQuery,
       statusFilter,
       artifactFilter,
       complianceFilter

@@ -13,11 +13,15 @@ import { scanPathKey, warnAuditFailure } from './system-storage.ts';
 import { organizationFromFolderPath } from '../application/document-renamer-utils.ts';
 import { errorAuditAction } from '../lib/error-utils.ts';
 
+import { type SessionValue } from './session-runtime.ts';
+import { type SyncDigests } from '../application/sync-file-digests.ts';
 import { type SyncScanResult, type UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the SAAR form check reads from the Sync in progress. */
 export type ClassifyFlattenedSaarsInput = {
   controller: AbortController;
+  /** The SAAR form fields this Sync's content check already read, so a fillable form is not read again. */
+  syncDigests: SessionValue<SyncDigests>;
   h: StorageRoot;
   legacyImport: boolean;
   scanResult: SyncScanResult;
@@ -31,8 +35,16 @@ export type ClassifyFlattenedSaarsInput = {
  * and archives flattened SAARs. Moved unchanged out of syncMapped.
  */
 export async function classifyFlattenedSaars(input: ClassifyFlattenedSaarsInput) {
-  const { controller, h, legacyImport, scanResult, sourceSystem, systemId, updateProcessing } =
-    input;
+  const {
+    controller,
+    h,
+    legacyImport,
+    scanResult,
+    sourceSystem,
+    syncDigests,
+    systemId,
+    updateProcessing
+  } = input;
   const activeSaarEvidence = scanResult.evidence.filter(
       item =>
         !item.encryptedPdf &&
@@ -60,7 +72,8 @@ export async function classifyFlattenedSaars(input: ClassifyFlattenedSaarsInput)
       activeSaarEvidence,
       controller.signal,
       (processed, total, filename) =>
-        updateProcessing('Checking SAAR Form Structure', processed, total, filename, 'SAARs')
+        updateProcessing('Checking SAAR Form Structure', processed, total, filename, 'SAARs'),
+      item => syncDigests.current.find(item)?.saarFields?.fillable
     );
     throwIfSyncCancelled(controller.signal);
     const blockedPaths = new Set([

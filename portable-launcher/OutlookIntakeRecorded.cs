@@ -52,9 +52,8 @@ internal sealed partial class PortableStorage
     internal OutlookRecordedIndex OutlookRecordedEvidence(string systemId)
     {
         var index = new OutlookRecordedIndex();
-        string text = ReadWorkingManifest(systemId);
-        if (String.IsNullOrWhiteSpace(text)) return index;
-        Dictionary<string, object> database = ValidateDatabase(text);
+        Dictionary<string, object> database = ReadWorkingDatabase(systemId);
+        if (database == null) return index;
         index.LocalRoot = System.IO.Path.GetFullPath(LocalEvidenceRoot(systemId));index.SharedRoot = System.IO.Path.GetFullPath(Root(systemId));
         try
         {

@@ -10,6 +10,7 @@ import {
 import { decodeWorkspaceStatusResponse } from '../infrastructure/portable-contracts.ts';
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import { errorDetail } from '../lib/error-utils.ts';
+import { waitForIdle } from '../lib/idle-wait.ts';
 import { accessModeCanWrite } from '../lib/session-utils.ts';
 import { isPortableRoot, portableRequest, rootFor } from './storage-session.ts';
 import { type PageContext } from './page-context.ts';
@@ -66,6 +67,8 @@ export function watchSessionChanges(context: SessionChangeWatchContext) {
         void (async () => {
           try {
             setSessionChangeSummary({ state: 'checking' });
+            // Serializing the whole system can take tens of milliseconds, so it waits for an idle moment.
+            if (!(await waitForIdle(controller.signal))) return;
             const { stateHash } = await systemCommitState(systems, users, effectiveSelected);
             if (isPortableRoot(root)) {
               const response = await portableRequest(root, 'workspace-status', {

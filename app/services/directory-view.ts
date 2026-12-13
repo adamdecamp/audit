@@ -49,58 +49,61 @@ export function filterDirectoryUsers(context: DirectoryFilterInput) {
     users
   } = context;
   const asOf = new Date();
-  return users
-    .filter(u => u.systemId === effectiveSelected && !systemsById.get(u.systemId)?.archived)
-    .filter(
-      u =>
-        accountFilter === 'All users' ||
-        (accountFilter === 'Disabled users' ? u.disabled : !u.disabled)
-    )
-    .filter(
-      u =>
-        emailFilter === 'All email statuses' ||
-        (emailFilter === 'Official Email missing'
-          ? !validEmail(u.email.trim())
-          : validEmail(u.email.trim()))
-    )
-    .filter(
-      u =>
-        saarFilter === 'All SAAR statuses' ||
-        (saarFilter === 'SAAR missing'
-          ? statusFor(u, 'SAAR', asOf) === 'Missing'
-          : statusFor(u, 'SAAR', asOf) !== 'Missing')
-    )
-    .filter(u => orgFilter === 'All organizations' || u.organization === orgFilter)
-    .filter(
-      u =>
-        affiliationFilter === 'All affiliated organizations' ||
-        u.affiliatedOrganizations.some(
-          value =>
-            value.localeCompare(affiliationFilter, undefined, { sensitivity: 'accent' }) === 0
-        )
-    )
-    .filter(u => roleFilter === 'All roles' || u.roles.includes(roleFilter))
-    .filter(
-      u =>
-        privTypeFilter === 'All privileged user types' ||
-        u.privilegedTypes.some(type => privilegedTypeMatches(type, privTypeFilter))
-    )
-    .filter(u => matchesComplianceFilter(u, complianceFilter, asOf))
-    .filter(u => userMatchesDirectoryQuery(u, query))
-    .filter(u => {
-      const required = requiredKinds(u),
-        kinds =
-          artifactFilter === 'All artifacts'
-            ? required
-            : required.includes(artifactFilter)
-              ? [artifactFilter]
-              : [];
-      return (
-        kinds.length > 0 &&
-        (statusFilter === 'All statuses' ||
-          kinds.some(k => directoryStatusFor(u, k, asOf) === statusFilter))
-      );
-    });
+  return (
+    users
+      .filter(u => u.systemId === effectiveSelected && !systemsById.get(u.systemId)?.archived)
+      .filter(
+        u =>
+          accountFilter === 'All users' ||
+          (accountFilter === 'Disabled users' ? u.disabled : !u.disabled)
+      )
+      .filter(
+        u =>
+          emailFilter === 'All email statuses' ||
+          (emailFilter === 'Official Email missing'
+            ? !validEmail(u.email.trim())
+            : validEmail(u.email.trim()))
+      )
+      .filter(u => orgFilter === 'All organizations' || u.organization === orgFilter)
+      .filter(
+        u =>
+          affiliationFilter === 'All affiliated organizations' ||
+          u.affiliatedOrganizations.some(
+            value =>
+              value.localeCompare(affiliationFilter, undefined, { sensitivity: 'accent' }) === 0
+          )
+      )
+      .filter(u => roleFilter === 'All roles' || u.roles.includes(roleFilter))
+      .filter(
+        u =>
+          privTypeFilter === 'All privileged user types' ||
+          u.privilegedTypes.some(type => privilegedTypeMatches(type, privTypeFilter))
+      )
+      // Cheap filters first; the status filters below read each remaining user's evidence.
+      .filter(u => userMatchesDirectoryQuery(u, query))
+      .filter(
+        u =>
+          saarFilter === 'All SAAR statuses' ||
+          (saarFilter === 'SAAR missing'
+            ? statusFor(u, 'SAAR', asOf) === 'Missing'
+            : statusFor(u, 'SAAR', asOf) !== 'Missing')
+      )
+      .filter(u => matchesComplianceFilter(u, complianceFilter, asOf))
+      .filter(u => {
+        const required = requiredKinds(u),
+          kinds =
+            artifactFilter === 'All artifacts'
+              ? required
+              : required.includes(artifactFilter)
+                ? [artifactFilter]
+                : [];
+        return (
+          kinds.length > 0 &&
+          (statusFilter === 'All statuses' ||
+            kinds.some(k => directoryStatusFor(u, k, asOf) === statusFilter))
+        );
+      })
+  );
 }
 
 /** What directorySystemColumns uses from the page. */
