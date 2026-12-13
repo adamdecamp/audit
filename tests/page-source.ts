@@ -64,7 +64,13 @@ export const pageSourceFiles = [
   '../app/hooks/useSyncJobCheckpoint.ts',
   '../app/services/last-results-session.ts',
   '../app/services/sync-launch.ts',
-  '../app/services/directory-export.ts'
+  '../app/services/directory-export.ts',
+  '../app/hooks/useSelectedSystem.ts',
+  '../app/hooks/useSystemCommitPayloads.ts',
+  '../app/hooks/usePageDialogState.ts',
+  '../app/hooks/usePageWindowEvents.ts',
+  '../app/hooks/useComplianceHistoryRecording.ts',
+  '../app/components/SyncScopeDialog.tsx'
 ] as const;
 
 export function readPageSource() {
