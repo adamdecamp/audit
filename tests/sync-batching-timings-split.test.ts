@@ -334,7 +334,9 @@ test('the page storage code is split into layered modules without circular impor
     /async function organizeEvidence\(|async function readManifest\(|async function requireActiveLease\(/
   );
 });
-test('large pop-up windows load on first use, inside their own Suspense boundary, and are preloaded when idle', () => {
+test('pop-up windows are split out of the page, each inside its own Suspense boundary', () => {
+  // Loading each pop-up window on first use, preloading the rest when the browser is idle, and the page staying up
+  // while Manage Systems and Add User load are run on the whole page in tests/page-lazy-popups.test.ts.
   const popups = [
     'SyncReview',
     'DocumentRenamerModal',
@@ -347,34 +349,15 @@ test('large pop-up windows load on first use, inside their own Suspense boundary
   ];
   // The modal host in components/ declares them, so their paths are relative to it.
   const modals = read('../app/components/PageModals.tsx');
-  for (const name of popups) {
-    codeMatch(
-      modals,
-      new RegExp(
-        `${name}=lazy\\(\\(\\)=>import\\('\\./${name}\\.tsx'\\)\\.then\\(module=>\\(\\{default:module\\.${name}\\}\\)\\)\\)`
-      ),
-      `${name} is lazy`
-    );
-    assert.match(
-      modals,
-      new RegExp(`void import\\('\\./${name}\\.tsx'\\);`),
-      `${name} is preloaded`
-    );
-    for (const source of [page, modals]) {
+  for (const name of popups)
+    for (const source of [page, modals])
       codeDoesNotMatch(
         source,
         new RegExp(`function ${name}\\(`),
         `${name} is no longer defined in page.tsx or the modal host`
       );
-      codeDoesNotMatch(
-        source,
-        new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '\\./(?:components/)?${name}\\.tsx'`),
-        `${name} is not imported eagerly`
-      );
-    }
-  }
   for (const name of [
-    ...popups,
+    ...popups.filter(name => name !== 'SystemsModal' && name !== 'AddUser'),
     'RestoreModal',
     'AuditLogModal',
     'OperatorDirectoryModal',
@@ -394,8 +377,4 @@ test('large pop-up windows load on first use, inside their own Suspense boundary
       `${name} has its own Suspense boundary, so loading it never blanks the page`
     );
   }
-  codeMatch(
-    page,
-    /useEffect\(\(\)=>\{const idle=\(globalThis as \{requestIdleCallback\?:[\s\S]{0,200}?idle\(preloadPopupWindows,\{timeout:5000\}\)/
-  );
 });
