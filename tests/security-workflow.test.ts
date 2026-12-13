@@ -30,6 +30,30 @@ test('pull requests into main are checked, and only a push to main is attested',
   );
 });
 
+test('a push to main reuses a pull request build only when it checked exactly the pushed source', () => {
+  const reuse = workflow.slice(workflow.indexOf('  reuse:'), workflow.indexOf('  validate:'));
+  assert.match(reuse, /if: github\.event_name == 'push'/);
+  assert.match(reuse, /\.event == \\"pull_request\\" and \.conclusion == \\"success\\"/);
+  assert.match(reuse, /\.workflow_id == \$workflow/);
+  assert.match(reuse, /\.head_repository\.full_name == \\"\$REPO\\"/, 'never a fork build');
+  assert.match(
+    reuse,
+    /name="unsigned-validation-build-\$tree"/,
+    'the checked tree is the pushed tree'
+  );
+  assert.match(
+    reuse,
+    /git\/commits\/\$head" --jq \.tree\.sha\)" = "\$tree" \] \|\| continue/,
+    'the pull request head, and so the workflow that built it, is the pushed source'
+  );
+  assert.match(workflow, /if: \$\{\{ !cancelled\(\) && needs\.reuse\.outputs\.run-id == '' \}\}/);
+  assert.match(
+    workflow,
+    /name: unsigned-validation-build-\$\{\{ steps\.source\.outputs\.tree \}\}/
+  );
+  assert.match(workflow, /run: git rev-parse 'HEAD\^\{tree\}'/);
+});
+
 // A PowerShell step fails only on the exit code of its last command. Two tool commands in one step would let the
 // first fail without stopping the workflow, so every gate must be a step of its own in both workflows.
 test('no workflow step runs more than one tool command, so every gate can stop the build', () => {
