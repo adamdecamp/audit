@@ -235,27 +235,44 @@ export function SystemsModal({
         </div>
       )}
       <div className="form-grid add-system" ref={addRef}>
-        <input
-          maxLength={200}
-          placeholder="System Name"
-          aria-label="System Name"
-          value={name}
-          onChange={e => setName(e.target.value)}
-        />
-        <input
-          maxLength={200}
-          placeholder="System Type"
-          aria-label="System Type"
-          value={type}
-          onChange={e => setType(e.target.value)}
-        />
-        <input
-          maxLength={200}
-          placeholder="Organization"
-          aria-label="System Organization"
-          value={org}
-          onChange={e => setOrg(e.target.value)}
-        />
+        <label>
+          <span>
+            System Name <small>Required</small>
+          </span>
+          <input
+            maxLength={200}
+            required
+            placeholder="Such as Atlas"
+            aria-label="System Name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          <span>
+            System Type <small>Required</small>
+          </span>
+          <input
+            maxLength={200}
+            required
+            placeholder="Such as GSS or Standalone"
+            aria-label="System Type"
+            value={type}
+            onChange={e => setType(e.target.value)}
+          />
+        </label>
+        <label>
+          <span>
+            Organization <small>Optional</small>
+          </span>
+          <input
+            maxLength={200}
+            placeholder="Such as LM"
+            aria-label="System Organization"
+            value={org}
+            onChange={e => setOrg(e.target.value)}
+          />
+        </label>
         <button
           className="primary"
           disabled={!oneLine(name) || !oneLine(type)}
@@ -293,6 +310,15 @@ export function SystemsModal({
           Add System
         </button>
       </div>
+      {(!oneLine(name) || !oneLine(type)) && (
+        <p className="hint add-system-needs">
+          To add a system, enter its{' '}
+          {[!oneLine(name) && 'System Name', !oneLine(type) && 'System Type']
+            .filter(Boolean)
+            .join(' and ')}
+          .
+        </p>
+      )}
       {message && (
         <p className="renamer-message" aria-live="polite">
           {message}

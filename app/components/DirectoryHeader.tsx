@@ -189,7 +189,7 @@ export function DirectoryHeader(props: DirectoryHeaderProps) {
         <input
           aria-label="Search User Directory"
           className={on(!!props.query.trim())}
-          placeholder="Search Users, Usernames, Email, Storage Org, Agency, or Contractor…"
+          placeholder="Search name, email, username or organization"
           value={props.query}
           onChange={change(props.setQuery)}
         />
@@ -347,7 +347,14 @@ export function DirectoryHeader(props: DirectoryHeaderProps) {
               type="button"
               className="show-all"
               onClick={() =>
-                props.setVisibleColumnKinds(props.directoryColumns.map(([, kind]) => kind))
+                props.setVisibleColumnKinds(
+                  Array.from(
+                    new Set([
+                      ...props.visibleColumnKinds,
+                      ...props.directoryColumns.map(([, kind]) => kind)
+                    ])
+                  )
+                )
               }
             >
               Show All

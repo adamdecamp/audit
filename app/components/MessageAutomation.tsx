@@ -6,7 +6,6 @@ import { OutlookSendFromSetting } from './OutlookSendFromSetting.tsx';
 import { AllUsersEmail } from './AllUsersEmail.tsx';
 import { IndividualOutstandingEmails } from './IndividualOutstandingEmails.tsx';
 import { detailedErrorMessage, errorDetail } from '../lib/error-utils.ts';
-import { allEvidenceKinds } from '../lib/filename-utils.ts';
 import { calendarDateLabel } from '../lib/compliance-time-zone.ts';
 import {
   exceptionFor,
@@ -120,6 +119,61 @@ function BatchButtons({
   );
 }
 
+/** Whether `user` is someone the window can contact: active, on a live system, in the chosen system and organization. */
+function inNoticeScope(
+  user: UserRecord,
+  systemsById: ReadonlyMap<string, SystemRecord>,
+  systemId: string,
+  organization: string
+) {
+  return (
+    !user.disabled &&
+    !systemsById.get(user.systemId)?.archived &&
+    (systemId === 'all' || user.systemId === systemId) &&
+    (organization === 'all' || user.organization === organization)
+  );
+}
+/** Whether `user` must provide `kind` and it is in `state` as of `asOf`. */
+function hasNoticeState(user: UserRecord, kind: string, state: NotificationState, asOf: Date) {
+  return (
+    requiredKinds(user).includes(kind) &&
+    (state === 'Due Within 30 Days'
+      ? isDueWithin30Days(user, kind, asOf)
+      : statusFor(user, kind, asOf) === state)
+  );
+}
+
+/**
+ * The type the window opens on: the one with the most users in `state`, so it does not open on an empty list while
+ * other types have users to contact. With nobody to contact, the usual first type for the state.
+ */
+function initialNoticeKind(
+  systems: readonly SystemRecord[],
+  users: readonly UserRecord[],
+  systemId: string,
+  state: NotificationState
+) {
+  const systemsById = new Map(systems.map(system => [system.id, system])),
+    scopeSystemIds =
+      systemId === 'all'
+        ? systems.filter(system => !system.archived).map(system => system.id)
+        : [systemId],
+    scopeKinds = evidenceKindsForSystems(scopeSystemIds),
+    saarRenews = scopeSystemIds.some(
+      id => renewalMonthsUnder(requirementPolicyFor(id), 'SAAR') !== undefined
+    ),
+    fallback = notificationKindForState(state, scopeKinds[0], scopeKinds, saarRenews),
+    asOf = new Date(),
+    inScope = users.filter(user => inNoticeScope(user, systemsById, systemId, 'all'));
+  let best = fallback,
+    bestCount = 0;
+  for (const kind of availableNotificationKinds(state, scopeKinds, saarRenews)) {
+    const count = inScope.filter(user => hasNoticeState(user, kind, state, asOf)).length;
+    if (count > bestCount) [best, bestCount] = [kind, count];
+  }
+  return best;
+}
+
 /** The three ways to contact users, each its own view of the Contact Users window. */
 export type ContactView = 'individual' | 'organizations' | 'all';
 const contactViews: { value: ContactView; label: string }[] = [
@@ -168,7 +222,7 @@ export function MessageAutomation({
     [org, setOrg] = useState('all'),
     [state, setState] = useState<NotificationState>(initialState),
     [kind, setKind] = useState(() =>
-      notificationKindForState(initialState, allEvidenceKinds()[0], allEvidenceKinds())
+      initialNoticeKind(systems, users, initialSystem, initialState)
     );
   const [draftStatus, setDraftStatus] = useState(''),
     [draftBusyKey, setDraftBusyKey] = useState<string | null>(null),
@@ -184,6 +238,8 @@ export function MessageAutomation({
       id => renewalMonthsUnder(requirementPolicyFor(id), 'SAAR') !== undefined
     ),
     availableKinds = availableNotificationKinds(state, scopeKinds, saarRenews),
+    // A string, so the user scan below runs again only when the list of types changes, not on every render.
+    availableKindsKey = availableKinds.join('\n'),
     selectedKind = notificationKindForState(state, kind, scopeKinds, saarRenews),
     scopeDueSoonDays = sharedDueSoonDays(scopeSystemIds),
     kindName = (value: string) => kindLabelForSystems(value, scopeSystemIds),
@@ -192,6 +248,7 @@ export function MessageAutomation({
     // filters (and at most once a minute for the date), not again on every status or busy-flag render.
     minute = Math.floor(new Date().getTime() / 60_000);
   const {
+    countsByKind,
     systemsById,
     scopeSystems,
     organizations,
@@ -224,16 +281,13 @@ export function MessageAutomation({
       ).sort(),
       selectedOrg = org === 'all' || organizations.includes(org) ? org : 'all',
       asOf = new Date(minute * 60_000);
-    const matching = users.filter(
-        u =>
-          !u.disabled &&
-          !systemsById.get(u.systemId)?.archived &&
-          (sys === 'all' || u.systemId === sys) &&
-          (selectedOrg === 'all' || u.organization === selectedOrg) &&
-          requiredKinds(u).includes(selectedKind) &&
-          (state === 'Due Within 30 Days'
-            ? isDueWithin30Days(u, selectedKind, asOf)
-            : statusFor(u, selectedKind, asOf) === state)
+    const inScope = users.filter(u => inNoticeScope(u, systemsById, sys, selectedOrg)),
+      matching = inScope.filter(u => hasNoticeState(u, selectedKind, state, asOf)),
+      // How many users each type would reach in this state, shown beside each type in the Artifact Type list.
+      countsByKind = new Map(
+        availableKindsKey
+          .split('\n')
+          .map(value => [value, inScope.filter(u => hasNoticeState(u, value, state, asOf)).length])
       ),
       excepted = new Set(matching.filter(user => !!exceptionFor(user, selectedKind, asOf))),
       exempt = matching.filter(user => excepted.has(user)),
@@ -276,6 +330,7 @@ export function MessageAutomation({
         ? scopeSystems.flatMap(system => directOverdueOrMissing(system, users, selectedOrg, asOf))
         : [];
     return {
+      countsByKind,
       systemsById,
       scopeSystems,
       organizations,
@@ -290,7 +345,7 @@ export function MessageAutomation({
       allDocumentNotices,
       allDocumentUsers
     };
-  }, [users, systems, sys, org, selectedKind, state, allDocuments, minute]);
+  }, [users, systems, sys, org, selectedKind, state, allDocuments, minute, availableKindsKey]);
   const resultKey = `${state}:${selectedKind}:${sys}:${selectedOrg}`,
     noticeGroups: NoticeGroup[] = (
       allDocuments
@@ -626,7 +681,7 @@ export function MessageAutomation({
           >
             {availableKinds.map(k => (
               <option key={k} value={k}>
-                {kindName(k)}
+                {kindName(k)} · {countsByKind.get(k) ?? 0}
               </option>
             ))}
           </select>

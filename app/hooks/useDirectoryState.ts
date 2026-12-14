@@ -10,7 +10,8 @@ import {
   availableDirectoryFilters,
   directorySystemColumns,
   filterDirectoryUsers,
-  shownDirectoryColumns
+  shownDirectoryColumns,
+  applicableDirectoryColumns
 } from '../services/directory-view.ts';
 
 // The User Directory's filter, paging and column choices and the view derived from them, moved out of app/page.tsx.
@@ -288,6 +289,11 @@ export function useDirectoryView(
     setVisibleColumnKinds(kinds.filter(kind => !custom.includes(kind)));
     setHiddenCustomColumns(custom.filter(kind => !kinds.includes(kind)));
   };
+  // The column switches offer only columns that can show, so a switch is never on for a column that is not there.
+  const columnChoices = useMemo(
+    () => applicableDirectoryColumns(systemColumns, visible),
+    [systemColumns, visible]
+  );
   const shownColumns = useMemo(
     () => shownDirectoryColumns({ shownColumnKinds, systemColumns, visible }),
     [visible, systemColumns, shownColumnKinds]
@@ -303,6 +309,7 @@ export function useDirectoryView(
     artifactFilter,
     visible,
     systemColumns,
+    columnChoices,
     shownColumnKinds,
     chooseColumns,
     shownColumns,

@@ -120,9 +120,10 @@ const check = (label: RegExp) => fireEvent.click(screen.getByLabelText(label));
 /** Starts a privilege change to the Privileged role with the given types and description. */
 function modifyToPrivileged(types: string, description = 'Added DTA duties') {
   check(/Modify Privileges/);
-  const roles = field(/^Roles/) as unknown as HTMLSelectElement;
-  for (const option of roles.options) option.selected = option.value === 'Privileged';
-  fireEvent.change(roles);
+  for (const role of screen
+    .getAllByRole('group', { name: 'Access Roles' })[0]
+    .querySelectorAll('input'))
+    if (role.checked !== (role.parentElement?.textContent === 'Privileged')) fireEvent.click(role);
   type(field(/^Privileged User Type\(s\)/), types);
   type(field(/^Change Description/), description);
 }
@@ -349,7 +350,10 @@ test('preparing an Outlook draft keeps the window open', async () => {
 // A privilege change stays pending until Submit stores it with its confirmation. The window's other actions
 // store the record with the roles as stored, and leave the pending change in the form.
 const pendingAccess = () => [
-  (field(/^Roles/) as unknown as HTMLSelectElement).value,
+  [...screen.getAllByRole('group', { name: 'Access Roles' })[0].querySelectorAll('input')]
+    .filter(role => role.checked)
+    .map(role => role.parentElement?.textContent)
+    .join(', '),
   field(/^Privileged User Type\(s\)/).value
 ];
 

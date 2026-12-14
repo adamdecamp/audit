@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { existingOrganizationName } from '../lib/organization-name.ts';
 import { EvidenceFilePicker } from './EvidenceFilePicker.tsx';
+import { RoleCheckboxes } from './RoleCheckboxes.tsx';
 import { notify } from './NotificationCenter.tsx';
 import { InputError } from '../lib/input-error.ts';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../lib/filename-utils.ts';
 import { manualSaarPrefill } from '../lib/manual-saar-utils.ts';
 import { needsElevatedRole, requiredKinds } from '../application/user-status-utils.ts';
-import { kindLabelFor, roleLabelFor } from '../domain/user-requirements.ts';
+import { kindLabelFor } from '../domain/user-requirements.ts';
 import {
   parsePrivilegedUsernames,
   privilegedTypesFromUsernames,
@@ -84,6 +85,8 @@ export function AddUser({
     [saarPrefill, setSaarPrefill] = useState<{
       state: 'reading' | 'ready' | 'error';
       message: string;
+      /** The chosen SAAR could not be read, so adding the user would be refused until it is replaced. */
+      unreadable?: boolean;
     } | null>(null),
     [missingEvidenceOverride, setMissingEvidenceOverride] = useState(false),
     [overrideJustification, setOverrideJustification] = useState(''),
@@ -144,7 +147,8 @@ export function AddUser({
         (u.privilegedUsernames.length > 0 &&
           u.privilegedUsernames.every(validPrivilegedUsername))) &&
       evidenceGate.allowed &&
-      unnameableKinds.length === 0;
+      unnameableKinds.length === 0 &&
+      !saarPrefill?.unreadable;
   useEffect(() => {
     latestUser.current = u;
   }, [u]);
@@ -252,7 +256,8 @@ export function AddUser({
       if (read.error && !read.manualEntryAllowed) {
         setSaarPrefill({
           state: 'error',
-          message: `${populated.length ? `Prepopulated ${populated.join(', ')} where available. ` : ''}${read.error}`
+          message: `${populated.length ? `Prepopulated ${populated.join(', ')} where available. ` : ''}${read.error}`,
+          unreadable: true
         });
         return;
       }
@@ -455,17 +460,7 @@ export function AddUser({
             remains available when that SAAR field is blank or invalid.
           </small>
         </label>
-        <label>
-          Access Roles
-          <select
-            multiple
-            value={u.roles}
-            onChange={e => setRoles(Array.from(e.target.selectedOptions, o => o.value))}
-          >
-            <option value="General">{roleLabelFor('General', system.id)}</option>
-            <option value="Privileged">{roleLabelFor('Privileged', system.id)}</option>
-          </select>
-        </label>
+        <RoleCheckboxes roles={u.roles} systemId={system.id} onChange={setRoles} />
         <label>
           Privileged Username(s)
           <input
@@ -500,6 +495,7 @@ export function AddUser({
             canonicalName={uploadTargets[kind]}
             nameUnavailable={unnameableKinds.includes(kind)}
             nameWarning={kind === 'SAAR' ? saarLabelChange : undefined}
+            unreadable={kind === 'SAAR' && !!saarPrefill?.unreadable}
             onFile={file => selectUpload(kind, file)}
           />
         ))}
@@ -559,6 +555,7 @@ export function AddUser({
             overrideSelected: missingEvidenceOverride,
             overrideComment: overrideJustification,
             saarReading: saarPrefill?.state === 'reading',
+            saarUnreadable: !!saarPrefill?.unreadable,
             unnameableKinds
           }).join('; ')}
           .

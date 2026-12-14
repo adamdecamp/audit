@@ -10,6 +10,7 @@ All operator copies of A.U.D.I.T. must be upgraded together. Once a newer releas
 - **Speed.** Faster User Directory, audit log, Sync, Save, Sync Review, and trend chart; the first save of a new system no longer waits about 15 seconds.
 - **Fixes.** Multi-word privileged SAAR names, the stored name shown live, files locked by another program, short reporting windows, a pending privilege change leaking into other User Record saves, and Outlook draft subject checks.
 - Manual evidence uploads and receipts now go through the launcher's evidence router.
+- **Interface fixes.** Contact Users opens on the evidence type with the most users to contact and shows a count beside each type. Add User holds its button with a reason when a SAAR cannot be read. Access Roles are checkboxes instead of a Ctrl+click list. Manage Systems has visible labels and says which field is missing. Column switches appear only for columns that can show. Dark Mode buttons and column switches have proper contrast. Escape from a menu returns focus to its button.
 
 ## 1.5.0
 
