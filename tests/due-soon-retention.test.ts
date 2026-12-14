@@ -30,7 +30,7 @@ import { archiveRetentionDisposition } from '../app/application/workflow-utils.t
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
-import { readPageSource } from './page-source.ts';
+import { readEvidenceStorageSource, readPageSource } from './page-source.ts';
 import { readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic records only; no operational data.
@@ -248,7 +248,7 @@ test('archived evidence moves to Superseded after the system’s retention perio
 test('every view, draft, and archive move reads the system’s own window and retention', () => {
   const launcher = readPortableStorageSource(),
     validation = read('../portable-launcher/PortableManifestValidation.cs'),
-    browser = read('../app/services/evidence-storage.ts'),
+    browser = readEvidenceStorageSource(),
     page = readPageSource(),
     rules = read('../app/domain/compliance-rules.ts');
   codeDoesNotMatch(

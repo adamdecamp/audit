@@ -186,7 +186,15 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/sync-apply-verification.ts', 12_500],
     ['services/system-record-session.ts', 14_000],
     ['services/system-storage.ts', 38_000],
-    ['services/evidence-storage.ts', 86_500]
+    ['services/evidence-storage.ts', 1_000],
+    ['services/evidence-reading.ts', 6_000],
+    ['services/evidence-upload.ts', 19_500],
+    ['services/evidence-folders.ts', 6_500],
+    ['services/evidence-archive.ts', 24_500],
+    ['services/evidence-rework.ts', 14_000],
+    ['services/evidence-organize.ts', 21_000],
+    ['services/evidence-locations.ts', 9_500],
+    ['services/evidence-batches.ts', 7_000]
   ] as const) {
     const bytes = codeBytes(file);
     assert.ok(

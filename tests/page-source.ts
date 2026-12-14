@@ -1,6 +1,26 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
+/** evidence-storage.ts and the modules split out of it, which it re-exports. */
+export const evidenceStorageFiles = [
+  '../app/services/evidence-storage.ts',
+  '../app/services/evidence-reading.ts',
+  '../app/services/evidence-upload.ts',
+  '../app/services/evidence-folders.ts',
+  '../app/services/evidence-archive.ts',
+  '../app/services/evidence-rework.ts',
+  '../app/services/evidence-organize.ts',
+  '../app/services/evidence-locations.ts',
+  '../app/services/evidence-batches.ts'
+] as const;
+
+/** The evidence storage service as one source, for checks written before it was split. */
+export function readEvidenceStorageSource() {
+  return evidenceStorageFiles
+    .map(file => readFileSync(new URL(file, import.meta.url), 'utf8'))
+    .join('\n');
+}
+
 /** app/page.tsx and the modules and pop-up windows split out of it, which structural tests read as one source. */
 export const pageSourceFiles = [
   '../app/page.tsx',
@@ -39,7 +59,7 @@ export const pageSourceFiles = [
   '../app/services/sync-apply-records.ts',
   '../app/services/sync-apply-verification.ts',
   '../app/services/system-storage.ts',
-  '../app/services/evidence-storage.ts',
+  ...evidenceStorageFiles,
   '../app/services/page-helpers.ts',
   '../app/services/renamer-analysis.ts',
   '../app/services/report-presets.ts',
