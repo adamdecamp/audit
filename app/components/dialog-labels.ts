@@ -30,7 +30,7 @@ const dialogLabels: Partial<Record<PageModal, string>> = {
   'organization-status': 'Organization Status File',
   archived: 'Archived Systems',
   add: 'Add User',
-  messages: 'Prepare Compliance Email',
+  messages: 'Contact Users',
   report: 'Compliance Snapshot',
   user: 'User Record',
   renamer: 'Document Renamer',

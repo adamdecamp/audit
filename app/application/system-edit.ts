@@ -1,12 +1,17 @@
 import type { SystemRecord } from '../domain/tracker-models.ts';
 import { describeOrganizationContactChanges } from '../domain/organization-contacts.ts';
 import { describeRequirementPolicyChanges } from '../domain/requirement-policy.ts';
+import { describeNoticePolicyChanges } from '../domain/organization-notice-policy.ts';
 
 /** Each change in an information-system edit as its own phrase, listing only the fields that changed. */
 function systemEditParts(previous: SystemRecord, next: SystemRecord): string[] {
   const contactChanges = describeOrganizationContactChanges(
     previous.organizationContacts,
     next.organizationContacts
+  );
+  const policyChanges = describeNoticePolicyChanges(
+    previous.organizationNoticePolicies,
+    next.organizationNoticePolicies
   );
   return [
     previous.name !== next.name ? `name ${previous.name} to ${next.name}` : '',
@@ -23,7 +28,8 @@ function systemEditParts(previous: SystemRecord, next: SystemRecord): string[] {
     contactChanges ? `organization contacts ${contactChanges}` : '',
     ...describeRequirementPolicyChanges(previous.requirementPolicy, next.requirementPolicy).map(
       change => `evidence requirements ${change}`
-    )
+    ),
+    policyChanges
   ].filter(Boolean);
 }
 

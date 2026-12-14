@@ -51,13 +51,19 @@ type Draft = {
 };
 
 /** Prepares one draft for `user` and returns what the launcher was asked for and what the page kept. */
-async function prepare(user: UserRecord) {
+async function prepare(user: UserRecord, systems: SystemRecord[] = [system]) {
   systemRoots().clear();
   systemRoots().set('system-1', { kind: 'portable', systemId: 'system-1', name: 'SYSTEM' });
   const audits: string[] = [],
     launcher = installFakeLauncher('system-1', {
       'audit-batch': request => void audits.push(...(request.body as string[])),
-      'outlook-draft': () => ({ operationId: 'op-1' })
+      'outlook-draft': () => ({ operationId: 'op-1' }),
+      'lease-renew': () => ({ renewed: true }),
+      report: request => ({
+        filename: request.query.get('filename'),
+        saved: new Date().toISOString(),
+        sha256: 'a'.repeat(64)
+      })
     }),
     page = { users: [user], saved: [] as UserRecord[][], active: null as UserRecord | null };
   try {
@@ -65,7 +71,7 @@ async function prepare(user: UserRecord) {
       activeUser: user,
       setActiveUser: value => void (page.active = value as UserRecord),
       setUsers: value => void (page.users = value as UserRecord[]),
-      systems: [system],
+      systems,
       users: [user],
       writeSystemManifest: async (_root, _systemId, _systems, users) => {
         page.saved.push(users ?? []);
@@ -74,7 +80,7 @@ async function prepare(user: UserRecord) {
     } as NotificationDraftContext).prepareIndividualNotificationDraft(user, issues);
     const draft = launcher.requests.find(request => request.action === 'outlook-draft')
       ?.body as Draft;
-    return { result, draft, audits, page };
+    return { result, draft, audits, page, requests: launcher.requests };
   } finally {
     launcher.restore();
   }
@@ -121,4 +127,25 @@ test('the launcher attaches the templates the requirements need and audits the u
     result.message,
     /^Outlook draft queued with 1 applicable template attached · Operation op-1\./
   );
+});
+
+test('a user whose organization is not emailed directly gets an Organization Notice at the group email', async () => {
+  const locked: SystemRecord = {
+      ...system,
+      organizationNoticePolicies: [{ organization: 'LM', groupEmails: ['lm-accounts@example.com'] }]
+    },
+    { draft, result, audits, requests } = await prepare(jacob, [locked]);
+  assert.equal(draft.to, 'lm-accounts@example.com');
+  assert.equal(draft.subject, 'Action Required — Alpha — Account Documents — LM');
+  assert.deepEqual(draft.templateTypes, ['user-agreement']);
+  const stored = requests.find(request => request.action === 'report')!.query.get('filename');
+  assert.match(stored ?? '', /^Organization-Notice_LM_\d{8}_[0-9A-F]{8}\.pdf$/);
+  assert.equal((draft as Draft & { reportFilename: string }).reportFilename, stored);
+  assert.match(audits.join('\n'), /PREPARE ORGANIZATION NOTICE: organization LM/);
+  assert.doesNotMatch(audits.join('\n'), /PREPARE INDIVIDUAL OUTLOOK DRAFT/);
+  assert.match(
+    result.user.changes![0].description,
+    /via organization group email lm-accounts@example\.com/
+  );
+  assert.match(result.message, /^Organization notice for LM queued to lm-accounts@example\.com/);
 });

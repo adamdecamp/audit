@@ -224,3 +224,8 @@ tests/saar-privileged-type-filenames.test.ts
 tests/manual-evidence-target.test.ts
 tests/notification-overflow.test.ts
 tests/speed-caches.test.ts
+tests/organization-notice-policy.test.ts
+tests/organization-notice.test.ts
+tests/organization-batches.test.ts
+tests/outstanding-requirements.test.ts
+tests/organization-notice-policies-ui.test.ts

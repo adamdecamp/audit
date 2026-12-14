@@ -76,6 +76,7 @@ import {
 import { createStorageMaintenanceSession } from './services/storage-maintenance-session.ts';
 import { createSyncSession } from './services/sync-session.ts';
 import { PageModals } from './components/PageModals.tsx';
+import type { ContactView } from './components/MessageAutomation.tsx';
 import { useDirectoryState, useDirectoryView } from './hooks/useDirectoryState.ts';
 import { UserDirectory } from './components/UserDirectory.tsx';
 import { SyncScopeDialog } from './components/SyncScopeDialog.tsx';
@@ -113,6 +114,7 @@ export default function Home() {
     [pendingSync, setPendingSync] = useState<PendingSync | null>(null),
     [syncOrganizations, setSyncOrganizations] = useState<string[]>([]),
     [messagePreset, setMessagePreset] = useState<NotificationState>('Missing'),
+    [messageView, setMessageView] = useState<ContactView>('individual'),
     [folderNames, setFolderNames] = useState<Record<string, string>>({}),
     [syncText, setSyncText] = useState('Sync'),
     [hydrated, setHydrated] = useState(false);
@@ -584,9 +586,14 @@ export default function Home() {
       return;
     }
     setMessagePreset(state);
+    setMessageView('individual');
     setModal('messages');
   }
-  const { recordNotificationDraft, prepareIndividualNotificationDraft } = createNotificationDrafts({
+  const {
+    recordNotificationDraft,
+    prepareIndividualNotificationDraft,
+    prepareOrganizationNoticeDraft
+  } = createNotificationDrafts({
     activeUser,
     setActiveUser,
     setUsers,
@@ -798,6 +805,7 @@ export default function Home() {
         onOpenWorkspace={() => void openLocalWorkspace()}
         onColorScheme={() => setModal('colors')}
         onRestore={() => void openRestore()}
+        onContactUsers={() => openMessages('Missing')}
         onComplianceSnapshot={() => {
           setReportPreset(undefined);
           setModal('report');
@@ -883,6 +891,9 @@ export default function Home() {
         <SyncScopeDialog
           effectiveSelected={effectiveSelected}
           users={users}
+          noticePolicies={
+            systems.find(item => item.id === effectiveSelected)?.organizationNoticePolicies
+          }
           organizations={syncOrganizations}
           hasPendingResults={!!pendingSync}
           onClose={() => setSyncScopeOpen(false)}
@@ -934,6 +945,8 @@ export default function Home() {
             reportPreset,
             setReportPreset,
             messagePreset,
+            messageView,
+            prepareOrganizationNoticeDraft,
             recordNotificationDraft,
             processing,
             setProcessing,

@@ -1,5 +1,6 @@
 'use client';
 
+import type { OrganizationNoticePolicy } from '../domain/organization-notice-policy.ts';
 import type { OutlookIntakeResult } from '../infrastructure/outlook-intake-contract.ts';
 import {
   outlookIntakeLead,
@@ -13,12 +14,14 @@ export function OutlookIntakeResults({
   result,
   days,
   users,
-  systemId
+  systemId,
+  noticePolicies = []
 }: {
   result: OutlookIntakeResult;
   days: number;
   users: readonly UserRecord[];
   systemId: string;
+  noticePolicies?: readonly OrganizationNoticePolicy[];
 }) {
   return (
     <div className="outlook-results">
@@ -53,12 +56,13 @@ export function OutlookIntakeResults({
                             {file.sender ? `from ${file.sender}` : ''}
                             {file.reason ? `${file.sender ? ': ' : ''}${file.reason}` : ''}
                           </small>
-                          {row.key === 'copied' && sentOnBehalf(file, users, systemId) && (
-                            <small className="restore-warning">
-                              {' '}
-                              Sent for someone else. Confirm the identity in Sync review.
-                            </small>
-                          )}
+                          {row.key === 'copied' &&
+                            sentOnBehalf(file, users, systemId, noticePolicies) && (
+                              <small className="restore-warning">
+                                {' '}
+                                Sent for someone else. Confirm the identity in Sync review.
+                              </small>
+                            )}
                         </li>
                       ))}
                     </ul>

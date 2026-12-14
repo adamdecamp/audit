@@ -70,7 +70,14 @@ function daysAgo(days: number) {
 const portable = (systemId = 'system-1') =>
   systemRoots().set(systemId, { kind: 'portable', systemId, name: 'SYSTEM' });
 
-type Recorded = { userIds: string[]; state: string; kind: string; batch: number; of: number };
+type Recorded = {
+  userIds: string[];
+  state: string;
+  kind: string;
+  batch: number;
+  of: number;
+  issues?: Record<string, string[]>;
+};
 
 function open(props: Partial<Props> = {}) {
   const recorded: Recorded[] = [],
@@ -85,8 +92,23 @@ function open(props: Partial<Props> = {}) {
       users: [],
       initialState: 'Missing',
       initialSystem: 'all',
-      onRecordNotices: async (userIds, state, kind, batch, of) =>
-        void recorded.push({ userIds, state, kind, batch, of }),
+      onRecordNotices: async (userIds, state, kind, batch, of, issuesById) =>
+        void recorded.push({
+          userIds,
+          state,
+          kind,
+          batch,
+          of,
+          ...(issuesById
+            ? {
+                issues: Object.fromEntries(
+                  [...issuesById].map(([id, list]) => [id, list.map(item => item.requirement)])
+                )
+              }
+            : {})
+        }),
+      onOrganizationNotice: async () => 'notice queued',
+      onIndividualDraft: async () => 'draft queued',
       ...props
     })
   );
@@ -109,7 +131,9 @@ const hints = () =>
   [...document.querySelectorAll('.hint')].map(hint => hint.textContent).join('\n');
 const summary = () => document.querySelector('.message-summary')?.textContent ?? '';
 const rows = () =>
-  [...document.querySelectorAll('.message-list article')].map(row => row.textContent);
+  [...(document.querySelector('.message-list')?.querySelectorAll('article') ?? [])].map(
+    row => row.textContent
+  );
 const button = (name: string | RegExp) =>
   screen.getByRole('button', { name }) as unknown as HTMLButtonElement;
 const until = async (ready: () => boolean) => {
@@ -241,8 +265,8 @@ test('changing the status keeps the type when it still applies there', () => {
   fireEvent.change(select('Compliance Status'), { target: { value: 'Missing' } });
   assert.equal(select('Artifact Type').value, 'DoD Cyber Cert');
   assert.equal(
-    screen.getByRole('heading', { level: 2 }).textContent,
-    'Missing Artifact Notifications'
+    screen.getAllByRole('heading', { level: 3 })[0].textContent,
+    'Missing DoD Cyber Cert'
   );
 });
 
@@ -320,7 +344,7 @@ test('a draft batch is audited and recorded, then the launcher opens it in Outlo
   assert.equal(sent.bcc, 'brown@example.test');
   assert.equal(sent.subject, 'Action Required — Atlas — Cyber Awareness — Due Within 45 Days');
   assert.match(String(sent.body), /your Cyber Awareness is due within 45 days\./);
-  assert.equal(sent.templateType, null, 'no attachment');
+  assert.deepEqual(sent.templateTypes, [], 'no attachment');
   assert.deepEqual(sent.auditSystemIds, ['system-1']);
   assert.ok(
     run.requests.indexOf(audit) < run.requests.indexOf(draft),
@@ -349,7 +373,7 @@ test('User Agreement and 8140 memo notices attach their Template-folder document
     /with Last_First_\(ORG\)_User_Agreement_DDMMMYYYY\.pdf attached/
   );
   const draft = run.requests.find(request => request.action === 'outlook-draft')!;
-  assert.equal((draft.body as { templateType: string }).templateType, 'user-agreement');
+  assert.deepEqual((draft.body as { templateTypes: string[] }).templateTypes, ['user-agreement']);
   assert.match(
     JSON.stringify(run.requests.find(request => request.action === 'audit-batch')!.body),
     /attached Last_First_\(ORG\)_User_Agreement/
@@ -398,4 +422,114 @@ test('a draft for a system whose folder is not mapped is refused before anything
   );
   assert.equal(recorded.length, 0);
   assert.equal(button(/Open Batch/).disabled, false);
+});
+
+const lockedAtlas: SystemRecord = {
+  ...atlas,
+  organizationNoticePolicies: [{ organization: 'GOV', groupEmails: ['gov-accounts@example.test'] }]
+};
+const view = (name: string) => fireEvent.click(button(name));
+
+test('a group-emailed organization is left out of the BCC batches and gets one notice instead', async () => {
+  const notices: { systemId: string; organization: string; users: string[] }[] = [];
+  open({
+    systems: [lockedAtlas],
+    initialSystem: 'system-1',
+    users: [
+      person('1', 'Brown', 'brown@example.test'),
+      person('2', 'Gray', 'gray@example.test', { organization: 'GOV' })
+    ],
+    onOrganizationNotice: async (systemId, organization, entries) => {
+      notices.push({ systemId, organization, users: entries.map(entry => entry.user.id) });
+      return 'GOV notice queued';
+    }
+  });
+  assert.equal(
+    summary(),
+    '1 Recipient · 1 Batch2 actionable records · 1 in organization notices (Contact Organizations)'
+  );
+  assert.deepEqual(rows(), [
+    'Brown, Patbrown@example.test · LMSAAR',
+    'Gray, Patgray@example.test · GOVSAAROrganization Notice'
+  ]);
+  view('Contact Organizations');
+  fireEvent.click(button('Prepare GOV Notice (1)'));
+  await until(() => /GOV notice queued/.test(document.body.textContent ?? ''));
+  assert.deepEqual(notices, [{ systemId: 'system-1', organization: 'GOV', users: ['2'] }]);
+  assert.deepEqual(
+    screen.getAllByRole('button', { name: /Batch \d/ }).map(item => item.textContent),
+    ['Open LM Batch 1 of 1 (1)'],
+    'the directly emailed organization gets its own batch'
+  );
+});
+
+test('Batch by Organization gives each organization its own numbered batches', () => {
+  open({
+    users: [
+      person('1', 'Brown', 'brown@example.test'),
+      person('2', 'Gray', 'gray@example.test', { organization: 'AF' }),
+      person('3', 'Hale', 'hale@example.test', { organization: 'AF' })
+    ]
+  });
+  assert.deepEqual(
+    screen.getAllByRole('button', { name: /Open Batch/ }).map(item => item.textContent),
+    ['Open Batch 1 of 1 (3)']
+  );
+  fireEvent.click(screen.getByLabelText('Batch by Organization'));
+  assert.deepEqual(
+    screen.getAllByRole('button', { name: /Batch 1/ }).map(item => item.textContent),
+    ['Open AF Batch 1 of 1 (2)', 'Open LM Batch 1 of 1 (1)']
+  );
+});
+
+test('an all-documents batch lists the documents found and records each user’s own', async () => {
+  portable();
+  const run = launch();
+  const { recorded } = open({
+    users: [
+      person('1', 'Brown', 'brown@example.test', {
+        artifacts: [{ kind: 'SAAR', filename: `Brown_Pat_(LM)_GEN_SAAR_${daysAgo(10)}.pdf` }]
+      } as Partial<UserRecord>),
+      person('2', 'Gray', 'gray@example.test')
+    ]
+  });
+  view('Contact Organizations');
+  fireEvent.click(screen.getByLabelText('Include All Overdue and Missing Documents'));
+  fireEvent.click(button('Open LM Batch 1 of 1 (2)'));
+  await until(() => /Outlook draft queued/.test(document.body.textContent ?? ''));
+  const sent = run.requests.find(request => request.action === 'outlook-draft')!.body as Record<
+    string,
+    unknown
+  >;
+  assert.equal(sent.subject, 'Action Required — Atlas — Account Documents — Overdue or Missing');
+  assert.match(String(sent.body), /please check your own account documents against this list/);
+  const [entry] = recorded;
+  assert.deepEqual(entry.userIds, ['1', '2']);
+  assert.ok(!entry.issues!['1'].includes('SAAR'), 'Brown has a SAAR on file');
+  assert.ok(entry.issues!['2'].includes('SAAR'));
+});
+
+test('each user can be emailed all of their outstanding requirements, one draft at a time', async () => {
+  const drafted: string[][] = [];
+  open({
+    users: [person('1', 'Brown', 'brown@example.test')],
+    onIndividualDraft: async (user, issues) => {
+      drafted.push([user.id, ...issues.map(issue => issue.requirement)]);
+      return 'Brown drafted';
+    }
+  });
+  fireEvent.click(button(/^Prepare Next Draft: Brown, Pat/));
+  await until(() => /Brown drafted/.test(document.body.textContent ?? ''));
+  assert.equal(drafted[0][0], '1');
+  assert.ok(drafted[0].includes('SAAR'));
+  assert.equal(button('All Drafts Prepared').disabled, true);
+});
+
+test('Contact All Users ignores the type filters and offers the all-users email', () => {
+  open({ users: [person('1', 'Brown', 'brown@example.test')], initialSystem: 'system-1' });
+  view('Contact All Users');
+  assert.equal(select('Artifact Type').disabled, true);
+  assert.equal(select('Organization').disabled, true);
+  assert.ok(screen.getByRole('heading', { name: 'Email All Active Users' }));
+  assert.equal(document.querySelector('.message-list'), null);
 });

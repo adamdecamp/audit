@@ -289,6 +289,51 @@ export default function Guide() {
             operators on older A.U.D.I.T. releases must update before they can open that system.
           </li>
         </ul>
+        <h3>Direct User Email</h3>
+        <ul>
+          <li>
+            Some organizations ask that their users not be emailed directly about account documents.
+            In <b>Organization Contacts</b>, find the organization under <b>Direct User Email</b>,
+            choose <b>Stop Direct Email</b>, and enter one to four group email addresses. The
+            setting belongs to one information system. Only Full Access can change it, and every
+            change is recorded in the audit log.
+          </li>
+          <li>
+            <b>Contact Users</b> leaves that organization&apos;s users out of the BCC batches, and{' '}
+            <b>Contact Organizations</b> shows <b>Prepare Notice</b> for the organization instead. A
+            User Record for one of its users shows <b>Prepare Organization Notice</b> in place of{' '}
+            <b>Prepare Outlook Draft</b>.
+          </li>
+          <li>
+            A notice from <b>Contact Organizations</b> lists only the status and artifact type
+            selected there. Check <b>Include All Overdue and Missing Documents</b> to have each
+            organization&apos;s notice list every overdue or missing document for each of its users
+            instead. Documents under an active exception are left out.
+          </li>
+          <li>
+            Either one stores an <b>Organization Notice</b> PDF in the system&apos;s Reports folder,
+            records its SHA-256 in the audit log, and opens one Outlook draft to the group email
+            with the PDF, a compliance spreadsheet of the same users, and any applicable templates
+            attached. Each listed user&apos;s history records the notice as sent through the
+            organization&apos;s group email. Nothing is sent until you send the draft.
+          </li>
+          <li>
+            <b>Share with Organizations</b> emails the organization&apos;s Compliance Snapshot,
+            spreadsheet, and status file to its group email instead of its ISSM and ISSO, and a
+            single status file fills in the group email. <b>Email All Active Users</b> leaves the
+            organization&apos;s users out and adds its group email once.
+          </li>
+          <li>
+            <b>Check Outlook</b> accepts files from the group email, but only files named for that
+            organization. A file from the group email named for another organization is held in{' '}
+            <b>Needs Attention</b>.
+          </li>
+          <li>
+            Choose <b>Email Users Directly</b> to go back to emailing each user. The setting needs
+            database version 12; operators on older A.U.D.I.T. releases must update before they can
+            open a system saved with it.
+          </li>
+        </ul>
       </section>
 
       <section id="users">
@@ -378,10 +423,10 @@ export default function Guide() {
           <li>
             Each built-in evidence type has a <b>Shown As</b> field: the name this system uses for
             it, such as Access Request (DD 2875) for the SAAR. It appears in the User Directory
-            columns and filters, User Records, Add User, Next Steps, Prepare Compliance Email, CSV
-            exports, and the wording of notices. Filenames, folders, stored records, the audit log,
-            and the Document Renamer keep the built-in names, so files still follow the standard
-            naming. Blank keeps the built-in name, and no two types can be shown with the same name.
+            columns and filters, User Records, Add User, Next Steps, Contact Users, CSV exports, and
+            the wording of notices. Filenames, folders, stored records, the audit log, and the
+            Document Renamer keep the built-in names, so files still follow the standard naming.
+            Blank keeps the built-in name, and no two types can be shown with the same name.
           </li>
           <li>
             Under <b>Role Names</b>, a system can call the General and Privileged roles something
@@ -744,7 +789,7 @@ export default function Guide() {
         </p>
         <h3>Send Notices from a Group Mailbox</h3>
         <p>
-          Open <b>Notifications</b> and choose <b>Change</b> next to <b>Send From</b>, then enter
+          Open <b>Contact Users</b> and choose <b>Change</b> next to <b>Send From</b>, then enter
           the Exchange group mailbox address. The setting is kept on this computer and applies to
           every Outlook draft A.U.D.I.T. prepares: artifact notifications, individual follow-ups,
           and ISSO snapshots.
@@ -1170,15 +1215,45 @@ export default function Guide() {
             main-share access.
           </li>
         </ul>
-        <h3>Outlook Notifications</h3>
+        <h3>Contact Users</h3>
+        <p>
+          With Full Access, select <b>Contact Users</b> beside the dashboard menus, or select
+          Missing, Due Within 30 Days, or Overdue on the dashboard. Choose the{' '}
+          <b>Information System</b>, <b>Organization</b>, <b>Compliance Status</b>, and{' '}
+          <b>Artifact Type</b> at the top, then how to contact:
+        </p>
+        <ul>
+          <li>
+            <b>Contact Individual Users</b> emails every user with the selected status and artifact
+            type in BCC batches, and below that prepares one draft per user listing all of their
+            outstanding requirements. Check <b>Batch by Organization</b> to give each
+            organization&apos;s users their own batches.
+          </li>
+          <li>
+            <b>Contact Organizations</b> offers <b>Email Each Organization&apos;s Users</b>: BCC
+            batches holding one organization&apos;s users each, for organizations emailed directly.
+            It also prepares one Organization Notice per organization that turned off Direct User
+            Email, at its group email. Check <b>Include All Overdue and Missing Documents</b> to
+            have both cover every overdue or missing document instead of the selected type. A BCC
+            draft cannot be personal, so it lists the documents found in that batch and asks each
+            user to check which apply to them; each User Record records only that user&apos;s own
+            documents. <b>Share with Organizations</b> there emails each organization&apos;s status
+            to its ISSM and ISSO.
+          </li>
+          <li>
+            <b>Contact All Users</b> prepares a general message to every active user of the selected
+            information system. The other filters do not apply to it. Check{' '}
+            <b>Batch by Organization</b> to send each organization its own batch, with a
+            group-emailed organization&apos;s group email in its own batch.
+          </li>
+        </ul>
         <ol>
           <li>
-            Open one User Record or select Missing, Due Within 30 Days, or Overdue from the
-            dashboard.
+            Open one User Record, or open <b>Contact Users</b>.
           </li>
-          <li>Select one system, organization, and artifact type.</li>
-          <li>Review recipients and exclusions.</li>
-          <li>Open each Outlook batch and review it before sending.</li>
+          <li>Select the system, organization, compliance status, and artifact type.</li>
+          <li>Choose how to contact, then review recipients and exclusions.</li>
+          <li>Open each Outlook draft and review it before sending.</li>
         </ol>
         <ul>
           <li>Recipients are placed in BCC for bulk drafts.</li>
@@ -1207,7 +1282,10 @@ export default function Guide() {
           <li>
             DoD Cyber and Privileged User Training notices include their official training links.
           </li>
-          <li>The required filename and rejection warning are highlighted in yellow.</li>
+          <li>
+            The file-name heading, each required format, and the rejection warning are highlighted
+            in yellow.
+          </li>
           <li>Messages explain the annual revalidation requirement and show a filename example.</li>
           <li>Messages use the Sir/Ma&apos;am salutation and never request credentials.</li>
           <li>
@@ -1215,11 +1293,32 @@ export default function Guide() {
           </li>
           <li>A.U.D.I.T. prepares drafts but never sends email automatically.</li>
         </ul>
+        <h3>Email Each User All Outstanding Requirements</h3>
+        <p>
+          In <b>Contact Individual Users</b>, below the batches,{' '}
+          <b>Email Each User All Outstanding Requirements</b> lists every enabled user, in the
+          selected system and organization, who has a requirement that is missing, overdue, or due
+          soon. Each user gets one Outlook draft covering all of those requirements, the same draft{' '}
+          <b>Prepare Outlook Draft</b> makes in their User Record, with any forms they need
+          attached.
+        </p>
+        <ul>
+          <li>
+            Select <b>Prepare Next Draft</b> to work down the list, or <b>Prepare Draft</b> beside a
+            user. Drafts open one at a time so you can review each one.
+          </li>
+          <li>Each draft is audited and recorded in the User Record as a contact attempt.</li>
+          <li>
+            Requirements under an active exception are left out. Users whose organization is emailed
+            as a group are left out because its Organization Notice covers them, and users without a
+            valid Official Email are counted but not emailed.
+          </li>
+        </ul>
         <h3>Email All Active Users</h3>
         <p>
-          At the bottom of the notifications window, <b>Email All Active Users</b> prepares a
-          general message to every enabled user of the selected information system, such as a
-          maintenance notice.
+          In <b>Contact Users</b>, <b>Contact All Users</b> shows <b>Email All Active Users</b>,
+          which prepares a general message to every enabled user of the selected information system,
+          such as a maintenance notice.
         </p>
         <ol>
           <li>Select one information system at the top of the window.</li>

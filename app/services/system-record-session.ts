@@ -250,6 +250,8 @@ export function createSystemRecordSession(context: SystemRecordContext) {
     if (timeZone !== undefined && !isValidTimeZone(timeZone))
       throw new Error('Choose a valid time zone for this information system.');
     const organizationContacts = next.organizationContacts ?? previous.organizationContacts,
+      organizationNoticePolicies =
+        next.organizationNoticePolicies ?? previous.organizationNoticePolicies,
       updated: SystemRecord = {
         ...previous,
         name,
@@ -257,8 +259,10 @@ export function createSystemRecordSession(context: SystemRecordContext) {
         organization,
         archived: next.archived,
         ...(timeZone !== undefined ? { timeZone } : {}),
-        ...(organizationContacts ? { organizationContacts } : {})
+        ...(organizationContacts ? { organizationContacts } : {}),
+        ...(organizationNoticePolicies?.length ? { organizationNoticePolicies } : {})
       };
+    if (!updated.organizationNoticePolicies?.length) delete updated.organizationNoticePolicies;
     // A policy equal to the built-in rules is not stored, so the database only records what a system changed.
     const policyInput = Object.hasOwn(next, 'requirementPolicy')
         ? next.requirementPolicy

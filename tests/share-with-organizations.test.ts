@@ -65,7 +65,7 @@ const users = [
   user('4', 'Drake', 'USMC')
 ];
 
-function open(overrides: Partial<OrganizationServices> = {}) {
+function open(overrides: Partial<OrganizationServices> = {}, shared: SystemRecord = system) {
   const events: string[] = [],
     drafts: OutlookDraftRequest[] = [];
   const services: OrganizationServices = {
@@ -84,7 +84,7 @@ function open(overrides: Partial<OrganizationServices> = {}) {
   };
   render(
     h(ShareWithOrganizationsModal, {
-      system,
+      system: shared,
       users,
       services,
       onPdf: () => undefined,
@@ -169,4 +169,22 @@ test('emailing needs the system folder mapped, so each export can be audited', a
 test('every format offers Email Each Organization', () => {
   open();
   assert.equal(screen.getAllByRole('button', { name: 'Email Each Organization' }).length, 3);
+});
+
+test('an organization that turned off Direct User Email is emailed at its group email instead of its ISSM', async () => {
+  const run = open(
+    {},
+    {
+      ...system,
+      organizationNoticePolicies: [{ organization: 'LM', groupEmails: ['LM-Accounts@lm.test'] }]
+    }
+  );
+  assert.match(document.body.textContent ?? '', /group email \(lm-accounts@lm\.test\)/);
+  fireEvent.click(emailButton(1));
+  await until(() => /opening for review/.test(message()));
+  assert.deepEqual(
+    run.drafts.map(draft => draft.to),
+    ['issm@gov.test; isso@gov.test', 'lm-accounts@lm.test']
+  );
+  assert.match(run.events[2], /organization LM; recipients lm-accounts@lm\.test;/);
 });

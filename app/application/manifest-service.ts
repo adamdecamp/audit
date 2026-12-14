@@ -3,6 +3,7 @@ import { isValidTimeZone } from '../lib/compliance-time-zone.ts';
 import { decodeOrganizationContacts } from '../domain/organization-contacts.ts';
 import { decodePendingEvidenceMoves } from '../domain/pending-evidence-moves.ts';
 import { decodeComplianceLog } from '../domain/compliance-log.ts';
+import { decodeOrganizationNoticePolicies } from '../domain/organization-notice-policy.ts';
 import {
   customTypeNameShape,
   decodeRequirementPolicy,
@@ -120,6 +121,11 @@ export function decodeTrackerManifest(value: unknown): TrackerDatabase | undefin
     const requirementPolicy =
       s.requirementPolicy === undefined ? undefined : decodeRequirementPolicy(s.requirementPolicy);
     if (s.requirementPolicy !== undefined && !requirementPolicy) return;
+    const organizationNoticePolicies =
+      s.organizationNoticePolicies === undefined
+        ? undefined
+        : decodeOrganizationNoticePolicies(s.organizationNoticePolicies);
+    if (s.organizationNoticePolicies !== undefined && !organizationNoticePolicies) return;
     systems.push({
       id: s.id,
       name: s.name,
@@ -129,7 +135,8 @@ export function decodeTrackerManifest(value: unknown): TrackerDatabase | undefin
       ...(s.timeZone !== undefined ? { timeZone: s.timeZone } : {}),
       ...(organizationContacts ? { organizationContacts } : {}),
       ...(pendingEvidenceMoves?.length ? { pendingEvidenceMoves } : {}),
-      ...(requirementPolicy ? { requirementPolicy } : {})
+      ...(requirementPolicy ? { requirementPolicy } : {}),
+      ...(organizationNoticePolicies?.length ? { organizationNoticePolicies } : {})
     });
   }
   const ids = new Set(systems.map(system => system.id)),

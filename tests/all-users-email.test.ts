@@ -8,7 +8,8 @@ import {
   allUsersEmailBody,
   allUsersEmailMessageLimit,
   allUsersEmailRequest,
-  allUsersEmailSubject
+  allUsersEmailSubject,
+  groupEmailedOrganizations
 } from '../app/application/all-users-email.ts';
 import { readPageSource } from './page-source.ts';
 import { codeMatch } from './code-match.ts';
@@ -126,4 +127,29 @@ test('the Message box stops at the length the draft keeps, so nothing typed is c
     ),
     'a message at the limit is kept whole'
   );
+});
+
+test('an organization that is not emailed directly gets the message once at its group email', () => {
+  const people = [
+      { systemId: 's1', email: 'a@example.mil', disabled: false, organization: 'GOV' },
+      { systemId: 's1', email: 'b@example.mil', disabled: false, organization: 'LM' },
+      { systemId: 's1', email: '', disabled: false, organization: 'LM' },
+      { systemId: 's1', email: 'c@example.mil', disabled: true, organization: 'NGC' }
+    ],
+    policies = [
+      { organization: 'lm', groupEmails: ['LM-Accounts@example.mil'] },
+      { organization: 'NGC', groupEmails: ['ngc@example.mil'] }
+    ];
+  assert.deepEqual(activeUserEmails(people, 's1', policies), [
+    'a@example.mil',
+    'lm-accounts@example.mil'
+  ]);
+  assert.equal(activeUsersWithoutEmail(people, 's1', policies), 0);
+  assert.deepEqual(
+    groupEmailedOrganizations(people, 's1', policies).map(policy => policy.organization),
+    ['lm']
+  );
+  assert.deepEqual(allUsersEmailBatches(people, 's1', policies), [
+    ['a@example.mil', 'lm-accounts@example.mil']
+  ]);
 });
