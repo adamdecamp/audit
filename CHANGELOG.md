@@ -12,6 +12,7 @@ All operator copies of A.U.D.I.T. must be upgraded together. Once a newer releas
 - Manual evidence uploads and receipts now go through the launcher's evidence router.
 - **Interface fixes.** Contact Users opens on the evidence type with the most users to contact and shows a count beside each type. Add User holds its button with a reason when a SAAR cannot be read. Access Roles are checkboxes instead of a Ctrl+click list. Manage Systems has visible labels and says which field is missing. Column switches appear only for columns that can show. Dark Mode buttons and column switches have proper contrast. Escape from a menu returns focus to its button.
 - **First-run setup.** A new workstation sees three numbered steps (add a system, map its folder, add users), each with its own button, in place of empty tiles and an empty chart. Unavailable buttons say why on hover, and Operator Directory and Recovery Center are shown only in the Windows app.
+- **New look, step 1.** Design tokens for colour, type, spacing, corner radii and shadows. Segoe UI with even-width figures, nothing smaller than 12 px, warm paper background, one navy action colour (gold is no longer a button colour), flat sections with thin rules, and status colours shared by light and dark mode. Colour schemes still re-tint the navy.
 
 ## 1.5.0
 
