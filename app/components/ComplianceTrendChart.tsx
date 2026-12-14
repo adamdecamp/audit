@@ -94,6 +94,16 @@ export function ComplianceTrendChart({
     } catch {}
   };
   const trend = useMemo(() => complianceTrend(users, months), [users, months]);
+  // A line needs two weeks. With less history than that over the longest range (always, for an Organization Status
+  // File), the panel is one line: today's figure and why there is no line yet.
+  const hasLine = useMemo(
+    () =>
+      !statusFile &&
+      complianceTrend(users, trendRanges.at(-1)!).points.filter(
+        point => point.percent !== undefined
+      ).length > 1,
+    [users, statusFile]
+  );
   const { points, startDay, endDay } = trend,
     plotted = points
       .map((point, index) => ({ point, index }))
@@ -157,6 +167,26 @@ export function ComplianceTrendChart({
       : trend.historyStartedOn > dateOfDay(startDay)
         ? `Recorded history starts ${longDate(trend.historyStartedOn)}. Earlier dates have no line.`
         : '';
+  if (!hasLine)
+    return (
+      <section className="compliance-trend compact" aria-label="Compliance Trend">
+        <div className="compliance-trend-head">
+          <div>
+            <p className="eyebrow">Compliance Trend</p>
+            <strong>
+              {latest ? `${latest.point.percent}% Compliant Today` : 'No Users to Chart'}
+            </strong>
+            <small>
+              {users.length} active user{users.length === 1 ? '' : 's'}{' '}
+              {filtered ? 'shown by the User Directory filters' : 'in this system'}
+            </small>
+          </div>
+        </div>
+        <p className="hint">
+          {historyNote || 'The trend line appears once two or more weeks of history are recorded.'}
+        </p>
+      </section>
+    );
   return (
     <section
       className={`compliance-trend${collapsed ? ' collapsed' : ''}`}

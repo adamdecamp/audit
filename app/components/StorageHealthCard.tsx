@@ -10,7 +10,10 @@ const title = (status: StorageHealth['status']) =>
         : status === 'error'
           ? 'Storage Needs Attention'
           : 'Folder Not Mapped';
-const when = (value?: string) => (value ? new Date(value).toLocaleString() : '—');
+const when = (value?: string) =>
+  value
+    ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+    : undefined;
 
 /**
  * Mapped-folder storage status. An organization snapshot has no storage,
@@ -53,22 +56,19 @@ export function StorageHealthCard({
           <small>
             {health.message ??
               (health.status === 'unmapped'
-                ? 'Map this system folder to enable protected storage.'
-                : 'Database, Checksum, and Backup Status')}
+                ? "Map the system's folder to start saving records there."
+                : 'Records, checksum and backup are checked on each save.')}
           </small>
         </div>
       </div>
-      <div className="health-times">
-        <span>
-          Last Saved<b>{when(health.lastSaved)}</b>
-        </span>
-        <span>
-          Last Backup<b>{when(health.lastBackup)}</b>
-        </span>
-        <span>
-          Last Sync<b>{when(health.lastSync)}</b>
-        </span>
-      </div>
+      {/* One plain line of times rather than three labelled columns. */}
+      <p className="health-times">
+        {[
+          health.lastSaved ? `Saved ${when(health.lastSaved)}` : 'Not saved yet',
+          health.lastBackup ? `Backed up ${when(health.lastBackup)}` : 'No backup yet',
+          health.lastSync ? `Synced ${when(health.lastSync)}` : 'Never synced'
+        ].join(' · ')}
+      </p>
       {canVerify && (
         <button disabled={verifyDisabled} onClick={onVerify}>
           Verify Storage

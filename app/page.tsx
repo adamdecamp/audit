@@ -817,6 +817,14 @@ export default function Home() {
         onOpenWorkspace={() => void openLocalWorkspace()}
         onColorScheme={() => setModal('colors')}
         onRestore={() => void openRestore()}
+        onRecoveryCenter={() => void recovery.show()}
+        recoveryDisabledReason={
+          syncRunning
+            ? 'Wait for Sync to finish.'
+            : !recoveryRequest
+              ? 'Nothing is waiting for recovery.'
+              : undefined
+        }
         onContactUsers={() => openMessages('Missing')}
         onComplianceSnapshot={() => {
           setReportPreset(undefined);
@@ -853,13 +861,6 @@ export default function Home() {
           <RecoveryCenterLayer
             recovery={recovery}
             canWrite={canWrite}
-            disabledReason={
-              syncRunning
-                ? 'Wait for Sync to finish.'
-                : !recoveryRequest
-                  ? 'Nothing is waiting for recovery.'
-                  : undefined
-            }
             onRetrySync={() => void openSyncScope()}
           />
         </Suspense>

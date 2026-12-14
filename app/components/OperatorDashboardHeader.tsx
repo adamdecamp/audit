@@ -43,6 +43,9 @@ type Props = {
   onOpenWorkspace: () => void;
   onColorScheme: () => void;
   onRestore: () => void;
+  /** Opens the Recovery Center (Windows app only); the reason it cannot open now, if any. */
+  onRecoveryCenter?: () => void;
+  recoveryDisabledReason?: string;
   onComplianceSnapshot: () => void;
   /** Opens Contact Users: emails to individual users, organizations, or all users. */
   onContactUsers?: () => void;
@@ -239,6 +242,15 @@ export function OperatorDashboardHeader(props: Props) {
                   onClick={() => runMenuAction(props.onRestore)}
                 >
                   Restore Backup
+                </button>
+              )}
+              {props.portableHost && props.onRecoveryCenter && (
+                <button
+                  disabled={!!props.recoveryDisabledReason}
+                  title={props.recoveryDisabledReason}
+                  onClick={() => runMenuAction(props.onRecoveryCenter!)}
+                >
+                  Recovery Center
                 </button>
               )}
               <button onClick={() => runMenuAction(props.onColorScheme)}>Color Scheme</button>
