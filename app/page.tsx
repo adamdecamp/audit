@@ -879,32 +879,6 @@ export default function Home() {
           openMessages={openMessages}
         />
       )}
-      {system && setupStep !== 1 && setupStep !== 2 && (
-        <SystemRulesSummary
-          systemId={system.id}
-          systemName={system.name}
-          canEdit={canWrite && !snapshotView}
-          onEdit={() => setModal('systems')}
-        />
-      )}
-      {!setupStep && (
-        <ComplianceTrendChart
-          users={trendUsers}
-          filtered={trendUsers.length !== stats.activeUsers}
-          statusFile={Boolean(snapshotView)}
-        />
-      )}
-      {accessMode !== 'unselected' && !snapshotView && (
-        <section className="mode-switch">
-          <button
-            className="secondary"
-            disabled={syncRunning || sessionState !== 'active' || !rootFor(effectiveSelected)}
-            onClick={() => void switchAccessMode()}
-          >
-            {accessMode === 'full' ? 'Switch to Read-Only Access' : 'Switch to Full Access'}
-          </button>
-        </section>
-      )}
       <UserDirectory
         directory={{ ...directoryState, ...directoryView }}
         {...{
@@ -921,6 +895,21 @@ export default function Home() {
           openUser
         }}
       />
+      {system && setupStep !== 1 && setupStep !== 2 && (
+        <SystemRulesSummary
+          systemId={system.id}
+          systemName={system.name}
+          canEdit={canWrite && !snapshotView}
+          onEdit={() => setModal('systems')}
+        />
+      )}
+      {!setupStep && (
+        <ComplianceTrendChart
+          users={trendUsers}
+          filtered={trendUsers.length !== stats.activeUsers}
+          statusFile={Boolean(snapshotView)}
+        />
+      )}
       {canWrite && syncScopeOpen && (
         <SyncScopeDialog
           effectiveSelected={effectiveSelected}

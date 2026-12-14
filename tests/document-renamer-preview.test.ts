@@ -212,15 +212,19 @@ test('the manual Document Renamer button is removed while both Sync modes retain
       new URL('../app/components/OperatorDashboardHeader.tsx', import.meta.url),
       'utf8'
     ),
-    toolbarStart = header.indexOf('<section className="toolbar">');
-  assert.ok(toolbarStart >= 0, 'the toolbar is rendered by OperatorDashboardHeader');
-  const toolbar = header.slice(toolbarStart, header.indexOf('</section>', toolbarStart));
+    toolbarStart = header.indexOf('<header className="app-bar">');
+  assert.ok(toolbarStart >= 0, 'the app bar and toolbar are rendered by OperatorDashboardHeader');
+  // The app bar (with the menus) and the toolbar (with the system picker and daily actions) together.
+  const toolbar = header.slice(
+    toolbarStart,
+    header.indexOf('</section>', header.indexOf('<section className="toolbar">'))
+  );
   assert.ok(
     toolbar.length > 500 &&
       /Information System/.test(toolbar) &&
       /User Administration/.test(toolbar) &&
       /System Tools/.test(toolbar),
-    'the toolbar section was found, so the checks below are not vacuous'
+    'the app bar and toolbar were found, so the checks below are not vacuous'
   );
   codeDoesNotMatch(toolbar, /Document Renamer/);
   codeDoesNotMatch(toolbar, /setModal\('renamer'\)/);

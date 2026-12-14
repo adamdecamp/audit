@@ -43,10 +43,8 @@ test('lease contention identifies the verified operator without exposing a sessi
 test('the dashboard can switch between Read-Only and Full Access without restarting', () => {
   // Switching both ways on the whole page is run in tests/page-access-and-display.test.ts.
   // The launcher switching back to Full Access is run in tests/LauncherRoutingTests.cs.
-  assert.match(
-    styles,
-    /\.mode-switch \.secondary\{background:#fff;color:var\(--rc-17654f,#17654f\)/
-  );
+  // The switch sits in the Session menu with the other session controls; its menu opens to the left of the bar's end.
+  assert.match(styles, /\.session-menu>div\{right:0;left:auto;width:250px\}/);
 });
 
 test('Full Access requires startup integrity verification and safely falls back to Read-Only', () => {
