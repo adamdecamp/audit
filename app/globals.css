@@ -134,3 +134,4 @@ small{font-size:var(--text-caption)}
 /* Narrow windows: status, organization and role fold into the user cell, and the table scrolls with the page. */
 .row-facts{display:none}@media(max-width:900px){.directory .col-facts{display:none}.directory .row-facts{display:block;margin-top:2px;color:var(--ink-muted)}.directory .table-wrap{max-height:none}}
 .status-date{display:block;margin-top:2px;color:var(--ink-muted);font-size:var(--text-caption);white-space:nowrap}
+p.health-times{display:block;margin:0;color:var(--ink-muted);font-size:var(--text-small)}

@@ -8,6 +8,8 @@ export type SessionChangeSummary = {
 };
 
 export function SessionChangeIndicator({ summary }: { summary: SessionChangeSummary }) {
+  // With nothing to report (Read-Only Access, or no folder mapped yet) the line is left out rather than saying so.
+  if (summary.state === 'unavailable' && !summary.message) return null;
   const label =
     summary.state === 'clean'
       ? 'No Local Changes'
@@ -23,10 +25,10 @@ export function SessionChangeIndicator({ summary }: { summary: SessionChangeSumm
   const detail =
     summary.message ??
     (summary.state === 'pending'
-      ? `${summary.databaseChangePending ? 'Database changes pending' : 'Database unchanged'} · ${summary.pendingEvidenceCount ?? 0} evidence file${summary.pendingEvidenceCount === 1 ? '' : 's'} pending`
+      ? `${summary.databaseChangePending ? 'Records changed' : 'Records unchanged'} · ${summary.pendingEvidenceCount ?? 0} evidence file${summary.pendingEvidenceCount === 1 ? '' : 's'} waiting. Commit Session publishes them.`
       : summary.state === 'clean' && summary.lastCommittedAt
         ? `Committed ${new Date(summary.lastCommittedAt).toLocaleString()}`
-        : 'Protected local workspace status');
+        : 'Changes you make are kept here until you commit them.');
   return (
     <div className={`session-change-indicator ${summary.state}`} role="status">
       <span />

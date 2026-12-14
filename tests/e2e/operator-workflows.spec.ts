@@ -203,7 +203,7 @@ test('a color scheme applies at once, closes without a prompt, and is remembered
   expect(await shownBrandColor()).toBe('#274874');
 });
 
-test('the compliance trend chart offers 3, 6, 9, and 12 months and reflects an organization status file', async ({
+test('the compliance trend is one line for an organization status file, which has no history', async ({
   page
 }) => {
   const statusPackage = await createOrganizationStatusPackage(snapshotPayload);
@@ -219,27 +219,13 @@ test('the compliance trend chart offers 3, 6, 9, and 12 months and reflects an o
   const trend = page.getByRole('region', { name: 'Compliance Trend' });
   await expect(trend).toBeVisible();
   await expect(trend.getByText(/% Compliant Today$/)).toBeVisible();
-  await expect(trend.getByText(/of 1 user\)/)).toBeVisible();
+  await expect(trend.getByText(/1 active user in this system/)).toBeVisible();
   await expect(
     trend.getByText(/An Organization Status File holds today.s status only/)
   ).toBeVisible();
-  await expect(trend.getByRole('button', { name: '6 Months' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
-  for (const months of [3, 9, 12]) {
-    await trend.getByRole('button', { name: `${months} Months` }).click();
-    await expect(trend.getByRole('button', { name: `${months} Months` })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    await expect(trend.getByRole('slider')).toHaveAttribute(
-      'aria-label',
-      new RegExp(`over the last ${months} months`)
-    );
-  }
-  await trend.getByText('Show the Numbers').click();
-  await expect(trend.getByRole('columnheader', { name: 'Week Of' })).toBeVisible();
+  // The month choices and the chart need history; they are covered in tests/compliance-trend-chart.test.ts.
+  await expect(trend.getByRole('button', { name: '6 Months' })).toHaveCount(0);
+  await expect(trend.getByRole('slider')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Search User Directory' }).fill('no-match');
   await expect(trend.getByText('No Users to Chart')).toBeVisible();
 });

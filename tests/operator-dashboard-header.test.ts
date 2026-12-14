@@ -353,3 +353,17 @@ test('Sync is the one primary action, and Read-Only Access has no daily actions'
   open({ accessMode: 'read-only', canWrite: false });
   assert.equal(document.querySelector('.daily-actions')!.children.length, 0);
 });
+
+test('Recovery Center is in System Tools in the Windows app, and says why when it cannot open', () => {
+  const run = open({ onRecoveryCenter: () => void run.ran.push('recovery') });
+  assert.ok(menu('System Tools').contains(button('Recovery Center')));
+  fireEvent.click(button('Recovery Center'));
+  assert.equal(run.ran.at(-1), 'recovery');
+  cleanup();
+  open({ onRecoveryCenter: () => undefined, recoveryDisabledReason: 'Wait for Sync to finish.' });
+  assert.equal(button('Recovery Center').disabled, true);
+  assert.equal(button('Recovery Center').title, 'Wait for Sync to finish.');
+  cleanup();
+  open({ portableHost: false, onRecoveryCenter: () => undefined });
+  assert.ok(!hasButton('Recovery Center'), 'a browser session has no launcher recovery state');
+});

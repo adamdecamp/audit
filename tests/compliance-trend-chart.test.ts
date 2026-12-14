@@ -136,3 +136,16 @@ test('an Organization Status File says the chart has no history', async () => {
     /An Organization Status File holds today’s status only, so this chart has no history\./
   );
 });
+
+test('with less than two weeks of history the panel is one line, with no chart or month choices', async () => {
+  const today = { ...ames, complianceLog: [{ on: daysAgo(0), compliant: true }] } as UserRecord;
+  render(h(ComplianceTrendChart, { users: [today], filtered: false }));
+  await settle();
+  assert.ok(!screen.queryByRole('slider'), 'no chart');
+  assert.ok(!screen.queryByRole('group', { name: 'Months Shown' }), 'no month choices');
+  assert.match(document.body.textContent ?? '', /\d+% Compliant Today/);
+  cleanup();
+  render(h(ComplianceTrendChart, { users: [ames], filtered: false, statusFile: true }));
+  await settle();
+  assert.ok(!screen.queryByRole('slider'), 'an Organization Status File has no chart');
+});
