@@ -27,6 +27,11 @@ test('Add User explains every reason its button is still disabled', () => {
     'Storage Organization',
     'a valid Official Email'
   ]);
+  assert.deepEqual(
+    addUserBlockers({ ...ready, saarUnreadable: true }),
+    ['a SAAR whose form fields can be read (replace the file)'],
+    'an unreadable SAAR holds the button instead of failing after it is pressed'
+  );
   assert.deepEqual(addUserBlockers({ ...ready, unnameableKinds: ['SAAR'] }), [
     'a stored name for SAAR (check the name, organization, and evidence date)'
   ]);

@@ -126,7 +126,9 @@ function launch(draft: LauncherHandler = () => ({ operationId: 'op-7' })) {
 }
 
 const select = (label: string) => screen.getByLabelText(label) as unknown as HTMLSelectElement;
-const options = (label: string) => [...select(label).options].map(option => option.text);
+/** The options' names; an Artifact Type option also ends with how many users it would reach, which is left off. */
+const options = (label: string) =>
+  [...select(label).options].map(option => option.text.replace(/ · \d+$/, ''));
 const hints = () =>
   [...document.querySelectorAll('.hint')].map(hint => hint.textContent).join('\n');
 const summary = () => document.querySelector('.message-summary')?.textContent ?? '';
@@ -257,6 +259,28 @@ test('types and their display names follow the systems in scope', () => {
   assert.ok(!options('Artifact Type').includes('Badge Training'), 'Atlas has no such type');
   assert.equal(select('Artifact Type').value, 'SAAR', 'the selection falls back to a known type');
   assert.deepEqual(rows(), ['Brown, Patbrown@example.test · LMSAAR'], 'and so does the list');
+});
+
+test('opens on the type with the most users to contact, and counts each type', () => {
+  open({
+    users: [
+      person('1', 'Brown', 'brown@example.test', {
+        artifacts: [{ kind: 'SAAR', filename: `Brown_Pat_(LM)_GEN_SAAR_${daysAgo(30)}.pdf.zip` }]
+      } as Partial<UserRecord>),
+      person('2', 'Green', 'green@example.test', {
+        artifacts: [{ kind: 'SAAR', filename: `Green_Pat_(LM)_GEN_SAAR_${daysAgo(30)}.pdf.zip` }]
+      } as Partial<UserRecord>)
+    ]
+  });
+  // Nobody is missing a SAAR, so the window does not open on an empty SAAR list.
+  assert.notEqual(select('Artifact Type').value, 'SAAR');
+  assert.match(summary(), /^2 Recipients/);
+  const shown = [...select('Artifact Type').options].map(option => option.text);
+  assert.ok(shown.includes('SAAR · 0'), shown.join(', '));
+  assert.ok(
+    shown.some(text => /^DoD Cyber Cert · 2$/.test(text)),
+    shown.join(', ')
+  );
 });
 
 test('changing the status keeps the type when it still applies there', () => {

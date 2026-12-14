@@ -140,15 +140,25 @@ export type ShownDirectoryColumnsInput = {
   visible: UserRecord[];
 };
 
+/** The columns that apply to at least one listed user (all of them when nobody is listed). */
+export function applicableDirectoryColumns<Column extends readonly [string, string]>(
+  columns: readonly Column[],
+  visible: readonly UserRecord[]
+) {
+  return visible.length
+    ? columns.filter(([, kind]) => visible.some(u => requirementAppliesToUser(u, kind)))
+    : [...columns];
+}
+
 /**
  * The chosen columns, without those that apply to none of the listed users.
  */
 export function shownDirectoryColumns(context: ShownDirectoryColumnsInput) {
   const { shownColumnKinds, systemColumns, visible } = context;
-  const selectedColumns = systemColumns.filter(([, kind]) => shownColumnKinds.includes(kind));
-  return visible.length
-    ? selectedColumns.filter(([, kind]) => visible.some(u => requirementAppliesToUser(u, kind)))
-    : selectedColumns;
+  return applicableDirectoryColumns(
+    systemColumns.filter(([, kind]) => shownColumnKinds.includes(kind)),
+    visible
+  );
 }
 
 /** The Directory filter choices and the lists the selected system offers. */

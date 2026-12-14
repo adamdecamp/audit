@@ -34,7 +34,8 @@ test('shared evidence picker supports drag and drop plus File Explorer', () => {
   assert.match(picker, /input\.current\?\.click\(\)/);
   assert.match(picker, /accept=\{evidenceAccept\}/);
   // Only a required upload is badged; "Optional" next to a Missing requirement read as "not needed".
-  codeMatch(picker, /\(file\|\|required\)&&<b>\{file\?'Ready':'Required'\}<\/b>/);
+  codeMatch(picker, /\(file\|\|required\)&&\(/);
+  codeMatch(picker, /\{file\?\(unreadable\?"Can't Read":'Ready'\):'Required'\}/);
   codeDoesNotMatch(picker, /'Optional'/);
   // Read-only and archived records show no upload box at all.
   codeMatch(picker, /if\(disabled\)return null;/);

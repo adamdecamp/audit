@@ -67,6 +67,8 @@ export function addUserBlockers(input: {
   overrideSelected: boolean;
   overrideComment: string;
   saarReading: boolean;
+  /** The chosen SAAR's form fields could not be read. */
+  saarUnreadable?: boolean;
   /** Chosen files that cannot be given a stored name for the user as entered. */
   unnameableKinds?: readonly string[];
 }) {
@@ -84,6 +86,8 @@ export function addUserBlockers(input: {
   if (supporting.length && input.overrideSelected && !input.overrideComment.trim())
     blockers.push('an Override Justification');
   if (input.saarReading) blockers.push('the SAAR to finish reading');
+  if (input.saarUnreadable)
+    blockers.push('a SAAR whose form fields can be read (replace the file)');
   // A blank name or organization, or a missing privileged username, is already listed above and is why no stored
   // name can be made, so it is not listed twice.
   if (

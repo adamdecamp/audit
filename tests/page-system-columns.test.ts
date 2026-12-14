@@ -46,13 +46,12 @@ test('names and custom types saved in Manage Systems become the directory’s co
     'Badge Training'
   ]);
   assert.ok(!headings().includes('SAAR'), 'the display name replaces the built-in name');
+  // Only columns that apply to a listed user get a switch: nobody here is privileged, so the privileged-user
+  // columns, which would show nothing, have none.
   assert.deepEqual(chips(), [
     'Access Request*',
     'DoD Cyber*',
     'User Agreement*',
-    '8140 Memo*',
-    'PRIV Training*',
-    'DTA Training*',
     'Badge Training*'
   ]);
   if (!screen.queryAllByLabelText('Artifact Filter').length)

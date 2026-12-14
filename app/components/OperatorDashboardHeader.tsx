@@ -61,7 +61,12 @@ export function OperatorDashboardHeader(props: Props) {
       if (!menuGroup.current?.contains(event.target as Node)) setOpenMenu(null);
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpenMenu(null);
+      if (event.key !== 'Escape') return;
+      // Closing hides the item that had focus; give focus back to the menu's button rather than the page.
+      const menu = (document.activeElement as HTMLElement | null)?.closest('details.action-menu');
+      if (menu && menuGroup.current?.contains(menu))
+        menu.querySelector<HTMLElement>('summary')?.focus();
+      setOpenMenu(null);
     }
     document.addEventListener('pointerdown', outside);
     document.addEventListener('focusin', outside);

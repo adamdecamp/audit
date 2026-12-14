@@ -71,7 +71,7 @@ export function UserDirectory({
     privTypeFilter,
     artifactFilter,
     visible,
-    systemColumns,
+    columnChoices,
     shownColumnKinds,
     chooseColumns,
     shownColumns,
@@ -107,7 +107,7 @@ export function UserDirectory({
           Privileged: roleLabelFor('Privileged', effectiveSelected)
         }}
         dueSoonLabel={dueSoonLabelFor([effectiveSelected])}
-        directoryColumns={systemColumns}
+        directoryColumns={columnChoices}
         visibleColumnKinds={shownColumnKinds}
         setQuery={setQuery}
         setAccountFilter={setAccountFilter}

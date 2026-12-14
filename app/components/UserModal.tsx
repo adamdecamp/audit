@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useMarkSaved } from './AccessibleModal.tsx';
 import { ExtractionProvenancePanel } from './ExtractionProvenancePanel.tsx';
 import { EvidenceFilePicker } from './EvidenceFilePicker.tsx';
+import { RoleCheckboxes } from './RoleCheckboxes.tsx';
 import { requestConfirmation } from './ConfirmationCenter.tsx';
 import { notify } from './NotificationCenter.tsx';
 import { InputError } from '../lib/input-error.ts';
@@ -1147,21 +1148,11 @@ export function UserModal({
               )}
               {modify && (
                 <>
-                  <label>
-                    Roles
-                    <select
-                      multiple
-                      value={draft.roles}
-                      onChange={e =>
-                        setDraftRoles(Array.from(e.target.selectedOptions, o => o.value))
-                      }
-                    >
-                      <option value="General">{roleLabelFor('General', draft.systemId)}</option>
-                      <option value="Privileged">
-                        {roleLabelFor('Privileged', draft.systemId)}
-                      </option>
-                    </select>
-                  </label>
+                  <RoleCheckboxes
+                    roles={draft.roles}
+                    systemId={draft.systemId}
+                    onChange={setDraftRoles}
+                  />
                   <label>
                     Privileged User Type(s)
                     <input

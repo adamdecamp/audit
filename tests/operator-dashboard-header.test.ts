@@ -132,6 +132,15 @@ test('an open menu closes on a click or focus elsewhere, and on Escape', () => {
   }
 });
 
+test('Escape from a menu item gives focus back to the menu button', () => {
+  open();
+  fireEvent.click(screen.getByText('User Administration'));
+  button('Manage Systems').focus();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  assert.deepEqual(openMenus(), []);
+  assert.equal(document.activeElement?.textContent, 'User Administration');
+});
+
 test('Full Access offers the daily actions and every menu item', () => {
   const run = open({ pendingCleanupCount: 3 });
   assert.equal(

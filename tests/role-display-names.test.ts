@@ -105,14 +105,9 @@ test('screens show role names while stored roles, SAAR markers, and the audit lo
     /\{u\.roles\.map\(r=><span key=\{r\}>\{roleLabelFor\(r,u\.systemId\)\}<\/span>\)\}/
   );
   // The directory's role filter is rendered in tests/directory-header.test.ts.
-  codeMatch(
-    modal,
-    /<option value="General">\{roleLabelFor\('General',draft\.systemId\)\}<\/option>/
-  );
-  codeMatch(
-    addUser,
-    /<option value="Privileged">\{roleLabelFor\('Privileged',system\.id\)\}<\/option>/
-  );
+  // The Access Roles checkboxes are named by roleLabelFor; tests/user-modal.test.ts renders them.
+  codeMatch(modal, /<RoleCheckboxes roles=\{draft\.roles\}systemId=\{draft\.systemId\}/);
+  codeMatch(addUser, /<RoleCheckboxes roles=\{u\.roles\}systemId=\{system\.id\}/);
   codeMatch(
     modal,
     /changed roles from \$\{user\.roles\.join\(', '\)\|\|'none'\} to \$\{draft\.roles\.join\(', '\)\|\|'none'\}/,

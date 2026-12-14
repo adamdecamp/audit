@@ -15,7 +15,8 @@ export function EvidenceFilePicker({
   required = true,
   canonicalName,
   nameUnavailable = false,
-  nameWarning
+  nameWarning,
+  unreadable = false
 }: {
   kind: string;
   /** What the system calls this type; the stored type name by default. */ label?: string;
@@ -28,6 +29,8 @@ export function EvidenceFilePicker({
   nameUnavailable?: boolean;
   /** Shown when the stored name differs from what the chosen file says about itself. */
   nameWarning?: string;
+  /** The chosen file was opened but could not be read, so it cannot be stored as it is. */
+  unreadable?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null),
     [dragging, setDragging] = useState(false);
@@ -73,11 +76,15 @@ export function EvidenceFilePicker({
     >
       <div className="evidence-picker-head">
         <strong>{label}</strong>
-        {(file || required) && <b>{file ? 'Ready' : 'Required'}</b>}
+        {(file || required) && (
+          <b className={file && unreadable ? 'unreadable' : undefined}>
+            {file ? (unreadable ? "Can't Read" : 'Ready') : 'Required'}
+          </b>
+        )}
       </div>
       <p>
         {file?.name || 'Drag and drop a PDF or one-PDF ZIP here, or browse with File Explorer.'}
-        {canonicalName && (
+        {canonicalName && !unreadable && (
           <small>
             Document Renamer validated this upload. It will be stored as {canonicalName}.
           </small>
