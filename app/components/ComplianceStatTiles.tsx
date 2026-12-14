@@ -21,6 +21,8 @@ export function ComplianceStatTiles({
   showCompliance: (value: string) => void;
   openMessages: (state: NotificationState) => void;
 }) {
+  // A tile shows its colour only when it counts someone, so a zero reads as quiet rather than as an alarm.
+  const tile = (tone: string, count: number) => `stat-card ${tone}${count ? '' : ' zero'}`;
   return (
     <section className="stats">
       <article>
@@ -28,30 +30,39 @@ export function ComplianceStatTiles({
         <strong>{stats.activeUsers}</strong>
         <small>{system ? `In ${system.name}` : 'No System Selected'}</small>
       </article>
-      <button className="stat-card ok" onClick={() => showCompliance(complianceLabels.compliant)}>
+      <button
+        className={tile('ok', stats.compliantUsers)}
+        onClick={() => showCompliance(complianceLabels.compliant)}
+      >
         <span>Compliant Users</span>
         <strong>{stats.compliantUsers}</strong>
         <small>All Required Artifacts Current</small>
       </button>
       <button
-        className="stat-card bad"
+        className={tile('bad', stats.nonCompliantUsers)}
         onClick={() => showCompliance(complianceLabels.notCompliant)}
       >
         <span>Non-Compliant Users</span>
         <strong>{stats.nonCompliantUsers}</strong>
         <small>One or More Missing or Overdue</small>
       </button>
-      <button className="stat-card due-soon" onClick={() => openMessages('Due Within 30 Days')}>
+      <button
+        className={tile('due-soon', stats.due.users)}
+        onClick={() => openMessages('Due Within 30 Days')}
+      >
         <span>Users {dueSoonLabelFor([effectiveSelected])}</span>
         <strong>{stats.due.users}</strong>
         <small>{issueItemsLabel(stats.due, 'due')}</small>
       </button>
-      <button className="stat-card overdue-card" onClick={() => openMessages('Overdue')}>
+      <button
+        className={tile('overdue-card', stats.overdue.users)}
+        onClick={() => openMessages('Overdue')}
+      >
         <span>Users Overdue</span>
         <strong>{stats.overdue.users}</strong>
         <small>{issueItemsLabel(stats.overdue, 'overdue')}</small>
       </button>
-      <button className="stat-card bad" onClick={() => openMessages('Missing')}>
+      <button className={tile('bad', stats.missing.users)} onClick={() => openMessages('Missing')}>
         <span>Users Missing Items</span>
         <strong>{stats.missing.users}</strong>
         <small>{issueItemsLabel(stats.missing, 'missing')}</small>

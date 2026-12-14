@@ -3,9 +3,10 @@
 import { systemRulesHeadline, systemRulesSummary } from '../application/system-rules-summary.ts';
 
 /**
- * The selected system's own rules, shown up front on the dashboard: what each user must hold, how often it renews,
+ * The selected system's own rules, shown on the dashboard: what each user must hold, how often it renews,
  * the Due Soon window, archive retention, and any custom evidence types. A.U.D.I.T. lets every system set these, so
- * an operator can see at a glance which rules the numbers below are measured against.
+ * an operator can see which rules the numbers are measured against. It sits under the User Directory with the
+ * requirement list folded away, since it is reference rather than daily work.
  */
 export function SystemRulesSummary({
   systemId,
@@ -32,15 +33,18 @@ export function SystemRulesSummary({
           </button>
         )}
       </div>
-      <ul className="system-rules-list" aria-label="Required Evidence">
-        {summary.requirements.map(rule => (
-          <li key={rule.kind}>
-            <strong>{rule.label}</strong>
-            <span>{rule.who}</span>
-            <span>{rule.renewal}</span>
-          </li>
-        ))}
-      </ul>
+      <details className="system-rules-detail">
+        <summary>Show each requirement</summary>
+        <ul className="system-rules-list" aria-label="Required Evidence">
+          {summary.requirements.map(rule => (
+            <li key={rule.kind}>
+              <strong>{rule.label}</strong>
+              <span>{rule.who}</span>
+              <span>{rule.renewal}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
       {summary.customTypes.length > 0 && (
         <p className="system-rules-custom">
           Custom types:{' '}

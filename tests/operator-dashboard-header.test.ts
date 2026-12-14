@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { SystemRecord } from '../app/domain/tracker-models.ts';
 
 // The dashboard header and toolbar, rendered in a jsdom page: the brand, the daily actions each access mode offers,
-// the read-only banner, the system picker, and the three action menus.
+// the read-only banner, the system picker, the three action menus, and the Session menu.
 
 const { OperatorDashboardHeader } = await import('../app/components/OperatorDashboardHeader.tsx');
 type Props = ComponentProps<typeof OperatorDashboardHeader>;
@@ -91,7 +91,7 @@ test('the header names the application, its edition, and its logo, and opens the
   const logo = screen.getByRole('img');
   assert.equal(logo.getAttribute('src'), '/audit-icon.png');
   assert.match(logo.getAttribute('alt')!, /verified document under a magnifying glass/);
-  const guide = screen.getByRole('link', { name: /Open the User Guide/ });
+  const guide = screen.getByRole('link', { name: 'User Guide' });
   assert.equal(guide.getAttribute('href'), '/user-guide');
   assert.equal(guide.getAttribute('target'), '_blank');
   assert.equal(guide.getAttribute('rel'), 'noopener noreferrer');
@@ -118,7 +118,7 @@ test('one action menu opens at a time, and choosing an item closes it and runs t
 
 test('an open menu closes on a click or focus elsewhere, and on Escape', () => {
   open();
-  const elsewhere = button('Log Off');
+  const elsewhere = button('Sync');
   for (const leave of [
     () => fireEvent.pointerDown(elsewhere),
     () => fireEvent.focusIn(elsewhere),
@@ -201,11 +201,15 @@ test('Read-Only Access offers only what reads, and a banner to switch to Full Ac
     assert.ok(hasButton(name), `${name} is still offered`);
   const banner = document.querySelector('.read-only-banner')!;
   assert.equal(banner.getAttribute('role'), 'status');
-  fireEvent.click(button('Switch to Full Access'));
-  assert.deepEqual(run.ran, ['switch access']);
+  // The banner and the Session menu both offer the switch.
+  const switches = () =>
+    screen.getAllByRole('button', { name: 'Switch to Full Access' }) as HTMLButtonElement[];
+  assert.equal(switches().length, 2);
+  for (const control of switches()) fireEvent.click(control);
+  assert.deepEqual(run.ran, ['switch access', 'switch access']);
   cleanup();
   open({ accessMode: 'read-only', canWrite: false, switchAccessDisabled: true });
-  assert.equal(button('Switch to Full Access').disabled, true);
+  assert.ok(switches().every(control => control.disabled));
   cleanup();
   open({ accessMode: 'read-only', canWrite: false, onSwitchAccess: undefined });
   assert.ok(!hasButton('Switch to Full Access'));
@@ -312,4 +316,40 @@ test('a disabled action says why, and an available one has no tooltip', () => {
 test('the local change indicator shows under the toolbar', () => {
   open({ sessionChanges: { state: 'pending' } });
   assert.ok(screen.getByText('Changes Pending Commit'));
+});
+
+test('the Session menu holds the folder, commit, access switch, theme and log off', () => {
+  const run = open();
+  const session = menu('Session');
+  for (const [name, ran] of [
+    ['Map System Folder', 'map'],
+    ['Commit Session', 'commit'],
+    ['Switch to Read-Only Access', 'switch access'],
+    ['Dark Mode', 'theme'],
+    ['Log Off', 'log off']
+  ]) {
+    assert.ok(session.contains(button(name)), `${name} is in the Session menu`);
+    fireEvent.click(session.querySelector('summary')!);
+    fireEvent.click(button(name));
+    assert.deepEqual(openMenus(), [], `${name} closes the menu`);
+    assert.equal(run.ran.at(-1), ran);
+  }
+  assert.equal(button('Dark Mode').getAttribute('aria-pressed'), 'false');
+  assert.match(session.textContent!, /Version 9\.9\.9/);
+  assert.match(session.textContent!, /Folder ATLAS/);
+  cleanup();
+  open({ dark: true, folderName: undefined });
+  assert.equal(button('Light Mode').getAttribute('aria-pressed'), 'true');
+  assert.match(menu('Session').textContent!, /No folder mapped/);
+});
+
+test('Sync is the one primary action, and Read-Only Access has no daily actions', () => {
+  open();
+  assert.deepEqual(
+    [...document.querySelectorAll('button.primary')].map(item => item.textContent),
+    ['Sync']
+  );
+  cleanup();
+  open({ accessMode: 'read-only', canWrite: false });
+  assert.equal(document.querySelector('.daily-actions')!.children.length, 0);
 });

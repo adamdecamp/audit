@@ -76,7 +76,7 @@ test('opens every dashboard menu without blanking the application', async ({ pag
 
 test('keeps the user guide reachable and branded', async ({ page }) => {
   await page.goto('/');
-  const guide = page.getByRole('link', { name: 'Open the User Guide' });
+  const guide = page.getByRole('link', { name: 'User Guide', exact: true });
   await expect(guide).toHaveAttribute('href', '/user-guide');
   await page.goto('/user-guide');
   await expect(page).toHaveURL(/\/user-guide$/);
