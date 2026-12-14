@@ -1,0 +1,16 @@
+# Changelog
+
+All operator copies of A.U.D.I.T. must be upgraded together. Once a newer release saves a shared system, older releases refuse to open it.
+
+## 1.6.0 (unreleased)
+
+- **Group emails for organizations.** A system can record one to four group emails per organization in Organization Contacts. Users in that organization are no longer emailed directly; instead, A.U.D.I.T. prepares one Organization Notice (a PDF stored in Reports, an audit entry, and one Outlook draft to the group email). The database format moves to v12, so 1.5.0 cannot open a system saved by 1.6.0.
+- **Contact Users** replaces the notifications window, with individual, organization, and all-users views and optional batching by organization.
+- **Evidence requirements.** DOE and NNSA starting points in the requirement editor, and a per-system revalidation period for SAARs.
+- **Speed.** Faster User Directory, audit log, Sync, Save, Sync Review, and trend chart; the first save of a new system no longer waits about 15 seconds.
+- **Fixes.** Multi-word privileged SAAR names, the stored name shown live, files locked by another program, short reporting windows, a pending privilege change leaking into other User Record saves, and Outlook draft subject checks.
+- Manual evidence uploads and receipts now go through the launcher's evidence router.
+
+## 1.5.0
+
+Earlier releases are not recorded here.
