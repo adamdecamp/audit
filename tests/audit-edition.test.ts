@@ -146,7 +146,7 @@ test('the dashboard shows the selected system’s own rules up front, with an ed
   const page = readPageSource();
   codeMatch(
     page,
-    /\{system&&<SystemRulesSummary systemId=\{system\.id\} systemName=\{system\.name\} canEdit=\{canWrite&&!snapshotView\} onEdit=\{\(\)=>setModal\('systems'\)\}\/>\}\r?\n <ComplianceTrendChart/,
+    /\{system&&setupStep!==1&&setupStep!==2&&\(\s*<SystemRulesSummary systemId=\{system\.id\} systemName=\{system\.name\} canEdit=\{canWrite&&!snapshotView\} onEdit=\{\(\)=>setModal\('systems'\)\}\/>\s*\)\}\s*\{!setupStep&&\(\s*<ComplianceTrendChart/,
     'above the trend chart, editable only with Full Access and never from a status file'
   );
 });

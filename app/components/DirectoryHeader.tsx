@@ -132,6 +132,8 @@ export function DirectoryHeader(props: DirectoryHeaderProps) {
         : Array.from(new Set([...props.visibleColumnKinds, kind]))
     );
   };
+  const noSystem = 'Add an information system first.',
+    noUsers = 'Add users first.';
   const allColumnsShown = props.directoryColumns.every(([, kind]) =>
     props.visibleColumnKinds.includes(kind)
   );
@@ -144,21 +146,41 @@ export function DirectoryHeader(props: DirectoryHeaderProps) {
         </div>
         {/* Organization Contacts is one click away for every session, including read-only ones. */}
         <div className="directory-actions">
-          <button disabled={!props.hasSystem} onClick={props.onContacts}>
+          <button
+            disabled={!props.hasSystem}
+            title={props.hasSystem ? undefined : noSystem}
+            onClick={props.onContacts}
+          >
             Organization Contacts
           </button>
           {props.canWrite && (
             <>
-              <button disabled={!props.hasSystem || !props.hasUsers} onClick={props.onSnapshot}>
+              <button
+                disabled={!props.hasSystem || !props.hasUsers}
+                title={!props.hasSystem ? noSystem : !props.hasUsers ? noUsers : undefined}
+                onClick={props.onSnapshot}
+              >
                 Share with Organizations
               </button>
               <button
                 disabled={!props.hasSystem || !props.hasVisibleUsers}
+                title={
+                  !props.hasSystem
+                    ? noSystem
+                    : !props.hasVisibleUsers
+                      ? 'No users are listed to export.'
+                      : undefined
+                }
                 onClick={props.onExport}
               >
                 Export CSV
               </button>
-              <button className="primary" disabled={!props.hasSystem} onClick={props.onAdd}>
+              <button
+                className="primary"
+                disabled={!props.hasSystem}
+                title={props.hasSystem ? undefined : noSystem}
+                onClick={props.onAdd}
+              >
                 + Add User
               </button>
             </>

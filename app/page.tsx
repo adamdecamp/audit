@@ -80,6 +80,7 @@ import type { ContactView } from './components/MessageAutomation.tsx';
 import { useDirectoryState, useDirectoryView } from './hooks/useDirectoryState.ts';
 import { UserDirectory } from './components/UserDirectory.tsx';
 import { SyncScopeDialog } from './components/SyncScopeDialog.tsx';
+import { SetupSteps, type SetupStep } from './components/SetupSteps.tsx';
 import { useDisplayPreferences } from './hooks/useDisplayPreferences.ts';
 import { useSyncJobCheckpoint } from './hooks/useSyncJobCheckpoint.ts';
 import { createLastResultsSession } from './services/last-results-session.ts';
@@ -757,6 +758,17 @@ export default function Home() {
   useStartAnotherSync(openSyncScope);
   const exportDirectoryCsv = () =>
     exportFilteredDirectoryCsv(system, visible, { ...directoryState, ...directoryView });
+  // First-run guide until the selected system is mapped and, with Full Access, has users.
+  const setupStep: SetupStep | 0 =
+    accessMode === 'unselected' || snapshotView
+      ? 0
+      : !system
+        ? 1
+        : !folderNames[effectiveSelected]
+          ? 2
+          : canWrite && !systemUsers.length
+            ? 3
+            : 0;
   return (
     <main
       className={['app', dark ? 'dark' : '', accessMode === 'read-only' ? 'read-only-mode' : '']
@@ -815,6 +827,18 @@ export default function Home() {
           syncRunning || sessionState !== 'active' || !rootFor(effectiveSelected)
         }
       />
+      {setupStep > 0 && (
+        <SetupSteps
+          step={setupStep as SetupStep}
+          canWrite={accessMode === 'full'}
+          systemName={system?.name}
+          busy={syncRunning || sessionState === 'starting'}
+          onAddSystem={() => setModal('systems')}
+          onMap={() => void mapFolder()}
+          onAddUser={() => setModal('add')}
+          onSync={() => void openSyncScope()}
+        />
+      )}
       <StorageHealthCard
         health={health}
         snapshot={snapshotView}
@@ -824,12 +848,18 @@ export default function Home() {
         }
         onVerify={() => void verifyStorage()}
       />
-      {!snapshotView && (
+      {!snapshotView && trackerWindow().__portableHost && (
         <Suspense fallback={null}>
           <RecoveryCenterLayer
             recovery={recovery}
             canWrite={canWrite}
-            disabled={syncRunning || !recoveryRequest || !trackerWindow().__portableHost}
+            disabledReason={
+              syncRunning
+                ? 'Wait for Sync to finish.'
+                : !recoveryRequest
+                  ? 'Nothing is waiting for recovery.'
+                  : undefined
+            }
             onRetrySync={() => void openSyncScope()}
           />
         </Suspense>
@@ -840,14 +870,16 @@ export default function Home() {
         onDismiss={() => setProcessing(null)}
         onClearHistory={clearOperationHistory}
       />
-      <ComplianceStatTiles
-        stats={stats}
-        system={system}
-        effectiveSelected={effectiveSelected}
-        showCompliance={showCompliance}
-        openMessages={openMessages}
-      />
-      {system && (
+      {!setupStep && (
+        <ComplianceStatTiles
+          stats={stats}
+          system={system}
+          effectiveSelected={effectiveSelected}
+          showCompliance={showCompliance}
+          openMessages={openMessages}
+        />
+      )}
+      {system && setupStep !== 1 && setupStep !== 2 && (
         <SystemRulesSummary
           systemId={system.id}
           systemName={system.name}
@@ -855,11 +887,13 @@ export default function Home() {
           onEdit={() => setModal('systems')}
         />
       )}
-      <ComplianceTrendChart
-        users={trendUsers}
-        filtered={trendUsers.length !== stats.activeUsers}
-        statusFile={Boolean(snapshotView)}
-      />
+      {!setupStep && (
+        <ComplianceTrendChart
+          users={trendUsers}
+          filtered={trendUsers.length !== stats.activeUsers}
+          statusFile={Boolean(snapshotView)}
+        />
+      )}
       {accessMode !== 'unselected' && !snapshotView && (
         <section className="mode-switch">
           <button

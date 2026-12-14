@@ -143,9 +143,11 @@ export function UserDirectory({
         />
         {!visible.length && (
           <div className="empty">
-            {system
-              ? 'No users match these filters.'
-              : 'Add an information system in Manage Systems to begin.'}
+            {!system
+              ? 'Add an information system in Manage Systems to begin.'
+              : systemUsers.length
+                ? 'No users match these filters.'
+                : 'No users yet. Add a user from their SAAR, or run Sync to read the evidence folders.'}
           </div>
         )}
         <DirectoryPagination
