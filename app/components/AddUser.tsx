@@ -539,35 +539,38 @@ export function AddUser({
         Destination: {system.name} mapped folder / Organizations / storage organization / user. ZIP
         filenames preserve the evidence name so Missing and Overdue checks continue to work.
       </p>
-      {!saving && (!complete || saarPrefill?.state === 'reading') && (
-        <p className="add-user-blockers" role="status">
-          Still needed to add this user:{' '}
-          {addUserBlockers({
-            last: u.last,
-            first: u.first,
-            organization: u.organization,
-            emailValid: validEmail(u.email),
-            privilegedNeeded: needsPrivilegedAccount,
-            privilegedValid:
-              u.privilegedUsernames.length > 0 &&
-              u.privilegedUsernames.every(validPrivilegedUsername),
-            missingKinds: evidenceGate.missingKinds,
-            overrideSelected: missingEvidenceOverride,
-            overrideComment: overrideJustification,
-            saarReading: saarPrefill?.state === 'reading',
-            saarUnreadable: !!saarPrefill?.unreadable,
-            unnameableKinds
-          }).join('; ')}
-          .
-        </p>
-      )}
-      <button
-        className="primary full"
-        disabled={!complete || saving || saarPrefill?.state === 'reading'}
-        onClick={() => void submit()}
-      >
-        {saving ? 'Validating and Storing…' : 'Add User'}
-      </button>
+      {/* The blockers and Add User stay in view at the bottom of the dialog while the form scrolls. */}
+      <div className="dialog-footer">
+        {!saving && (!complete || saarPrefill?.state === 'reading') && (
+          <p className="add-user-blockers" role="status">
+            Still needed to add this user:{' '}
+            {addUserBlockers({
+              last: u.last,
+              first: u.first,
+              organization: u.organization,
+              emailValid: validEmail(u.email),
+              privilegedNeeded: needsPrivilegedAccount,
+              privilegedValid:
+                u.privilegedUsernames.length > 0 &&
+                u.privilegedUsernames.every(validPrivilegedUsername),
+              missingKinds: evidenceGate.missingKinds,
+              overrideSelected: missingEvidenceOverride,
+              overrideComment: overrideJustification,
+              saarReading: saarPrefill?.state === 'reading',
+              saarUnreadable: !!saarPrefill?.unreadable,
+              unnameableKinds
+            }).join('; ')}
+            .
+          </p>
+        )}
+        <button
+          className="primary full"
+          disabled={!complete || saving || saarPrefill?.state === 'reading'}
+          onClick={() => void submit()}
+        >
+          {saving ? 'Validating and Storing…' : 'Add User'}
+        </button>
+      </div>
     </>
   );
 }

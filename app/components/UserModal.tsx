@@ -1186,13 +1186,15 @@ export function UserModal({
               )}
             </div>
           )}
-          <button
-            className="primary full"
-            disabled={!complete || saving || deleteRequested}
-            onClick={() => void submit()}
-          >
-            {saving ? 'Validating and Storing…' : 'Submit'}
-          </button>
+          <div className="dialog-footer">
+            <button
+              className="primary full"
+              disabled={!complete || saving || deleteRequested}
+              onClick={() => void submit()}
+            >
+              {saving ? 'Validating and Storing…' : 'Submit'}
+            </button>
+          </div>
           <section className="danger-zone">
             <label className="danger-toggle">
               <input
