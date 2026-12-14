@@ -42,7 +42,7 @@ import { notificationFilenameStandard } from '../app/application/notification-ut
 import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { codeMatch, codeDoesNotMatch, codeMatchText } from './code-match.ts';
 
-import { readPageSource } from './page-source.ts';
+import { readEvidenceStorageSource, readPageSource } from './page-source.ts';
 import { readPortableStorageSource } from './portable-storage-source.ts';
 
 // Synthetic records only; no operational data.
@@ -394,7 +394,7 @@ test('Use Built-in Rules resets the built-in rules and keeps the system’s cust
 
 test('a short custom type name never makes an organization folder look like a type folder', () => {
   const storage = readPortableStorageSource(),
-    evidence = read('../app/services/evidence-storage.ts');
+    evidence = readEvidenceStorageSource();
   // The launcher's exact match for custom folders is run in tests/StorageBehaviorTests.cs.
   assert.match(storage, /artifactStorage = IsArtifactStorageDirectory\(directory\)/);
   assert.match(

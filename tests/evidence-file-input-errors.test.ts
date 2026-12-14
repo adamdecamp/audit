@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { codeMatch } from './code-match.ts';
+import { readEvidenceStorageSource } from './page-source.ts';
 
 // Choosing a file that cannot be evidence in a User Record (too large, not a readable PDF, or not nameable for this user)
 // is an input problem: it is shown so another file can be chosen, not written to the error report and audit log.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const storage = read('../app/services/evidence-storage.ts'),
+const storage = readEvidenceStorageSource(),
   modal = read('../app/components/UserModal.tsx');
 
 test('manual evidence selection reports a wrong file as InputError', () => {

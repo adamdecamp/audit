@@ -15,7 +15,7 @@ import {
   type StepTimeline
 } from '../app/lib/processing-steps.ts';
 import { SessionLeaseLostError } from '../app/lib/portable-request-utils.ts';
-import { readPageSource } from './page-source.ts';
+import { readEvidenceStorageSource, readPageSource } from './page-source.ts';
 import {
   codeMatch,
   codeDoesNotMatch,
@@ -31,7 +31,7 @@ const page = read('../app/page.tsx'),
   pageAll = readPageSource(),
   session = read('../app/services/storage-session.ts'),
   system = read('../app/services/system-storage.ts'),
-  evidence = read('../app/services/evidence-storage.ts');
+  evidence = readEvidenceStorageSource();
 
 test('file moves are sent in batches and every file is handled in its original order', async () => {
   const sent: number[][] = [],

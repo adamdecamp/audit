@@ -22,7 +22,7 @@ import {
   inspectEvidenceBytes,
   validateReadableOrStrictEncryptedEvidence
 } from '../app/application/evidence-validation.ts';
-import { readPageSource } from './page-source.ts';
+import { readEvidenceStorageSource, readPageSource } from './page-source.ts';
 import { codeMatch } from './code-match.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -300,7 +300,7 @@ test('uploads and Sync apply the system setting; evidence already recorded is no
   );
   assert.equal(isRecordedEvidence(keys, 'system-b', filename, ''), false, 'or the same filename');
   const page = readPageSource(),
-    storage = read('../app/services/evidence-storage.ts'),
+    storage = readEvidenceStorageSource(),
     recheck = read('../app/application/evidence-recheck.ts');
   // A browser Sync refusing an unsigned file when the system requires a signature, and accepting it otherwise, is run on
   // the whole page in tests/page-sync-signature.test.ts.
