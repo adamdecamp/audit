@@ -144,18 +144,24 @@ export function RecoveryCenterModal({
 export function RecoveryCenterLayer({
   recovery,
   canWrite,
-  disabled,
+  disabledReason,
   onRetrySync
 }: {
   recovery: RecoveryCenterController;
   canWrite: boolean;
-  disabled: boolean;
+  /** Why the Recovery Center cannot be opened now, shown as its tooltip; none when it can. */
+  disabledReason?: string;
   onRetrySync: () => void;
 }) {
   return (
     <>
       <section className="mode-switch">
-        <button className="secondary" disabled={disabled} onClick={() => void recovery.show()}>
+        <button
+          className="secondary"
+          disabled={!!disabledReason}
+          title={disabledReason}
+          onClick={() => void recovery.show()}
+        >
           Recovery Center
         </button>
       </section>

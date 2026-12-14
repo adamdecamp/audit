@@ -53,6 +53,17 @@ type Props = {
 export function OperatorDashboardHeader(props: Props) {
   const mapped = Boolean(props.selectedSystemId && props.folderName),
     active = props.sessionState === 'active',
+    // Why a control is unavailable, shown as its tooltip: the first reason that applies, or none when it can be used.
+    why = (...checks: [boolean, string][]) => checks.find(([applies]) => applies)?.[1],
+    syncBusy: [boolean, string] = [props.syncRunning, 'Wait for Sync to finish.'],
+    needsSystem: [boolean, string] = [!props.system, 'Add an information system first.'],
+    needsFolder: [boolean, string] = [!mapped, "Map the system's folder first."],
+    needsSession: [boolean, string] = [!active, 'Available once the session is active.'],
+    cleanupEmpty: [boolean, string] = [
+      !props.pendingCleanupCount,
+      'Nothing to clean up. Sync lists files that need attention here.'
+    ],
+    saving: [boolean, string] = [props.storageStatus === 'saving', 'Wait for the save to finish.'],
     snapshot = isOfflineSnapshotSystem(props.selectedSystemId);
   const [openMenu, setOpenMenu] = useState<'users' | 'reports' | 'tools' | null>(null),
     menuGroup = useRef<HTMLDivElement>(null);
@@ -134,7 +145,8 @@ export function OperatorDashboardHeader(props: Props) {
           {props.canWrite && (
             <button
               className="primary"
-              disabled={props.syncRunning || !props.system}
+              disabled={!!why(syncBusy, needsSystem)}
+              title={why(syncBusy, needsSystem)}
               onClick={props.onSync}
             >
               {props.syncText}
@@ -148,7 +160,8 @@ export function OperatorDashboardHeader(props: Props) {
           {props.canWrite && (
             <button
               className="secondary"
-              disabled={props.syncRunning || !props.pendingCleanupCount}
+              disabled={!!why(syncBusy, cleanupEmpty)}
+              title={why(syncBusy, cleanupEmpty)}
               onClick={props.onCleanup}
             >
               Clean Up{props.pendingCleanupCount ? ` (${props.pendingCleanupCount})` : ''}
@@ -157,7 +170,8 @@ export function OperatorDashboardHeader(props: Props) {
           {props.canWrite && props.portableHost && (
             <button
               className="secondary"
-              disabled={props.syncRunning || !mapped || props.storageStatus === 'saving'}
+              disabled={!!why(syncBusy, needsFolder, saving)}
+              title={why(syncBusy, needsFolder, saving)}
               onClick={props.onCommit}
             >
               Commit Session
@@ -237,7 +251,8 @@ export function OperatorDashboardHeader(props: Props) {
             <button
               type="button"
               className="primary contact-users-button"
-              disabled={props.syncRunning || !mapped}
+              disabled={!!why(syncBusy, needsFolder)}
+              title={why(syncBusy, needsFolder)}
               onClick={() => {
                 setOpenMenu(null);
                 props.onContactUsers?.();
@@ -254,7 +269,8 @@ export function OperatorDashboardHeader(props: Props) {
               {/* Full Access before any folder is mapped is exactly when a new workstation adds its first system. */}
               {props.accessMode === 'full' && (
                 <button
-                  disabled={props.syncRunning}
+                  disabled={!!why(syncBusy)}
+                  title={why(syncBusy)}
                   onClick={() => runMenuAction(props.onManageSystems)}
                 >
                   Manage Systems
@@ -262,33 +278,41 @@ export function OperatorDashboardHeader(props: Props) {
               )}
               {props.canWrite && (
                 <button
-                  disabled={props.syncRunning || !active || !mapped}
+                  disabled={!!why(syncBusy, needsFolder, needsSession)}
+                  title={why(syncBusy, needsFolder, needsSession)}
                   onClick={() => runMenuAction(props.onManageOrganizations)}
                 >
                   Manage Organizations
                 </button>
               )}
               <button
-                disabled={props.syncRunning || !props.system}
+                disabled={!!why(syncBusy, needsSystem)}
+                title={why(syncBusy, needsSystem)}
                 onClick={() => runMenuAction(props.onContacts)}
               >
                 Organization Contacts
               </button>
               <button
-                disabled={props.syncRunning}
+                disabled={!!why(syncBusy)}
+                title={why(syncBusy)}
                 onClick={() => runMenuAction(props.onArchivedSystems)}
               >
                 Archived Systems
               </button>
-              <button
-                disabled={props.syncRunning || !mapped || !props.portableHost}
-                onClick={() => runMenuAction(props.onOperatorDirectory)}
-              >
-                Operator Directory
-              </button>
+              {/* The operator directory lives in the Windows launcher, so a browser session has none to show. */}
+              {props.portableHost && (
+                <button
+                  disabled={!!why(syncBusy, needsFolder)}
+                  title={why(syncBusy, needsFolder)}
+                  onClick={() => runMenuAction(props.onOperatorDirectory)}
+                >
+                  Operator Directory
+                </button>
+              )}
               {props.canWrite && (
                 <button
-                  disabled={props.syncRunning || !active || !mapped}
+                  disabled={!!why(syncBusy, needsFolder, needsSession)}
+                  title={why(syncBusy, needsFolder, needsSession)}
                   onClick={() => runMenuAction(props.onUnarchive)}
                 >
                   Unarchive Evidence
@@ -303,7 +327,8 @@ export function OperatorDashboardHeader(props: Props) {
             <div>
               {props.canWrite && (
                 <button
-                  disabled={props.syncRunning || !mapped}
+                  disabled={!!why(syncBusy, needsFolder)}
+                  title={why(syncBusy, needsFolder)}
                   onClick={() => runMenuAction(props.onReconciliation)}
                 >
                   Reconciliation
@@ -311,21 +336,24 @@ export function OperatorDashboardHeader(props: Props) {
               )}
               {props.canWrite && props.portableHost && props.onLastResults && (
                 <button
-                  disabled={props.syncRunning || !mapped}
+                  disabled={!!why(syncBusy, needsFolder)}
+                  title={why(syncBusy, needsFolder)}
                   onClick={() => runMenuAction(props.onLastResults!)}
                 >
                   Last Results
                 </button>
               )}
               <button
-                disabled={props.syncRunning || !mapped}
+                disabled={!!why(syncBusy, needsFolder)}
+                title={why(syncBusy, needsFolder)}
                 onClick={() => runMenuAction(props.onAuditLog)}
               >
                 View Audit Log
               </button>
               {props.canWrite && (
                 <button
-                  disabled={props.syncRunning || !props.systems.length}
+                  disabled={!!why(syncBusy, needsSystem)}
+                  title={why(syncBusy, needsSystem)}
                   onClick={() => runMenuAction(props.onComplianceSnapshot)}
                 >
                   Compliance Snapshot (PDF)
@@ -341,7 +369,8 @@ export function OperatorDashboardHeader(props: Props) {
             <div>
               {props.canWrite && props.portableHost && (
                 <button
-                  disabled={props.syncRunning || !mapped}
+                  disabled={!!why(syncBusy, needsFolder)}
+                  title={why(syncBusy, needsFolder)}
                   onClick={() => runMenuAction(props.onOpenWorkspace)}
                 >
                   Open Local Workspace
@@ -349,7 +378,8 @@ export function OperatorDashboardHeader(props: Props) {
               )}
               {props.canWrite && (
                 <button
-                  disabled={props.syncRunning || !props.system}
+                  disabled={!!why(syncBusy, needsSystem)}
+                  title={why(syncBusy, needsSystem)}
                   onClick={() => runMenuAction(props.onRestore)}
                 >
                   Restore Backup

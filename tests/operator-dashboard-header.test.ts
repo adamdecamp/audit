@@ -280,14 +280,33 @@ test('actions that need the mapped folder or the portable launcher wait for them
     'View Audit Log',
     'Reconciliation',
     'Open Local Workspace'
-  ])
+  ]) {
     assert.equal(button(name).disabled, true, `${name} needs the mapped folder`);
+    assert.equal(button(name).title, "Map the system's folder first.", `${name} says why`);
+  }
   cleanup();
   open({ portableHost: false });
   assert.ok(!hasButton('Commit Session'));
   assert.ok(!hasButton('Open Local Workspace'));
   assert.ok(!hasButton('Last Results'));
-  assert.equal(button('Operator Directory').disabled, true);
+  assert.ok(
+    !hasButton('Operator Directory'),
+    'only the Windows launcher has an operator directory'
+  );
+});
+
+test('a disabled action says why, and an available one has no tooltip', () => {
+  open({ pendingCleanupCount: 0 });
+  assert.equal(
+    button('Clean Up').title,
+    'Nothing to clean up. Sync lists files that need attention here.'
+  );
+  cleanup();
+  open({ pendingCleanupCount: 2 });
+  assert.equal(button('Clean Up (2)').title, '');
+  cleanup();
+  open({ syncRunning: true });
+  assert.equal(button('View Audit Log').title, 'Wait for Sync to finish.');
 });
 
 test('the local change indicator shows under the toolbar', () => {
