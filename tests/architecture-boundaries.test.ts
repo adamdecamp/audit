@@ -153,6 +153,7 @@ test('architectural size budgets prevent silent monolith growth', () => {
     ['services/access-mode-session.ts', 10_000],
     ['services/lease-watch.ts', 4_500],
     ['services/notification-drafts.ts', 7_500],
+    ['services/organization-notice-drafts.ts', 3_000],
     ['services/page-context.ts', 5_000],
     ['services/session-runtime.ts', 3_000],
     ['services/background-save.ts', 3_000],
@@ -234,7 +235,9 @@ test('architectural size budgets prevent silent monolith growth', () => {
     'PortableLegacyWorkspaceRecovery.cs',
     'PortableOperationReceipts.cs',
     'PortableClientCompatibility.cs',
-    'PortableSpeedHelpers.cs'
+    'PortableSpeedHelpers.cs',
+    'PortableNoticePolicyValidation.cs',
+    'OutlookMessageHighlight.cs'
   ]) {
     const lines = readFileSync(join(root, 'portable-launcher', file), 'utf8').split(/\r?\n/).length;
     assert.ok(lines <= 300, `${file} is ${lines} lines; keep the launcher capability focused.`);

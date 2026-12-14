@@ -127,10 +127,30 @@ internal sealed partial class PortableStorage
         return staged;
     }
 
-    public string ProcessOutlookIntake(string systemId, string folderName, IEnumerable<OutlookIntakeMessage> messages, IEnumerable<string> senders)
+    /// <summary>
+    /// Group emails of organizations whose users are not emailed directly, each with the organizations it sends for. A
+    /// group email is an approved sender only for files named for one of those organizations.
+    /// </summary>
+    internal static Dictionary<string, string[]> OutlookIntakeGroupSenders(object[] values)
+    {
+        var result = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        if (values == null) return result;
+        if (values.Length > 2000) throw new InvalidDataException("The Outlook intake request lists too many group senders.");
+        foreach (object value in values)
+        {
+            var entry = value as Dictionary<string, object>;
+            string email = entry != null && entry.ContainsKey("email") ? OutlookIntakeAddress(Convert.ToString(entry["email"])) : "", organization = entry != null && entry.ContainsKey("organization") ? CleanLine(Convert.ToString(entry["organization"]), 201).Trim() : "";
+            if (email.Length == 0 || organization.Length == 0 || organization.Length > 200) throw new InvalidDataException("An Outlook intake group sender is invalid.");
+            string[] current;result[email] = result.TryGetValue(email, out current) ? current.Concat(new[] { organization }).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() : new[] { organization };
+        }
+        return result;
+    }
+
+    public string ProcessOutlookIntake(string systemId, string folderName, IEnumerable<OutlookIntakeMessage> messages, IEnumerable<string> senders, IDictionary<string, string[]> groupSenders = null)
     {
         var approved = new HashSet<string>((senders ?? Enumerable.Empty<string>()).Select(OutlookIntakeAddress).Where(address => address.Length > 0), StringComparer.OrdinalIgnoreCase);
-        if (approved.Count == 0) throw new InvalidDataException("No user in this information system has an Official Email, so Outlook intake has no approved senders.");
+        groupSenders = groupSenders ?? new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        if (approved.Count == 0 && groupSenders.Count == 0) throw new InvalidDataException("No user in this information system has an Official Email, so Outlook intake has no approved senders.");
         string[] organizations = ((object[])json.DeserializeObject(ListOrganizations(systemId))).Select(value => Convert.ToString(value)).ToArray();
         string directory = OutlookIntakeDirectory(systemId), ledgerPath = Path.Combine(directory, "processed-messages.txt"), stagingRoot = Path.Combine(directory, "Staging");
         var ledger = File.Exists(ledgerPath) ? File.ReadAllLines(ledgerPath, Encoding.UTF8).Where(line => line.Length == 64).ToList() : new List<string>();
@@ -149,9 +169,11 @@ internal sealed partial class PortableStorage
                 string key = String.IsNullOrWhiteSpace(message.MessageId) ? null : Sha256(message.MessageId.Trim());
                 if (key != null && processed.Contains(key)) { previouslyProcessed++;continue; }
                 List<OutlookIntakeAttachment> pdfs = message.Attachments.Where(item => item != null && (item.Filename ?? "").Trim().EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)).Take(OutlookIntakeMaximumAttachments).ToList();
-                string sender = OutlookIntakeAddress(message.Sender), received = message.ReceivedUtc.ToUniversalTime().ToString("o");bool retry = false, approvedSender = approved.Contains(sender);
+                string sender = OutlookIntakeAddress(message.Sender), received = message.ReceivedUtc.ToUniversalTime().ToString("o");// A user's own Official Email is never limited, even if it is also a group email.
+                string[] groupOrganizations = null;if (!approved.Contains(sender)) groupSenders.TryGetValue(sender, out groupOrganizations);
+                bool retry = false, approvedSender = approved.Contains(sender) || groupOrganizations != null;
                 if (pdfs.Count == 0) withoutPdf++;
-                foreach (OutlookIntakeAttachment attachment in pdfs) retry |= !SaveOutlookIntakeAttachment(systemId, attachment, sender, approvedSender, received, organizations, stagingRoot, recorded, waiting, saved, skipped);
+                foreach (OutlookIntakeAttachment attachment in pdfs) retry |= !SaveOutlookIntakeAttachment(systemId, attachment, sender, approvedSender, groupOrganizations, received, organizations, stagingRoot, recorded, waiting, saved, skipped);
                 // A Word document or scan from a known user is listed so the operator can ask for a PDF instead.
                 if (approvedSender) foreach (OutlookIntakeAttachment document in message.Attachments.Where(item => item != null && OutlookIntakeOtherDocumentExtensions.Contains(Path.GetExtension((item.Filename ?? "").Trim()).ToLowerInvariant())).Take(OutlookIntakeMaximumAttachments))
                 {
@@ -176,7 +198,7 @@ internal sealed partial class PortableStorage
 
     // Returns false when the attachment should be retried on a later check. Anything
     // the operator can resolve is held in Needs Attention (OutlookIntakeHold.cs).
-    private bool SaveOutlookIntakeAttachment(string systemId, OutlookIntakeAttachment attachment, string sender, bool approvedSender, string received, string[] organizations, string stagingRoot, Lazy<OutlookRecordedIndex> recorded, Lazy<OutlookWaitingIndex> waiting, List<Dictionary<string, object>> saved, List<Dictionary<string, object>> skipped)
+    private bool SaveOutlookIntakeAttachment(string systemId, OutlookIntakeAttachment attachment, string sender, bool approvedSender, string[] groupOrganizations, string received, string[] organizations, string stagingRoot, Lazy<OutlookRecordedIndex> recorded, Lazy<OutlookWaitingIndex> waiting, List<Dictionary<string, object>> saved, List<Dictionary<string, object>> skipped)
     {
         string filename = SafePart(Path.GetFileName((attachment.Filename ?? "").Trim()), 180), code = OutlookIntakeOrganizationCode(filename);
         string organization = code == null ? null : organizations.FirstOrDefault(value => OutlookOrganizationMatches(code, value));
@@ -216,6 +238,10 @@ internal sealed partial class PortableStorage
             }
             if (code == null) { skipped.Add(OutlookHeldSkip(systemId, OutlookHoldFilename, "The filename does not follow Last_First_(ORG)_Document_DDMMMYYYY.pdf. Enter the user, organization, artifact type, and date.", filename, null, null, sender, received, bytes, out held));if (held) OutlookWaitingAdd(waiting.Value, pdfHash, heldAs);return held; }
             if (organization == null) { skipped.Add(OutlookHeldSkip(systemId, OutlookHoldOrganization, "No organization folder named " + CleanLine(code, 100) + " exists in this information system. Choose the organization to use.", filename, code, null, sender, received, bytes, out held));if (held) OutlookWaitingAdd(waiting.Value, pdfHash, heldAs);return held; }
+            if (groupOrganizations != null && !groupOrganizations.Any(value => String.Equals(value, organization, StringComparison.OrdinalIgnoreCase)))
+            {
+                skipped.Add(OutlookHeldSkip(systemId, OutlookHoldSender, "Sent from the group email of " + CleanLine(String.Join(", ", groupOrganizations), 200) + ", but the file is named for " + CleanLine(organization, 100) + ". A group email is accepted only for its own organization's files. Choose the user it belongs to.", filename, code, organization, sender, received, bytes, out held));if (held) OutlookWaitingAdd(waiting.Value, pdfHash, heldAs);return held;
+            }
             lock (RootLock(systemId))
             {
                 string destination = Path.Combine(LocalIntakeDirectory(systemId, organization), filename);
@@ -282,7 +308,7 @@ internal sealed partial class TrackerContext
         catch (Exception error) { throw new InvalidDataException("The Outlook intake request is not valid JSON.", error); }
         object[] senderValues = request != null && request.ContainsKey("senders") ? request["senders"] as object[] : null;
         if (senderValues == null || senderValues.Length > 20000) throw new InvalidDataException("The Outlook intake request must list at most 20,000 approved senders.");
-        string[] senders = senderValues.Select(value => Convert.ToString(value)).ToArray();
+        string[] senders = senderValues.Select(value => Convert.ToString(value)).ToArray();Dictionary<string, string[]> groupSenders = PortableStorage.OutlookIntakeGroupSenders(request.ContainsKey("groupSenders") ? request["groupSenders"] as object[] : null);
         int days = request.ContainsKey("days") ? Convert.ToInt32(request["days"]) : 30;
         if (days < 1 || days > PortableStorage.OutlookIntakeMaximumDays) throw new InvalidDataException("Outlook intake can look back between 1 and " + PortableStorage.OutlookIntakeMaximumDays + " days.");
         string[] folderId = storage.ReadOutlookIntakeFolder(systemId);
@@ -315,7 +341,7 @@ internal sealed partial class TrackerContext
             // Phase 2, inside the storage queue: file the copies into organization intake.
             return WithStorageQueue(systemId, "outlook intake", delegate
             {
-                if (!folderMissing) return storage.ProcessOutlookIntake(systemId, folderName, staged, senders);
+                if (!folderMissing) return storage.ProcessOutlookIntake(systemId, folderName, staged, senders, groupSenders);
                 storage.AppendAudit(systemId, "OUTLOOK INTAKE FOLDER NOT FOUND: " + CleanError(folderId[2]) + "; operator asked to choose the folder again");
                 return new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "needsFolder", true }, { "missing", CleanError(folderId[2]) } });
             });

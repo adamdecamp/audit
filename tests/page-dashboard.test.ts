@@ -33,9 +33,7 @@ test('the Compliance Trend charts the active users the User Directory shows', as
 test('with Full Access the Missing tile prepares compliance email', async () => {
   await openWithUsers();
   fireEvent.click(button(/^Users Missing Items/));
-  await until(
-    () => screen.queryAllByRole('dialog', { name: 'Prepare Compliance Email' }).length > 0
-  );
+  await until(() => screen.queryAllByRole('dialog', { name: 'Contact Users' }).length > 0);
   assert.equal(select('Compliance Status Filter').value, 'All statuses');
 });
 
@@ -46,7 +44,7 @@ test('Read-Only, the Missing tile filters the directory instead of preparing ema
   await until(() => !!document.querySelector('main.read-only-mode'), 'Read-Only Access');
   fireEvent.click(button(/^Users Missing Items/));
   await settle();
-  assert.equal(screen.queryAllByRole('dialog', { name: 'Prepare Compliance Email' }).length, 0);
+  assert.equal(screen.queryAllByRole('dialog', { name: 'Contact Users' }).length, 0);
   assert.equal(select('Compliance Status Filter').value, 'Missing');
   assert.equal(harness.directoryRows().length, 2);
 });

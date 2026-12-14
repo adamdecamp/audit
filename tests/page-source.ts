@@ -15,6 +15,7 @@ export const pageSourceFiles = [
   '../app/services/workspace-publication.ts',
   '../app/services/access-mode-session.ts',
   '../app/services/notification-drafts.ts',
+  '../app/services/organization-notice-drafts.ts',
   '../app/services/startup-restore.ts',
   '../app/services/lease-watch.ts',
   '../app/services/background-save.ts',

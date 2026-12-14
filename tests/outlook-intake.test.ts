@@ -95,7 +95,7 @@ test('Check Outlook offers 1 day, 3 days, and 1 to 4 weeks, sends the choice, an
   );
   codeMatch(
     panel,
-    /outlookIntakeRequest\(users,systemId,days\)/,
+    /outlookIntakeRequest\(users,systemId,days,noticePolicies\)/,
     'the chosen period is sent to the launcher'
   );
   codeMatch(
@@ -103,7 +103,7 @@ test('Check Outlook offers 1 day, 3 days, and 1 to 4 weeks, sends the choice, an
     /setResult\(checked\);setResultDays\(days\)/,
     'the result names the period that was actually read'
   );
-  assert.match(panel, /<OutlookIntakeResults result=\{result\} days=\{resultDays\}/);
+  codeMatch(panel, /<OutlookIntakeResults result=\{result\} days=\{resultDays\}/);
 });
 
 test('a file named for someone other than its sender is flagged for review', () => {
@@ -394,7 +394,7 @@ test('Needs Attention lives in the Outlook panel and the launcher validates ever
   );
   codeMatch(
     panel,
-    /<OutlookIntakeResults result=\{result\} days=\{resultDays\} users=\{users\} systemId=\{systemId\}\/>/
+    /<OutlookIntakeResults result=\{result\} days=\{resultDays\} users=\{users\} systemId=\{systemId\} noticePolicies=\{noticePolicies\}\/>/
   );
   codeMatch(
     readFileSync(new URL('../app/components/OutlookIntakeResults.tsx', import.meta.url), 'utf8'),
@@ -420,7 +420,7 @@ test('the Outlook check lives in the operator-started Sync window and only in th
     );
   codeMatch(
     page,
-    /outlook=\{<OutlookIntakePanel systemId=\{effectiveSelected\} users=\{users\} request=\{outlookRequest\(effectiveSelected\)\}\/>\}/
+    /outlook=\{<OutlookIntakePanel systemId=\{effectiveSelected\} users=\{users\} noticePolicies=\{noticePolicies\} request=\{outlookRequest\(effectiveSelected\)\}\/>\}/
   );
   codeMatch(page, /return root&&isPortableRoot\(root\)\?/);
   codeMatch(parts, /\{outlook\}<button className="primary full"/);
@@ -568,4 +568,18 @@ test('Check Outlook asks for a folder when none is saved or the saved one is gon
     outlookFolderPrompt('AUDIT'),
     /can no longer find the saved folder AUDIT\. Choose it again in the Outlook window\./
   );
+});
+
+test('an organization group email is an approved sender, and its files always get an identity check', () => {
+  const policies = [{ organization: 'GOV', groupEmails: ['GOV-Accounts@Example.mil'] }];
+  assert.deepEqual(JSON.parse(outlookIntakeRequest(users, 's1', 1, policies)).groupSenders, [
+    { email: 'gov-accounts@example.mil', organization: 'GOV' }
+  ]);
+  assert.equal(JSON.parse(outlookIntakeRequest(users, 's1')).groupSenders, undefined);
+  assert.deepEqual(JSON.parse(outlookIntakeRequest(users, 'empty', 1, policies)).senders, []);
+  assert.equal(
+    sentOnBehalf({ ...saved, sender: 'gov-accounts@example.mil' }, users, 's1', policies),
+    true
+  );
+  assert.equal(sentOnBehalf(saved, users, 's1', policies), false);
 });

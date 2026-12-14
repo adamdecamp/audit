@@ -44,6 +44,8 @@ type Props = {
   onColorScheme: () => void;
   onRestore: () => void;
   onComplianceSnapshot: () => void;
+  /** Opens Contact Users: emails to individual users, organizations, or all users. */
+  onContactUsers?: () => void;
   onSwitchAccess?: () => void;
   switchAccessDisabled?: boolean;
 };
@@ -226,6 +228,19 @@ export function OperatorDashboardHeader(props: Props) {
           </span>
         </div>
         <div ref={menuGroup} className="toolbar-menus">
+          {props.canWrite && props.onContactUsers && (
+            <button
+              type="button"
+              className="primary contact-users-button"
+              disabled={props.syncRunning || !mapped}
+              onClick={() => {
+                setOpenMenu(null);
+                props.onContactUsers?.();
+              }}
+            >
+              Contact Users
+            </button>
+          )}
           <details className="action-menu" open={openMenu === 'users'}>
             <summary aria-expanded={openMenu === 'users'} onClick={toggleMenu('users')}>
               User Administration

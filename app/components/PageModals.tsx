@@ -7,6 +7,8 @@ import {
 } from 'react';
 import { type LastResultKind } from '../application/last-results.ts';
 import { type NotificationState } from '../application/notification-utils.ts';
+import type { OrganizationNoticeEntry } from '../application/organization-notice.ts';
+import type { ContactView } from './MessageAutomation.tsx';
 import { type AuditView, type PendingSync } from '../application/tracker-workflow-types.ts';
 import { type ReconciliationIssue } from '../application/workflow-utils.ts';
 import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
@@ -117,6 +119,12 @@ export type PageModalsProps = {
   reportPreset: ReportPreset | undefined;
   setReportPreset: Setter<ReportPreset | undefined>;
   messagePreset: NotificationState;
+  messageView: ContactView;
+  prepareOrganizationNoticeDraft: (
+    systemId: string,
+    organization: string,
+    entries: OrganizationNoticeEntry[]
+  ) => Promise<{ message: string }>;
   recordNotificationDraft: PropOf<typeof MessageAutomation, 'onRecordNotices'>;
   processing: ProcessingStatus | null;
   setProcessing: PropOf<typeof DocumentRenamerModal, 'onProcessing'>;
@@ -194,6 +202,8 @@ export function PageModals(props: PageModalsProps) {
     reportPreset,
     setReportPreset,
     messagePreset,
+    messageView,
+    prepareOrganizationNoticeDraft,
     recordNotificationDraft,
     processing,
     setProcessing,
@@ -288,6 +298,9 @@ export function PageModals(props: PageModalsProps) {
             onContacts={async organizationContacts => {
               await updateInformationSystem({ ...system, organizationContacts });
             }}
+            onNoticePolicies={async organizationNoticePolicies => {
+              await updateInformationSystem({ ...system, organizationNoticePolicies });
+            }}
           />
         )}{' '}
       {modal === 'organization-status' && system && (
@@ -332,12 +345,20 @@ export function PageModals(props: PageModalsProps) {
       {modal === 'messages' && (
         <Suspense fallback={null}>
           <MessageAutomation
-            key={`${messagePreset}:${effectiveSelected}`}
+            key={`${messagePreset}:${messageView}:${effectiveSelected}`}
             systems={systems}
             users={users}
             initialState={messagePreset}
             initialSystem={effectiveSelected}
+            initialView={messageView}
+            onShareWithOrganizations={system ? () => setModal('share') : undefined}
             onRecordNotices={recordNotificationDraft}
+            onOrganizationNotice={async (systemId, organization, entries) =>
+              (await prepareOrganizationNoticeDraft(systemId, organization, entries)).message
+            }
+            onIndividualDraft={async (user, issues) =>
+              (await prepareIndividualNotificationDraft(user, issues, [])).message
+            }
           />
         </Suspense>
       )}{' '}

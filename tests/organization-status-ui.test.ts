@@ -27,7 +27,7 @@ test('organization snapshots include disabled users and exclude sensitive storag
   // The ISSO address is filled in from Organization Contacts when one is recorded.
   codeMatch(
     statusModal,
-    /organizationContactEmails\(system\.organizationContacts\?\?\[\],organization,\['ISSO'\]\)/
+    /organizationRecipients\(system\.organizationContacts\?\?\[\],system\.organizationNoticePolicies,organization,\['ISSO'\]\)\.emails\[0\]/
   );
 });
 

@@ -5,6 +5,7 @@ import {
   organizationContactEmails,
   organizationEmailPlan,
   organizationEmailRecipientLimit,
+  organizationRecipients,
   organizationReportBody,
   organizationReportSubject,
   outlookDraftBusy,
@@ -70,6 +71,40 @@ test('the plan gives one draft per organization and reports organizations with n
   );
   assert.deepEqual(plan[0].contacts, ['Pat Example (ISSO)', 'Sam Example (ISSM)']);
   assert.equal(plan[0].overLimit, false);
+});
+
+test('an organization with a group email is emailed there instead of its ISSM and ISSO', () => {
+  const policies = [
+      {
+        organization: 'ALPHA',
+        groupEmails: ['Alpha-Accounts@example.test', 'alpha-security@example.test']
+      }
+    ],
+    plan = organizationEmailPlan(
+      ['Alpha', 'Bravo', 'Charlie'],
+      contacts,
+      ['ISSO', 'ISSM'],
+      policies
+    );
+  assert.deepEqual(plan[0], {
+    organization: 'Alpha',
+    recipients: ['alpha-accounts@example.test', 'alpha-security@example.test'],
+    contacts: [
+      'alpha-accounts@example.test (group email)',
+      'alpha-security@example.test (group email)'
+    ],
+    overLimit: false,
+    groupEmail: true
+  });
+  assert.equal(plan[1].groupEmail, false);
+  assert.deepEqual(organizationRecipients(contacts, policies, 'alpha', ['ISSO']), {
+    groupEmail: true,
+    emails: ['alpha-accounts@example.test', 'alpha-security@example.test']
+  });
+  assert.deepEqual(organizationRecipients(contacts, undefined, 'Alpha', ['ISSO']), {
+    groupEmail: false,
+    emails: ['isso@alpha.example']
+  });
 });
 
 test('the To line is capped at the launcher limit', () => {
@@ -165,7 +200,11 @@ test('Compliance Snapshot emails each organization from its own stored, audited 
     program,
     /storage\.StageOutlookReportAttachment\(systemId, reportFilename, reportSha256\)/
   );
-  assert.match(program, /Only one kind of attachment/);
-  assert.match(attachment, /Compliance-Snapshot_\[A-Za-z0-9_-\]\{1,160\}\\\.pdf\$/);
+  assert.match(program, /PortableStorage\.ValidateOutlookAttachmentKinds\(/);
+  assert.match(attachment, /Only one kind of attachment/);
+  assert.match(
+    attachment,
+    /\(Compliance-Snapshot\|Organization-Notice\)_\[A-Za-z0-9_-\]\{1,160\}\\\.pdf\$/
+  );
   assert.match(attachment, /changed after it was generated/);
 });

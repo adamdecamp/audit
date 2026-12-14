@@ -11,6 +11,7 @@ export type OutlookDraftRequest = {
   attachmentText?: string;
   reportFilename?: string;
   reportSha256?: string;
+  templateTypes?: string[];
   /** One stored evidence PDF to attach, by its path in this system's storage and its checksum when the request was made. */
   evidencePath?: string;
   evidenceSha256?: string;

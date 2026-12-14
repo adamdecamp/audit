@@ -8,6 +8,7 @@ import type { OrganizationContact } from './organization-contacts.ts';
 import type { PendingEvidenceMove } from './pending-evidence-moves.ts';
 import type { ComplianceLogEntry } from './compliance-log.ts';
 import type { RequirementPolicy } from './requirement-policy.ts';
+import type { OrganizationNoticePolicy } from './organization-notice-policy.ts';
 
 export type ComplianceException = {
   id: string;
@@ -35,6 +36,8 @@ export type SystemRecord = {
   pendingEvidenceMoves?: PendingEvidenceMove[];
   /** Manifest v11: the evidence this system requires and how often it is renewed. Absent means the built-in rules. */
   requirementPolicy?: RequirementPolicy;
+  /** Manifest v12: organizations whose users are not emailed directly; notices go to their group email. */
+  organizationNoticePolicies?: OrganizationNoticePolicy[];
 };
 
 export type ArtifactSource = 'Manual Add' | 'Manual Update' | 'Sync';

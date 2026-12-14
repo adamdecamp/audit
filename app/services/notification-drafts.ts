@@ -9,10 +9,12 @@ import {
 } from '../application/notification-utils.ts';
 import {
   isComplianceNotificationChange,
+  recordBatchIssueNotificationHistory,
   recordComplianceNotificationHistory,
   recordIndividualComplianceNotificationHistory
 } from '../application/workflow-utils.ts';
 import { individualEmailCc } from '../domain/organization-contacts.ts';
+import { noticePolicyFor } from '../domain/organization-notice-policy.ts';
 import { type UserRecord } from '../domain/tracker-models.ts';
 import { requirementPolicyFor } from '../domain/user-requirements.ts';
 import { decodeOperationReceipt } from '../infrastructure/portable-contracts.ts';
@@ -26,6 +28,7 @@ import {
   rootFor
 } from './storage-session.ts';
 import { type PageContext } from './page-context.ts';
+import { createOrganizationNoticeDraft } from './organization-notice-drafts.ts';
 import type { Dispatch, SetStateAction } from 'react';
 
 /** What recording Outlook notification drafts uses from the page. */
@@ -49,20 +52,31 @@ export function createNotificationDrafts(context: NotificationDraftContext) {
     state: NotificationState,
     artifact: string,
     batchNumber: number,
-    batchTotal: number
+    batchTotal: number,
+    /** For a batch about all overdue and missing documents: each user's own requirements, for their history. */
+    issuesById?: ReadonlyMap<string, readonly NotificationIssue[]>
   ) {
     const selectedIds = new Set(userIds),
       timestamp = new Date().toISOString(),
-      nextUsers = recordComplianceNotificationHistory(
-        users,
-        selectedIds,
-        state,
-        artifact,
-        timestamp,
-        currentActor(),
-        batchNumber,
-        batchTotal
-      ),
+      nextUsers = issuesById
+        ? recordBatchIssueNotificationHistory(
+            users,
+            new Map([...issuesById].filter(([id]) => selectedIds.has(id))),
+            timestamp,
+            currentActor(),
+            batchNumber,
+            batchTotal
+          )
+        : recordComplianceNotificationHistory(
+            users,
+            selectedIds,
+            state,
+            artifact,
+            timestamp,
+            currentActor(),
+            batchNumber,
+            batchTotal
+          ),
       systemIds = Array.from(
         new Set(nextUsers.filter(user => selectedIds.has(user.id)).map(user => user.systemId))
       );
@@ -78,6 +92,7 @@ export function createNotificationDrafts(context: NotificationDraftContext) {
     if (activeUser && selectedIds.has(activeUser.id))
       setActiveUser(nextUsers.find(user => user.id === activeUser.id) ?? activeUser);
   }
+  const prepareOrganizationNoticeDraft = createOrganizationNoticeDraft(context);
   async function prepareIndividualNotificationDraft(
     user: UserRecord,
     issues: NotificationIssue[],
@@ -92,6 +107,15 @@ export function createNotificationDrafts(context: NotificationDraftContext) {
         ccContactIds,
         user.email
       );
+    if (noticePolicyFor(system?.organizationNoticePolicies ?? [], user.organization)) {
+      const notice = await prepareOrganizationNoticeDraft(user.systemId, user.organization, [
+        { user, issues }
+      ]);
+      return {
+        user: notice.users.find(item => item.id === user.id) ?? user,
+        message: notice.message
+      };
+    }
     if (!root)
       throw new Error(
         `Map the shared folder for ${systemName} before preparing this draft so its audit and User Record history can be saved.`
@@ -145,7 +169,8 @@ export function createNotificationDrafts(context: NotificationDraftContext) {
       );
     await writeSystemManifest(root, user.systemId, systems, nextUsers);
     setUsers(nextUsers);
-    setActiveUser(nextUsers.find(item => item.id === user.id) ?? user);
+    if (activeUser?.id === user.id)
+      setActiveUser(nextUsers.find(item => item.id === user.id) ?? user);
     const updatedUser = nextUsers.find(item => item.id === user.id) ?? user;
     if (isPortableRoot(root)) {
       const response = await portableRequest(root, 'outlook-draft', {
@@ -173,5 +198,9 @@ export function createNotificationDrafts(context: NotificationDraftContext) {
         'Opening the default email application. Attachments and rich filename highlighting require the portable Windows launcher.'
     };
   }
-  return { recordNotificationDraft, prepareIndividualNotificationDraft };
+  return {
+    recordNotificationDraft,
+    prepareIndividualNotificationDraft,
+    prepareOrganizationNoticeDraft
+  };
 }

@@ -376,7 +376,7 @@ const queued = {
 };
 
 test('migrates v8 forward without inventing pending file moves and keeps a queue that is set', () => {
-  assert.equal(currentManifestVersion, 11);
+  assert.equal(currentManifestVersion, 12);
   const v8 = migrateManifestPayload({
     version: 8,
     minimumApplicationVersion: applicationVersion,
@@ -394,7 +394,7 @@ test('migrates v8 forward without inventing pending file moves and keeps a queue
     users: [],
     recognitionAliases: []
   })!;
-  assert.equal(v8.version, 11);
+  assert.equal(v8.version, currentManifestVersion);
   assert.equal('pendingEvidenceMoves' in (v8.systems as Record<string, unknown>[])[0], false);
   const withQueue = migrateManifestPayload(
     current({
@@ -478,7 +478,7 @@ test('migrates v9 to v10 without inventing compliance history, and rolls v10 bac
     users: [{ id: 'u1', systemId: 's1' }],
     recognitionAliases: []
   })!;
-  assert.equal(v9.version, 11);
+  assert.equal(v9.version, currentManifestVersion);
   assert.equal('complianceLog' in (v9.users as Record<string, unknown>[])[0], false);
   const log = [
       { on: '2026-11-01', compliant: false },

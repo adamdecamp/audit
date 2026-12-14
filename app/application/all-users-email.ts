@@ -1,8 +1,14 @@
 import { notificationRecipientBatches } from './workflow-utils.ts';
 import { outlookDraftSubject, type OutlookDraftSubjectTag } from './notification-utils.ts';
 import { validEmail } from '../lib/email-utils.ts';
+import { batchByOrganization } from './organization-batches.ts';
+import {
+  noticePolicyFor,
+  type OrganizationNoticePolicy
+} from '../domain/organization-notice-policy.ts';
 
-type Recipient = { systemId: string; email: string; disabled: boolean };
+type Recipient = { systemId: string; email: string; disabled: boolean; organization?: string };
+type Policies = readonly OrganizationNoticePolicy[];
 
 export const allUsersEmailTags: readonly OutlookDraftSubjectTag[] = [
   'Notice',
@@ -13,29 +19,96 @@ export const allUsersEmailTopicLimit = 60,
   allUsersEmailDetailLimit = 60,
   allUsersEmailMessageLimit = 20000;
 
-/** Official Emails of every enabled user in one information system, once each. */
-export function activeUserEmails(users: readonly Recipient[], systemId: string) {
+const activeIn = (users: readonly Recipient[], systemId: string) =>
+  users.filter(user => user.systemId === systemId && !user.disabled);
+
+/** Organizations with enabled users that asked not to be emailed directly; their group email is used instead. */
+export function groupEmailedOrganizations(
+  users: readonly Recipient[],
+  systemId: string,
+  policies: Policies = []
+) {
+  const active = activeIn(users, systemId);
+  return policies.filter(policy =>
+    active.some(user => noticePolicyFor([policy], user.organization ?? ''))
+  );
+}
+
+/**
+ * Official Emails of every enabled user in one information system, once each. Users of an organization that asked
+ * not to be emailed directly are left out, and that organization's group email is included once instead.
+ */
+export function activeUserEmails(
+  users: readonly Recipient[],
+  systemId: string,
+  policies: Policies = []
+) {
   return Array.from(
-    new Set(
-      users
-        .filter(user => user.systemId === systemId && !user.disabled)
+    new Set([
+      ...activeIn(users, systemId)
+        .filter(user => !noticePolicyFor(policies, user.organization ?? ''))
         .map(user => user.email.trim().toLowerCase())
-        .filter(validEmail)
-    )
+        .filter(validEmail),
+      ...groupEmailedOrganizations(users, systemId, policies).flatMap(policy =>
+        policy.groupEmails.map(email => email.toLowerCase())
+      )
+    ])
   ).sort();
 }
 
-/** Enabled users in the system who cannot be reached because their Official Email is blank or invalid. */
-export function activeUsersWithoutEmail(users: readonly Recipient[], systemId: string) {
-  return users.filter(
+/** Enabled users emailed directly who cannot be reached because their Official Email is blank or invalid. */
+export function activeUsersWithoutEmail(
+  users: readonly Recipient[],
+  systemId: string,
+  policies: Policies = []
+) {
+  return activeIn(users, systemId).filter(
     user =>
-      user.systemId === systemId && !user.disabled && !validEmail(user.email.trim().toLowerCase())
+      !noticePolicyFor(policies, user.organization ?? '') &&
+      !validEmail(user.email.trim().toLowerCase())
   ).length;
 }
 
 /** BCC-only batches; the launcher accepts at most 40 BCC recipients and no To address alongside them. */
-export function allUsersEmailBatches(users: readonly Recipient[], systemId: string) {
-  return notificationRecipientBatches(activeUserEmails(users, systemId));
+export function allUsersEmailBatches(
+  users: readonly Recipient[],
+  systemId: string,
+  policies: Policies = []
+) {
+  return notificationRecipientBatches(activeUserEmails(users, systemId, policies));
+}
+
+/**
+ * BCC batches that each hold one organization: its directly emailed users, or, for an organization that asked not
+ * to be emailed directly, its group email. Sorted by organization; large organizations are numbered within themselves.
+ */
+export function allUsersEmailBatchesByOrganization(
+  users: readonly Recipient[],
+  systemId: string,
+  policies: Policies = []
+) {
+  const direct = batchByOrganization(
+      activeIn(users, systemId).filter(user => !noticePolicyFor(policies, user.organization ?? '')),
+      user => user.organization ?? '',
+      user => user.email
+    ).map(batch => ({
+      key: batch.key,
+      organization: batch.organization,
+      emails: batch.emails,
+      number: batch.number,
+      total: batch.total
+    })),
+    grouped = groupEmailedOrganizations(users, systemId, policies).map(policy => ({
+      key: `GROUP:${policy.organization.toUpperCase()}`,
+      organization: policy.organization,
+      emails: Array.from(new Set(policy.groupEmails.map(email => email.trim().toLowerCase()))),
+      number: 1,
+      total: 1
+    }));
+  return [...direct, ...grouped].sort(
+    (left, right) =>
+      left.organization.localeCompare(right.organization) || left.number - right.number
+  );
 }
 
 export function allUsersEmailSubject(

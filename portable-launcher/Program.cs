@@ -635,7 +635,7 @@ internal sealed partial class TrackerContext : ApplicationContext
         cc = OutlookDraftFallback.NormalizeCc(cc, to);bool attachOrganizationSnapshot = !String.IsNullOrEmpty(attachmentText) || !String.IsNullOrEmpty(attachmentFilename), organizationCsv = attachOrganizationSnapshot && attachmentFilename.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
         if (templateTypes.Length > 2 || templateTypes.Any(value => !String.Equals(value, "user-agreement", StringComparison.Ordinal) && !String.Equals(value, "8140-qualification-memo", StringComparison.Ordinal))) throw new InvalidDataException("The Outlook template list is invalid.");
         bool attachReport = !String.IsNullOrEmpty(reportFilename) || !String.IsNullOrEmpty(reportSha256);if (attachReport) PortableStorage.ValidateOutlookReportReference(reportFilename, reportSha256);
-        bool attachEvidence = PortableStorage.OutlookEvidenceRequested(evidencePath, evidenceSha256, to, recipients.Length);if ((attachTemplate ? 1 : 0) + (attachOrganizationSnapshot ? 1 : 0) + (attachReport ? 1 : 0) + (attachEvidence ? 1 : 0) > 1) throw new InvalidDataException("Only one kind of attachment (template documents, an organization snapshot, a Compliance Snapshot, or a completed SAAR) can be added to an Outlook draft.");
+        bool attachEvidence = PortableStorage.OutlookEvidenceRequested(evidencePath, evidenceSha256, to, recipients.Length);PortableStorage.ValidateOutlookAttachmentKinds(attachTemplate, attachOrganizationSnapshot, organizationCsv, attachReport, reportFilename, attachEvidence);
         if (attachOrganizationSnapshot)
         {
             if (String.IsNullOrWhiteSpace(attachmentText) || Encoding.UTF8.GetByteCount(attachmentText) > 25 * 1024 * 1024) throw new InvalidDataException("The organization status attachment is empty or exceeds 25 MB.");
@@ -664,8 +664,8 @@ internal sealed partial class TrackerContext : ApplicationContext
                         temporaryAttachmentPaths.Add(temporaryAttachmentPath);attachmentPaths.Add(temporaryAttachmentPath);
                     }
                 }
-                else if (attachReport) { Task<string> reportLookup = Task.Run(() => storage.StageOutlookReportAttachment(systemId, reportFilename, reportSha256));if (!reportLookup.Wait(TimeSpan.FromMinutes(5))) throw new TimeoutException("The Compliance Snapshot could not be read from the Reports folder within five minutes. Confirm that the mapped folder is available and try again.");string stagedReport = reportLookup.GetAwaiter().GetResult();temporaryAttachmentPaths.Add(stagedReport);attachmentPaths.Add(stagedReport); } else if (attachEvidence) { Task<string> evidenceLookup = Task.Run(() => storage.StageOutlookEvidenceAttachment(systemId, evidencePath, evidenceSha256));if (!evidenceLookup.Wait(TimeSpan.FromMinutes(5))) throw new TimeoutException("The SAAR could not be read from the mapped folder within five minutes. Confirm that the mapped folder is available and try again.");string stagedEvidence = evidenceLookup.GetAwaiter().GetResult();temporaryAttachmentPaths.Add(stagedEvidence);attachmentPaths.Add(stagedEvidence); }
-                else if (attachOrganizationSnapshot)
+                if (attachReport) { Task<string> reportLookup = Task.Run(() => storage.StageOutlookReportAttachment(systemId, reportFilename, reportSha256));if (!reportLookup.Wait(TimeSpan.FromMinutes(5))) throw new TimeoutException("The report could not be read from the Reports folder within five minutes. Confirm that the mapped folder is available and try again.");string stagedReport = reportLookup.GetAwaiter().GetResult();temporaryAttachmentPaths.Add(stagedReport);attachmentPaths.Add(stagedReport); } if (attachEvidence) { Task<string> evidenceLookup = Task.Run(() => storage.StageOutlookEvidenceAttachment(systemId, evidencePath, evidenceSha256));if (!evidenceLookup.Wait(TimeSpan.FromMinutes(5))) throw new TimeoutException("The SAAR could not be read from the mapped folder within five minutes. Confirm that the mapped folder is available and try again.");string stagedEvidence = evidenceLookup.GetAwaiter().GetResult();temporaryAttachmentPaths.Add(stagedEvidence);attachmentPaths.Add(stagedEvidence); }
+                if (attachOrganizationSnapshot)
                 {
                     string temporaryDirectory = Path.Combine(Path.GetTempPath(), "AUDIT", "Organization Status");Directory.CreateDirectory(temporaryDirectory);
                     string temporaryAttachmentPath = Path.Combine(temporaryDirectory, Guid.NewGuid().ToString("N") + "-" + attachmentFilename);
@@ -688,7 +688,7 @@ internal sealed partial class TrackerContext : ApplicationContext
                 OutlookWhenNoDialog(() => messageType.InvokeMember("Display", BindingFlags.InvokeMethod | BindingFlags.OptionalParamBinding | BindingFlags.Public | BindingFlags.Instance, null, message, new object[] { false }));
                 string signatureHtml = Convert.ToString(messageType.InvokeMember("HTMLBody", BindingFlags.GetProperty | BindingFlags.Public | BindingFlags.Instance, null, message, null));
                 messageType.InvokeMember("HTMLBody", BindingFlags.SetProperty | BindingFlags.Public | BindingFlags.Instance, null, message, new object[] { OutlookHtmlWithSignature(htmlBody, signatureHtml) });
-                RecordOutlookOutcome(auditSystemIds, "OUTLOOK DRAFT DISPLAYED: operation " + operationId + "; " + (String.IsNullOrWhiteSpace(to) ? recipients.Length + " BCC recipients" : to.Split(';').Length == 1 ? "one To recipient" : to.Split(';').Length + " To recipients") + (cc.Length > 0 ? "; " + cc.Split(';').Length + " CC recipient" + (cc.Split(';').Length == 1 ? "" : "s") : "") + "; managed templates " + (attachTemplate ? String.Join(", ", templateTypes) + " attached" : "not applicable") + "; organization " + (organizationCsv ? "spreadsheet" : "snapshot") + " " + (attachOrganizationSnapshot ? "attached" : "not applicable") + (attachEvidence ? "; completed SAAR " + Path.GetFileName(evidencePath.Replace('\\', '/').Split('/').Last()) + " attached" : "") + (attachReport ? "; compliance snapshot " + reportFilename + " attached" : "") + "; from " + sentFrom + "; operator review required before sending", null, operationId);
+                RecordOutlookOutcome(auditSystemIds, "OUTLOOK DRAFT DISPLAYED: operation " + operationId + "; " + (String.IsNullOrWhiteSpace(to) ? recipients.Length + " BCC recipients" : to.Split(';').Length == 1 ? "one To recipient" : to.Split(';').Length + " To recipients") + (cc.Length > 0 ? "; " + cc.Split(';').Length + " CC recipient" + (cc.Split(';').Length == 1 ? "" : "s") : "") + "; managed templates " + (attachTemplate ? String.Join(", ", templateTypes) + " attached" : "not applicable") + "; organization " + (organizationCsv ? "spreadsheet" : "snapshot") + " " + (attachOrganizationSnapshot ? "attached" : "not applicable") + (attachEvidence ? "; completed SAAR " + Path.GetFileName(evidencePath.Replace('\\', '/').Split('/').Last()) + " attached" : "") + (attachReport ? "; report " + reportFilename + " attached" : "") + "; from " + sentFrom + "; operator review required before sending", null, operationId);
             }
             catch (Exception error)
             {
@@ -713,7 +713,7 @@ internal sealed partial class TrackerContext : ApplicationContext
         outlookThread.SetApartmentState(ApartmentState.STA);
         try { outlookThread.Start(); }
         catch { Interlocked.Exchange(ref outlookDraftActive, 0);throw; }
-        string[] responseAttachments = attachTemplate ? templateTypes.Select(value => String.Equals(value, "8140-qualification-memo", StringComparison.Ordinal) ? PortableStorage.QualificationMemoTemplatePattern : PortableStorage.UserAgreementTemplateFilename).ToArray() : attachOrganizationSnapshot ? new[] { attachmentFilename } : attachReport ? new[] { reportFilename } : new string[0];
+        string[] responseAttachments = (attachReport ? new[] { reportFilename } : new string[0]).Concat(attachOrganizationSnapshot ? new[] { attachmentFilename } : new string[0]).Concat(templateTypes.Select(value => String.Equals(value, "8140-qualification-memo", StringComparison.Ordinal) ? PortableStorage.QualificationMemoTemplatePattern : PortableStorage.UserAgreementTemplateFilename)).ToArray();
         string responseAttachment = responseAttachments.FirstOrDefault(), responseAttachmentList = "[" + String.Join(",", responseAttachments.Select(value => "\"" + Json(value) + "\"")) + "]";
         return "{\"queued\":true,\"operationId\":\"" + operationId + "\",\"attachment\":" + (responseAttachment == null ? "null" : "\"" + Json(responseAttachment) + "\"") + ",\"attachments\":" + responseAttachmentList + "}";
     }
@@ -723,14 +723,14 @@ internal sealed partial class TrackerContext : ApplicationContext
         string normalized = (body ?? "").Replace("\r\n", "\n").Replace('\r', '\n');
         string[] lines = normalized.Split('\n');
         var html = new StringBuilder("<html><body style=\"font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000\">");
-        bool highlightFilenameStandard = false;
+        bool inFilenameStandard = false; // Only the heading, "Format:" lines and rejection warning of the file-name section are highlighted.
         foreach (string line in lines)
         {
-            if (String.Equals(line, "IMPORTANT - REQUIRED FILE NAME", StringComparison.Ordinal) || String.Equals(line, "IMPORTANT — REQUIRED FILE NAME", StringComparison.Ordinal) || String.Equals(line, "IMPORTANT - REQUIRED FILE NAMES", StringComparison.Ordinal) || String.Equals(line, "IMPORTANT — REQUIRED FILE NAMES", StringComparison.Ordinal)) highlightFilenameStandard = true;
-            if (line.StartsWith("Rename the file before returning it.", StringComparison.Ordinal) || line.StartsWith("If you have already submitted this document", StringComparison.Ordinal) || line.StartsWith("If you have already submitted any of these documents", StringComparison.Ordinal)) highlightFilenameStandard = false;
+            bool heading = OutlookFilenameHeading(line);if (heading) inFilenameStandard = true; else if (inFilenameStandard && OutlookFilenameSectionEnds(line)) inFilenameStandard = false;
+            bool rejectionWarning = inFilenameStandard && line.StartsWith("Files that do not follow", StringComparison.Ordinal), highlightLine = heading || rejectionWarning || (inFilenameStandard && line.StartsWith("Format: ", StringComparison.Ordinal));if (rejectionWarning) inFilenameStandard = false;
             string encoded = WebUtility.HtmlEncode(line);
             if (String.Equals(line, "https://www.cyber.mil/cyber-awareness-challenge", StringComparison.Ordinal) || String.Equals(line, "https://www.cdse.edu/Training/eLearning/DS-IA112/", StringComparison.Ordinal)) encoded = "<a href=\"" + WebUtility.HtmlEncode(line) + "\">" + WebUtility.HtmlEncode(line) + "</a>";
-            if (highlightFilenameStandard && encoded.Length > 0) html.Append("<span style=\"background-color:#fff200;color:#000000;font-weight:bold\">").Append(encoded).Append("</span>");
+            if (highlightLine && encoded.Length > 0) html.Append("<span style=\"background-color:#fff200;color:#000000;font-weight:bold\">").Append(encoded).Append("</span>");
             else html.Append(encoded);
             html.Append("<br>");
         }
