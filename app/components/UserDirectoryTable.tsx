@@ -2,6 +2,7 @@ import { memo } from 'react';
 import {
   daysOverdueFor,
   daysUntilDueFor,
+  dueDateFor,
   exceptionFor,
   statusFor
 } from '../application/user-status-utils.ts';
@@ -33,11 +34,11 @@ export function UserDirectoryTable({
       <thead>
         <tr>
           <th>User</th>
-          <th>Account Status</th>
+          <th className="col-facts">Account Status</th>
           <th>Compliance</th>
-          <th>Organization</th>
-          <th>Role</th>
-          {showPrivilegedType && <th>Privileged User Type</th>}
+          <th className="col-facts">Organization</th>
+          <th className="col-facts">Role</th>
+          {showPrivilegedType && <th className="col-facts">Privileged User Type</th>}
           {shownColumns.map(([label, kind]) => (
             <th key={kind}>{label}</th>
           ))}
@@ -90,8 +91,19 @@ const DirectoryRow = memo(function DirectoryRow({
             <span className="status missing">Official Email Missing · Manual Entry Required</span>
           )}
         </small>
+        {/* In a narrow window the status, organization and role columns fold into this line. */}
+        <small className="row-facts">
+          {[
+            u.disabled ? 'Disabled' : 'Active',
+            u.organization,
+            ...u.roles.map(r => roleLabelFor(r, u.systemId)),
+            ...u.privilegedTypes
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
       </td>
-      <td>
+      <td className="col-facts">
         <span className={`status ${u.disabled ? 'missing' : 'current'}`}>
           {u.disabled ? 'Disabled' : 'Active'}
         </span>
@@ -99,8 +111,8 @@ const DirectoryRow = memo(function DirectoryRow({
       <td>
         <ComplianceBadge user={u} asOf={asOf} />
       </td>
-      <td>{u.organization}</td>
-      <td>
+      <td className="col-facts">{u.organization}</td>
+      <td className="col-facts">
         <div className="tags">
           {u.roles.map(r => (
             <span key={r}>{roleLabelFor(r, u.systemId)}</span>
@@ -108,7 +120,7 @@ const DirectoryRow = memo(function DirectoryRow({
         </div>
       </td>
       {showPrivilegedType && (
-        <td>
+        <td className="col-facts">
           {u.privilegedTypes.length ? (
             <div className="tags">
               {u.privilegedTypes.map(type => (
@@ -128,6 +140,7 @@ const DirectoryRow = memo(function DirectoryRow({
             </td>
           );
         const status = statusFor(u, kind, asOf),
+          due = dueDateFor(u, kind, asOf),
           exception = u.disabled ? undefined : exceptionFor(u, kind, asOf);
         return (
           <td key={kind}>
@@ -137,6 +150,11 @@ const DirectoryRow = memo(function DirectoryRow({
               days={status === 'Overdue' ? daysOverdueFor(u, kind, asOf) : undefined}
               dueDays={status === 'Current' ? daysUntilDueFor(u, kind, asOf) : undefined}
             />
+            {status === 'Current' && due && (
+              <small className="status-date">
+                Due {due.toLocaleDateString(undefined, { timeZone: 'UTC' })}
+              </small>
+            )}
             {exception && (
               <small className="exception-note">
                 Exception through {calendarDateLabel(exception.expiresOn)}

@@ -77,10 +77,10 @@ function cells(users: UserRecord[]) {
 
 test('a disabled user keeps showing each requirement’s status, without exceptions', () => {
   const [active, disabled] = cells([user('a', 'Active'), user('d', 'Gone', { disabled: true })]);
-  assert.equal(active['SAAR'].text, 'Present');
+  assert.equal(active['SAAR'].text, 'On File');
   assert.equal(
     disabled['SAAR'].text,
-    'Present',
+    'On File',
     'the status stays visible for a reactivation review'
   );
   assert.equal(disabled['User Agreement'].text, 'Missing');
@@ -128,4 +128,28 @@ test('DTA Training is renewed every year and counts toward a DTA’s compliance'
     false,
     'last year’s DTA Training is overdue'
   );
+});
+
+test('current evidence shows the day it falls due, and a SAAR, which never renews, shows none', () => {
+  const [signed] = cells([
+    user('a', 'Active', {
+      artifacts: [
+        { kind: 'SAAR', filename: 'Active_Test_(GOV)_GEN_SAAR_01OCT2026.pdf' },
+        { kind: 'User Agreement', filename: 'Active_Test_(GOV)_GEN_User_Agreement_01OCT2026.pdf' }
+      ]
+    })
+  ]);
+  assert.match(signed['User Agreement'].text, /^CurrentDue .*2027/);
+  assert.equal(signed['SAAR'].text, 'On File');
+  assert.equal(signed['SAAR'].className, 'status present', 'the pill keeps its colour');
+});
+
+test('the user cell carries status, organization and role for narrow windows, where those columns fold away', () => {
+  cells([user('t', 'Tech', { roles: ['General', 'Privileged'], privilegedTypes: ['DTA'] })]);
+  assert.equal(
+    document.querySelector('.row-facts')?.textContent,
+    'Active · GOV · General · Privileged · DTA'
+  );
+  assert.equal(document.querySelectorAll('thead th.col-facts').length, 3);
+  assert.equal(document.querySelectorAll('tbody td.col-facts').length, 3);
 });

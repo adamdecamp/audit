@@ -132,6 +132,8 @@ export function Status({
 }) {
   const due = value === 'Current' && dueDays !== undefined,
     displayValue = kind ? requirementStatusLabel(kind, value) : value,
+    // A SAAR never renews, so on screen it is simply on file; exports keep the word Present.
+    shown = displayValue === 'Present' ? 'On File' : displayValue,
     label =
       value === 'Overdue' && days
         ? `Overdue ${days} Day${days === 1 ? '' : 's'}`
@@ -139,7 +141,7 @@ export function Status({
           ? dueDays === 0
             ? 'Due Today'
             : `Due in ${dueDays} Day${dueDays === 1 ? '' : 's'}`
-          : displayValue;
+          : shown;
   return <span className={`status ${due ? 'due' : displayValue.toLowerCase()}`}>{label}</span>;
 }
 

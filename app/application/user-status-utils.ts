@@ -3,6 +3,7 @@ import {
   evidenceDaysOverdue,
   evidenceDaysToDue,
   evidenceDaysUntilDue,
+  requirementDueDate,
   evidenceStatusAt
 } from '../domain/compliance-rules.ts';
 import { complianceTimeZoneFor } from '../lib/compliance-time-zone.ts';
@@ -125,6 +126,11 @@ export function daysUntilDueFor(user: UserRecord, kind: string, asOf: Date) {
 export function daysToDueFor(user: UserRecord, kind: string, asOf: Date) {
   const date = evidenceDateFor(user, kind, asOf);
   return date ? evidenceDaysToDue(kind, date, asOf, zoneFor(user), policyOf(user)) : undefined;
+}
+/** The day the user's newest evidence of `kind` falls due (a UTC date), or undefined when it never renews. */
+export function dueDateFor(user: UserRecord, kind: string, asOf: Date) {
+  const date = evidenceDateFor(user, kind, asOf);
+  return date ? requirementDueDate(kind, date, policyOf(user)) : undefined;
 }
 export function isDueWithin30Days(user: UserRecord, kind: string, asOf = new Date()) {
   return (
