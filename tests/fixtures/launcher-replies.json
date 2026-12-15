@@ -1,0 +1,214 @@
+{
+  "_comment": "Replies written by the C# launcher (run under mono from the launcher storage tests, Dec 2026). Lists are shortened.",
+  "audit-view": [
+    {
+      "healthy": true,
+      "entries": 42,
+      "files": 1,
+      "legacyFiles": 1,
+      "firstTimestamp": "2026-12-15T21:18:32.5627190Z",
+      "lastTimestamp": "2026-12-15T21:18:34.7054180Z",
+      "headHash": "43c0f22ff1c61424245a1b04b11d3b965e7154081e93c7ed7cf95731d65fcb71",
+      "anchorHash": "66bbe7ca672e1f4df11bbc2684c6d3c99f4318749c43abc7727f90ae0e797a34",
+      "anchoredEntries": 42,
+      "anchorAlgorithm": "RSA-SHA256",
+      "recent": [
+        {
+          "version": 1,
+          "sequence": 3,
+          "timestampUtc": "2026-12-15T21:18:33.0577871Z",
+          "actor": "DOMAIN\\operator",
+          "action": "VERIFIED SYNC: processed evidence",
+          "previousHash": "8c4139ce5dee2b2c400a6503499bcc27ad2e4f053622440aa8a42be5ee352bb1",
+          "entryHash": "7836a16e74e8351ee00c27b7a94c4d2dfd3d4c1cc9fe2113a81917295dfe8cab"
+        },
+        {
+          "version": 1,
+          "sequence": 2,
+          "timestampUtc": "2026-12-15T21:18:33.0577870Z",
+          "actor": "DOMAIN\\operator",
+          "action": "FULL ACCESS SESSION START: prior operator opened the system",
+          "previousHash": "4fa1bfdf96c992bd63d53b90b07cfc0ee5ad5fec4caec54cd224d853e0df342c",
+          "entryHash": "8c4139ce5dee2b2c400a6503499bcc27ad2e4f053622440aa8a42be5ee352bb1"
+        },
+        {
+          "version": 1,
+          "sequence": 1,
+          "timestampUtc": "2026-12-15T21:18:32.5627190Z",
+          "actor": "DOMAIN\\operator",
+          "action": "PRESERVE OPERATOR-MARKED INCOMPLETE EVIDENCE: NGC/Privileged/Miller_Ava/Miller_Ava_(NGC)_User_Agreement_INCOMPLETE.pdf; SHA-256 d7dd0115be8b79ae057b3f6ca0fcee578085ba6919dcb70e8643a2aff537d9b5; reason Automatic file deletion is prohibited; operator review required",
+          "previousHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "entryHash": "4fa1bfdf96c992bd63d53b90b07cfc0ee5ad5fec4caec54cd224d853e0df342c"
+        }
+      ]
+    },
+    {
+      "healthy": true,
+      "entries": 0,
+      "files": 0,
+      "legacyFiles": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null,
+      "headHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "anchorHash": "9b26310e35bb4d22d4536b6adb802ebb45836e4e384713b2e005a16781644a8c",
+      "anchoredEntries": 0,
+      "anchorAlgorithm": "RSA-SHA256",
+      "recent": []
+    }
+  ],
+  "restore-active": [
+    {
+      "restored": [
+        {
+          "userId": "user-1",
+          "kind": "DoD Cyber Cert",
+          "filename": "Shaw_Vivian_(GOV)_DoD_Cyber_Cert_24AUG2026.pdf.zip",
+          "source": "Organizations/GOV/GOV Archive/2026-09-10/Shaw_Vivian_(GOV)_DoD_Cyber_Cert_24AUG2026.pdf.zip",
+          "path": "Organizations/GOV/GOV DoD Cyber Cert/Shaw_Vivian_(GOV)_DoD_Cyber_Cert_24AUG2026.pdf.zip",
+          "alreadyActive": false
+        }
+      ],
+      "errors": [],
+      "checked": 1
+    },
+    {
+      "restored": [],
+      "errors": [
+        {
+          "userId": "",
+          "filename": "a.pdf.zip",
+          "message": "The associated evidence identity, filename, or extension is invalid."
+        },
+        {
+          "userId": "u",
+          "filename": "b c.pdf",
+          "message": "The associated evidence SHA-256 value is invalid."
+        }
+      ],
+      "checked": 2
+    }
+  ],
+  "rework-retention": [
+    {
+      "moved": [],
+      "compressed": [],
+      "deleted": [],
+      "preserved": [],
+      "errors": [],
+      "scanned": 1,
+      "skippedSaar": 0,
+      "current": 1,
+      "undated": 0,
+      "dailyFullSweep": false,
+      "unchangedSkipped": 0
+    },
+    {
+      "moved": [
+        {
+          "source": "Shaw_Vivian_DOD_Cyber_24AUG2026.txt",
+          "archived": "REWORK_Shaw_Vivian_DOD_Cyber_24AUG2026.txt",
+          "bucket": "Unaccepted File Format",
+          "evidenceDate": "Not Applicable"
+        },
+        {
+          "source": "legacy-folder-mappings.json",
+          "archived": "REWORK_legacy-folder-mappings.json",
+          "bucket": "Unaccepted File Format",
+          "evidenceDate": "Not Applicable"
+        },
+        {
+          "source": "read-only-mappings.json",
+          "archived": "REWORK_read-only-mappings.json",
+          "bucket": "Unaccepted File Format",
+          "evidenceDate": "Not Applicable"
+        },
+        {
+          "source": "write-compatibility-mappings.json",
+          "archived": "REWORK_write-compatibility-mappings.json",
+          "bucket": "Unaccepted File Format",
+          "evidenceDate": "Not Applicable"
+        }
+      ],
+      "compressed": [],
+      "deleted": [],
+      "preserved": [
+        {
+          "source": "NGC/Privileged/Miller_Ava/Miller_Ava_(NGC)_User_Agreement_INCOMPLETE.pdf",
+          "sha256": "d7dd0115be8b79ae057b3f6ca0fcee578085ba6919dcb70e8643a2aff537d9b5",
+          "reason": "Operator-marked Incomplete evidence preserved for manual review",
+          "auditRecorded": true
+        }
+      ],
+      "errors": [],
+      "scanned": 51,
+      "skippedSaar": 8,
+      "current": 13,
+      "undated": 3,
+      "dailyFullSweep": true,
+      "unchangedSkipped": 0
+    }
+  ],
+  "sync-pipeline": [
+    {
+      "retention": {
+        "moved": [],
+        "compressed": [],
+        "deleted": [],
+        "preserved": [],
+        "errors": [],
+        "scanned": 0,
+        "skippedSaar": 0,
+        "current": 0,
+        "undated": 0,
+        "dailyFullSweep": true,
+        "unchangedSkipped": 0
+      },
+      "scan": {
+        "version": 1,
+        "runId": "20261215T2118403832640Z-dd27227c22d54db0ad42fe16354075d4",
+        "resumedFiles": 0,
+        "items": [],
+        "diagnostics": {
+          "enumerationDurationMs": 0,
+          "validationDurationMs": 0,
+          "discoveredFiles": 1,
+          "changedFiles": 0,
+          "unchangedFiles": 0,
+          "externalSharedAdditions": 0,
+          "stagedBytes": 0,
+          "validationConcurrency": 1,
+          "slowValidationFiles": 0,
+          "maxValidationDurationMs": 0,
+          "networkRoot": false
+        }
+      },
+      "diagnostics": {
+        "totalDurationMs": 1,
+        "retentionDurationMs": 0,
+        "scanDurationMs": 0,
+        "enumerationCacheHits": 2,
+        "enumerationCacheMisses": 2,
+        "singlePassReused": true,
+        "snapshotInvalidatedByMutations": false,
+        "mutations": 0,
+        "scope": "system",
+        "requestedScope": "system",
+        "mode": "full",
+        "changeHintAvailable": false,
+        "changeHintNoChanges": false,
+        "changeHintOrganization": "",
+        "dirtyHintCount": 0,
+        "enumerationDurationMs": 0,
+        "validationDurationMs": 0,
+        "discoveredFiles": 1,
+        "changedFiles": 0,
+        "unchangedFiles": 0,
+        "stagedBytes": 0,
+        "validationConcurrency": 1,
+        "slowValidationFiles": 0,
+        "maxValidationDurationMs": 0,
+        "networkRoot": false
+      }
+    }
+  ]
+}
