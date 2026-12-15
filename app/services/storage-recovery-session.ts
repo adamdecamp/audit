@@ -1,7 +1,11 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { type SessionValue } from './session-runtime.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
-import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
+import {
+  decodeTrackerManifest,
+  retiredDemoSystemMessage,
+  stripDemoData
+} from '../application/manifest-service.ts';
 import { readOnlyRecoveryFor } from '../application/read-only-recovery.ts';
 import { type StorageRoot } from '../application/tracker-workflow-types.ts';
 import { downgradeLauncherSession } from '../infrastructure/launcher-session-client.ts';
@@ -184,8 +188,10 @@ export function createStorageRecoverySession(context: StorageRecoveryContext) {
         'The verified shared database is invalid or belongs to another information system.'
       );
     const clean = stripDemoData(normalized),
-      stored = clean.systems[0],
-      systemUsers = clean.users.filter(user => user.systemId === systemId),
+      stored = clean.systems[0];
+    // stripDemoData removes a system that matches the retired demonstration data.
+    if (!stored) throw new Error(retiredDemoSystemMessage);
+    const systemUsers = clean.users.filter(user => user.systemId === systemId),
       systemAliases = clean.recognitionAliases.filter(alias => alias.systemId === systemId),
       stateHash = await sha256Hex(
         JSON.stringify({ systems: [stored], users: systemUsers, recognitionAliases: systemAliases })

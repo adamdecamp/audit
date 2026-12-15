@@ -342,6 +342,10 @@ export function decodeTrackerManifest(value: unknown): TrackerDatabase | undefin
   return { systems, users, recognitionAliases };
 }
 
+/** Shown when a single-system database holds only a system that stripDemoData removes. */
+export const retiredDemoSystemMessage =
+  'This database holds only a system that matches the retired demonstration data, so it was not loaded.';
+
 export function stripDemoData(data: TrackerDatabase): TrackerDatabase {
   const demoSystemIds = new Set(
       data.systems
