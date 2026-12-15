@@ -947,8 +947,8 @@ export default function Home() {
       ) : (
         accessMode === 'unselected' && (
           <AccessModeGate
-            onReadOnly={() => chooseAccessMode('read-only')}
-            onFull={() => chooseAccessMode('full')}
+            onReadOnly={() => void chooseAccessMode('read-only')}
+            onFull={() => void chooseAccessMode('full')}
             onOpenSnapshot={openOrganizationStatusFile}
           />
         )

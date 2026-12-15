@@ -39,6 +39,21 @@ export function RestoreModal({
 }) {
   const [selected, setSelected] = useState(''),
     chosen = candidates.find(item => item.filename === selected && item.valid);
+  async function restoreChosen() {
+    if (!chosen) return;
+    // Restoring replaces every record of the system, so the operator confirms what is replaced, with what.
+    const when = chosen.created ? new Date(chosen.created).toLocaleString() : chosen.filename,
+      count = chosen.userCount ?? 0;
+    if (
+      await requestConfirmation({
+        title: `Restore the backup from ${when}?`,
+        summary: `The current records of ${chosen.systemName ?? 'this system'} are replaced by this snapshot, which holds ${count} user${count === 1 ? '' : 's'}. The current database is backed up first, so you can restore it again if needed. Evidence files are not deleted.`,
+        confirmLabel: 'Restore Backup',
+        danger: true
+      })
+    )
+      onRestore(chosen.filename);
+  }
   return (
     <>
       <p className="eyebrow">Verified Recovery</p>
@@ -112,21 +127,7 @@ export function RestoreModal({
       <button
         className="primary full"
         disabled={!chosen || saving || drillLoading}
-        onClick={async () => {
-          if (!chosen) return;
-          // Restoring replaces every record of the system, so the operator confirms what is replaced, with what.
-          const when = chosen.created ? new Date(chosen.created).toLocaleString() : chosen.filename,
-            count = chosen.userCount ?? 0;
-          if (
-            await requestConfirmation({
-              title: `Restore the backup from ${when}?`,
-              summary: `The current records of ${chosen.systemName ?? 'this system'} are replaced by this snapshot, which holds ${count} user${count === 1 ? '' : 's'}. The current database is backed up first, so you can restore it again if needed. Evidence files are not deleted.`,
-              confirmLabel: 'Restore Backup',
-              danger: true
-            })
-          )
-            onRestore(chosen.filename);
-        }}
+        onClick={() => void restoreChosen()}
       >
         {saving ? 'Backing Up Current Data and Restoring…' : 'Restore Selected Backup'}
       </button>
