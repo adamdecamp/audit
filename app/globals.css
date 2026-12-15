@@ -135,3 +135,5 @@ small{font-size:var(--text-caption)}
 .row-facts{display:none}@media(max-width:900px){.directory .col-facts{display:none}.directory .row-facts{display:block;margin-top:2px;color:var(--ink-muted)}.directory .table-wrap{max-height:none}}
 .status-date{display:block;margin-top:2px;color:var(--ink-muted);font-size:var(--text-caption);white-space:nowrap}
 p.health-times{display:block;margin:0;color:var(--ink-muted);font-size:var(--text-small)}
+/* The header row and the sticky name columns share the User Directory sheet colour in both modes. */
+.app .directory .table-wrap :is(thead th,th:nth-child(-n+2),td:nth-child(-n+2)){background:var(--surface)}
