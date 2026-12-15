@@ -108,3 +108,21 @@ export async function decodeJsonResponse<T>(
   }
   return decoder(value, '$');
 }
+
+/** Free text from the launcher, such as an error message: may span lines, but has no NUL characters. */
+export function textValue(value: unknown, context: string, path: string, max = 32767): string {
+  if (typeof value !== 'string' || value.length > max || value.includes('\u0000'))
+    throw new RuntimeDecodeError(context, path, `text no longer than ${max} characters`);
+  return value;
+}
+
+export function optionalText(
+  record: Record<string, unknown>,
+  key: string,
+  context: string,
+  max = 32767
+): string | undefined {
+  return record[key] === undefined || record[key] === null
+    ? undefined
+    : textValue(record[key], context, `$.${key}`, max);
+}

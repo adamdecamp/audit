@@ -461,6 +461,9 @@ export async function restoreActiveArchivedEvidence(
         body: JSON.stringify({ items: eligible }),
         signal
       });
+      // Not yet decoded: the launcher echoes the request's own items back, nulls included, and a strict decoder
+      // could refuse replies the app accepts today. Needs checking on Windows first.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
       result = (await response.json()) as ActiveEvidenceRecovery;
     } catch (error) {
       throwIfSyncCancelled(signal);

@@ -15,6 +15,8 @@ import {
   upgradeLauncherSession
 } from '../infrastructure/launcher-session-client.ts';
 import {
+  decodeBackupList,
+  decodeRestoreDrillResponse,
   decodeOperatorDirectoryResponse,
   type OperatorDirectoryEntry
 } from '../infrastructure/portable-contracts.ts';
@@ -164,7 +166,9 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
           root,
           `backups?logical=${encodeURIComponent(systemId)}`
         );
-        setRestoreCandidates((await response.json()) as RestoreCandidate[]);
+        setRestoreCandidates(
+          await decodeJsonResponse(response, 'Backup listing', decodeBackupList)
+        );
       } else setRestoreCandidates(await listRestoreCandidates(root, systemId));
     } catch (error) {
       await showOperationalError('Backup listing failed.', error, systemId, {
@@ -189,7 +193,7 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
           `restore-drill?logical=${encodeURIComponent(systemId)}&file=${encodeURIComponent(filename)}`,
           { method: 'POST' }
         );
-        result = (await response.json()) as RestoreDrillResult;
+        result = await decodeJsonResponse(response, 'Restore drill', decodeRestoreDrillResponse);
       } else {
         const verified = await readVerifiedBackup(root, filename, systemId),
           roundTrip = decodeTrackerManifest(JSON.parse(JSON.stringify(verified.data))),
@@ -414,6 +418,9 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
     try {
       if (isPortableRoot(root)) {
         const response = await portableRequest(root, 'audit-view');
+        // Not yet decoded: the timestamps are null for an empty log and `recent` holds raw audit log entries;
+        // a decoder needs checking on Windows first.
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
         setAuditView((await response.json()) as AuditView);
       } else {
         const result = await verifyBrowserAudit(await browserSupportDirectory(root, 'Audit Logs'));

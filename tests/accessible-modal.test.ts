@@ -96,7 +96,7 @@ test('a window that cannot close yet ignores Escape and the backdrop and disable
   fireEvent.mouseDown(view.container.querySelector('.backdrop')!);
   assert.equal(view.closed(), 0);
   assert.equal(
-    (screen.getByRole('button', { name: 'Close Edit User' }) as HTMLButtonElement).disabled,
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Close Edit User' }).disabled,
     true
   );
 });

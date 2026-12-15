@@ -112,7 +112,7 @@ async function until(done: () => unknown) {
     await act(() => new Promise(resolve => setTimeout(resolve, 10)));
 }
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+const field = (label: RegExp) => screen.getByLabelText<HTMLInputElement>(label);
 const type = (element: HTMLElement, value: string) =>
   fireEvent.change(element, { target: { value } });
 const check = (label: RegExp) => fireEvent.click(screen.getByLabelText(label));
@@ -649,7 +649,7 @@ test('with nothing left to except, the form says whether that is because of exce
 
 test('an exception can last at most one year', async () => {
   const run = open();
-  const expires = screen.getByLabelText(/^Expiration/) as HTMLInputElement;
+  const expires = screen.getByLabelText<HTMLInputElement>(/^Expiration/);
   const [year, month, day] = expires.min.split('-').map(Number),
     isoDay = (date: Date) => date.toISOString().slice(0, 10);
   assert.equal(expires.max, isoDay(new Date(Date.UTC(year + 1, month - 1, day))));

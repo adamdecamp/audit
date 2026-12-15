@@ -73,7 +73,7 @@ function open(props: Partial<Props> = {}) {
   return { ...view, ran };
 }
 
-const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
 const hasButton = (name: string | RegExp) => !!screen.queryByRole('button', { name });
 const menu = (name: string) =>
   screen.getByText(name, { selector: 'summary' }).closest('details') as HTMLDetailsElement;
@@ -203,7 +203,7 @@ test('Read-Only Access offers only what reads, and a banner to switch to Full Ac
   assert.equal(banner.getAttribute('role'), 'status');
   // The banner and the Session menu both offer the switch.
   const switches = () =>
-    screen.getAllByRole('button', { name: 'Switch to Full Access' }) as HTMLButtonElement[];
+    screen.getAllByRole<HTMLButtonElement>('button', { name: 'Switch to Full Access' });
   assert.equal(switches().length, 2);
   for (const control of switches()) fireEvent.click(control);
   assert.deepEqual(run.ran, ['switch access', 'switch access']);

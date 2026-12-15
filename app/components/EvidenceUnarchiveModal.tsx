@@ -5,6 +5,8 @@ import type { ProcessingStatus } from './ProcessingPanel.tsx';
 import { runEvidenceMoveBatches, unarchiveSummary } from '../application/evidence-move-batch.ts';
 import { errorAuditAction, errorDetail } from '../lib/error-utils.ts';
 import { paginateItems } from '../lib/pagination-utils.ts';
+import { decodeUnarchiveSelectionResponse } from '../infrastructure/portable-contracts.ts';
+import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import type { SystemRecord } from '../domain/tracker-models.ts';
 import type { StorageRoot, UnarchiveCandidate } from '../application/tracker-workflow-types.ts';
 import {
@@ -44,10 +46,11 @@ export function EvidenceUnarchiveModal({
     try {
       await requireActiveLease(root);
       const response = await portableRequest(root, action, { method: 'POST' }),
-        result = (await response.json()) as {
-          cancelled?: boolean;
-          items?: Omit<UnarchiveCandidate, 'selected' | 'error'>[];
-        };
+        result = await decodeJsonResponse(
+          response,
+          'Unarchive selection',
+          decodeUnarchiveSelectionResponse
+        );
       if (result.cancelled) {
         setMessage('Selection cancelled.');
         return;

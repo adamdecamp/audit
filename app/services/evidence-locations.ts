@@ -5,6 +5,11 @@ import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 import { errorDetail, oneLineText as oneLine } from '../lib/error-utils.ts';
 import { acceptsEvidenceExtension } from '../application/evidence-validation.ts';
 import { throwIfSyncCancelled } from '../lib/sync-utils.ts';
+import {
+  decodeEvidenceLocationsResponse,
+  decodeStoredReportResponse
+} from '../infrastructure/portable-contracts.ts';
+import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import type {
   BrowserFileRef,
   DirectoryWithEntries,
@@ -37,7 +42,7 @@ export async function storeComplianceReport(
       `report?filename=${encodeURIComponent(filename)}`,
       { method: 'POST', body: new Blob([bytes]) }
     );
-    return response.json() as Promise<{ filename: string; saved: string; sha256: string }>;
+    return decodeJsonResponse(response, 'Report storage', decodeStoredReportResponse);
   }
   const directory = await browserSupportDirectory(root, 'Reports'),
     file = await directory.getFileHandle(filename, { create: true }),
@@ -64,18 +69,12 @@ export async function refreshEvidenceLocations(
         `locations?full=${fullRescan ? '1' : '0'}${organization ? `&organization=${encodeURIComponent(organization)}` : ''}`,
         { signal }
       ),
-      payload = (await response.json()) as {
-        items: {
-          name: string;
-          path: string;
-          size?: number;
-          lastModifiedUnixMs?: number;
-          error?: string;
-        }[];
-        skippedZips?: number;
-        skippedArchives?: number;
-      },
-      items = payload.items ?? [];
+      payload = await decodeJsonResponse(
+        response,
+        'Evidence location listing',
+        decodeEvidenceLocationsResponse
+      ),
+      items = payload.items;
     onProgress?.(0, items.length);
     for (const [index, item] of items.entries()) {
       throwIfSyncCancelled(signal);

@@ -2,6 +2,11 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import Home from '../../app/page.tsx';
 import Guide from '../../app/user-guide/page.tsx';
+import {
+  decodeSessionUserResponse,
+  decodeShutdownControlResponse
+} from '../../app/infrastructure/portable-contracts.ts';
+import { decodeJsonResponse } from '../../app/infrastructure/runtime-decoders.ts';
 import '../../app/globals.css';
 import '../../app/user-guide/user-guide.css';
 
@@ -71,10 +76,11 @@ function installPortableLifecycle() {
             headers: sessionHeaders()
           });
           if (!response.ok) return;
-          const control = (await response.json()) as {
-            shutdownRequested?: boolean;
-            reason?: string;
-          };
+          const control = await decodeJsonResponse(
+            response,
+            'Launcher shutdown status',
+            decodeShutdownControlResponse
+          );
           if (!control.shutdownRequested) {
             handlingShutdown = false;
             return;
@@ -110,7 +116,12 @@ async function readSessionUser(): Promise<
         cache: 'no-store',
         headers: sessionHeaders()
       });
-      if (response.ok) return (await response.json()) as { user?: string; fullName?: string };
+      if (response.ok)
+        return await decodeJsonResponse(
+          response,
+          'Windows session user',
+          decodeSessionUserResponse
+        );
       if (response.status < 500) return 'refused';
     } catch {}
     if (attempt < sessionUserAttempts)
