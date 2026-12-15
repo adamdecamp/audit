@@ -291,8 +291,12 @@ function signatureSummary(fields: PDFField[]): PdfDigitalSignatureSummary {
 function decodeXml(value: string) {
   return value
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, decimal) => String.fromCodePoint(Number.parseInt(decimal, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+      String.fromCodePoint(Number.parseInt(hex, 16))
+    )
+    .replace(/&#(\d+);/g, (_, decimal: string) =>
+      String.fromCodePoint(Number.parseInt(decimal, 10))
+    )
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
@@ -369,7 +373,9 @@ function streamText(value: unknown) {
       values.push(
         match[1]
           .replace(/\\([()\\])/g, '$1')
-          .replace(/\\([0-7]{1,3})/g, (_, octal) => String.fromCharCode(Number.parseInt(octal, 8)))
+          .replace(/\\([0-7]{1,3})/g, (_, octal: string) =>
+            String.fromCharCode(Number.parseInt(octal, 8))
+          )
       );
     return values.join(' ');
   } catch {
