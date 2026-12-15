@@ -233,4 +233,4 @@ tests/organization-notice.test.ts
 tests/organization-batches.test.ts
 tests/outstanding-requirements.test.ts
 tests/organization-notice-policies-ui.test.ts
-tests/retired-demo-system.test.ts
+tests/backup-system-names.test.ts

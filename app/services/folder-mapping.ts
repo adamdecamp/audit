@@ -1,5 +1,5 @@
 import { emptyLastLogonRecord } from '../application/last-logon-utils.ts';
-import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
+import { decodeTrackerManifest } from '../application/manifest-service.ts';
 import type { PortableRoot, StorageRoot } from '../application/tracker-workflow-types.ts';
 import { notify } from '../lib/notifications.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from '../domain/tracker-models.ts';
@@ -176,7 +176,7 @@ export function createFolderMapping(context: FolderMappingContext) {
           const normalized = decodeTrackerManifest(selection.manifest);
           if (!normalized)
             throw new Error('The selected folder contains an invalid system manifest.');
-          existing = stripDemoData(normalized);
+          existing = normalized;
         } else existing = null;
       } else {
         const picker = trackerWindow().showDirectoryPicker;

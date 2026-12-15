@@ -1,14 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryDirectory, asDirectoryHandle } from './memory-directory.ts';
-import { retiredDemoSystemMessage } from '../app/application/manifest-service.ts';
 import { browserSupportDirectory } from '../app/services/storage-session.ts';
 import { listRestoreCandidates, writeVersionedBackup } from '../app/services/system-storage.ts';
 import { applicationVersion } from '../app/lib/version.ts';
 import { currentManifestVersion } from '../app/application/data-migrations.ts';
 
-// stripDemoData drops a system whose id or name matches the retired demonstration data. A single-system backup of
-// such a system then has nothing left to list, and the backup list says so instead of showing a raw TypeError.
+// Early versions shipped sample systems, and loading used to delete any system whose id or name matched them. That
+// cleanup is gone: every system loads, whatever it is called.
 
 function database(system: { id: string; name: string }) {
   return {
@@ -35,9 +34,15 @@ test('a backup of an ordinary system is listed as valid', async () => {
   assert.equal(item?.systemName, 'Alpha');
 });
 
-test('a backup holding only a system named like the retired demo data is listed with a clear reason', async () => {
-  const root = await backupFolder({ id: 'system-2', name: 'Atlas Operations Network' }),
-    [item] = await listRestoreCandidates(root, 'system-2');
-  assert.equal(item?.valid, false);
-  assert.equal(item?.error, retiredDemoSystemMessage);
+test('systems with the old sample ids and names load like any other', async () => {
+  for (const system of [
+    { id: 'system-2', name: 'Atlas Operations Network' },
+    { id: 'sentinel', name: 'Sentinel Records Environment' },
+    { id: 'legacy', name: 'Legacy Personnel Portal' }
+  ]) {
+    const root = await backupFolder(system),
+      [item] = await listRestoreCandidates(root, system.id);
+    assert.equal(item?.valid, true, system.name);
+    assert.equal(item?.systemName, system.name);
+  }
 });

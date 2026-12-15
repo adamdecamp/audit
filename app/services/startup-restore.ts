@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { emptyLastLogonRecord } from '../application/last-logon-utils.ts';
-import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
+import { decodeTrackerManifest } from '../application/manifest-service.ts';
 import { verificationSessionNotice } from '../application/storage-verification.ts';
 import type { CachedMapping, PortableRoot } from '../application/tracker-workflow-types.ts';
 import type { RecognitionAlias, SystemRecord, UserRecord } from '../domain/tracker-models.ts';
@@ -118,12 +118,13 @@ export async function restoreSavedMappings(context: StartupRestoreContext) {
         normalized.systems[0]?.id !== mapping.systemId
       )
         continue;
-      const clean = stripDemoData(normalized),
-        stored = clean.systems[0];
+      const stored = normalized.systems[0];
       if (!stored) continue;
       nextSystems.push(stored);
-      nextUsers.push(...clean.users.filter(user => user.systemId === stored.id));
-      nextAliases.push(...clean.recognitionAliases.filter(alias => alias.systemId === stored.id));
+      nextUsers.push(...normalized.users.filter(user => user.systemId === stored.id));
+      nextAliases.push(
+        ...normalized.recognitionAliases.filter(alias => alias.systemId === stored.id)
+      );
       const root: PortableRoot = {
         kind: 'portable',
         systemId: mapping.storageId,
