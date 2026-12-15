@@ -55,6 +55,8 @@ export type SyncCandidate = {
   filename: string;
   path: string;
   status: string;
+  /** Days until due when the update is Current but falls due soon. */
+  dueDays?: number;
   organization?: string;
   email?: string;
   affiliatedOrganizations?: string[];
@@ -165,6 +167,8 @@ export type PendingSync = {
   validated: number;
   ignored: number;
   scanDurationMs: number;
+  /** Whole Sync run up to this review, including PDF reading; absent in older saved results. */
+  durationMs?: number;
   systems: SystemRecord[];
   users: UserRecord[];
   evidence: ScannedEvidence[];

@@ -71,7 +71,7 @@ export function readOnlyRecoveryFor(
       category: 'exclusive-access',
       title: 'Another Editor Has Full Access',
       guidance:
-        'Read-Only lookup can continue. Retry after the other operator commits or ends the Full Access session.',
+        'Read-Only lookup can continue. Retry after the other operator commits or ends the Full Access session. If the lock is from a copy of A.U.D.I.T. that closed without Log Off, including your own, it clears by itself within about 3 minutes.',
       retryLabel: 'Retry Full Access',
       backupRestoreAvailable: false
     };

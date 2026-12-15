@@ -188,3 +188,16 @@ test('an organization that turned off Direct User Email is emailed at its group 
   );
   assert.match(run.events[2], /organization LM; recipients lm-accounts@lm\.test;/);
 });
+
+test('a disabled Create Status File says why on the page, not only on hover', () => {
+  open();
+  const create = screen.getByRole('button', { name: 'Create Status File' }) as HTMLButtonElement,
+    section = create.closest('section')?.textContent ?? '';
+  if (create.disabled)
+    assert.match(section, /Select an organization above|select just one to use it/);
+  else assert.doesNotMatch(section, /select just one to use it/);
+  for (const box of screen.getAllByRole('checkbox') as HTMLInputElement[])
+    if (box.checked) fireEvent.click(box);
+  assert.equal(create.disabled, true);
+  assert.match(create.closest('section')?.textContent ?? '', /Select an organization above/);
+});

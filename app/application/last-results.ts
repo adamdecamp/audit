@@ -147,7 +147,8 @@ export function decodeSavedSyncReview(
     return null;
   if (
     !reviewArrays.every(key => Array.isArray(review[key])) ||
-    !reviewNumbers.every(key => count(review[key]))
+    !reviewNumbers.every(key => count(review[key])) ||
+    (review.durationMs !== undefined && !count(review.durationMs))
   )
     return null;
   if (!(review.syncRunIds as unknown[]).every(id => text(id, 100))) return null;

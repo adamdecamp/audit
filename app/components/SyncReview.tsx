@@ -23,6 +23,15 @@ import { paginateItems } from '../lib/pagination-utils.ts';
 
 // The matched list can hold thousands of updates after a first Sync, so it is shown a page at a time.
 const matchedListPageSize = 100;
+
+function formatSyncDuration(ms: number) {
+  if (ms < 1000) return 'under a second';
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${seconds.toFixed(1)} seconds`;
+  const minutes = Math.floor(seconds / 60),
+    rest = Math.round(seconds % 60);
+  return `${minutes} minute${minutes === 1 ? '' : 's'} ${rest} second${rest === 1 ? '' : 's'}`;
+}
 import { isLegacyImport, syncModeLabel } from '../lib/sync-mode-utils.ts';
 import { automaticDatabaseCompressionCandidateIds } from '../application/workflow-utils.ts';
 import type {
@@ -392,10 +401,7 @@ export function SyncReview({
       </div>
       <p className="hint">
         <b>{syncModeLabel(pending.mode)}</b> of {system?.name ?? 'the selected system'} finished in{' '}
-        {pending.scanDurationMs < 1000
-          ? 'under a second'
-          : `${(pending.scanDurationMs / 1000).toFixed(1)} seconds`}
-        .
+        {formatSyncDuration(pending.durationMs ?? pending.scanDurationMs)}.
       </p>
       <details className="hint sync-rules">
         <summary>How Sync checked these files</summary>Loose files at the top level of every
@@ -1009,16 +1015,6 @@ export function SyncReview({
           <CleanupPagination {...contentIssuePage} onPage={setIssuePage} />
         </>
       )}
-      <h3>New Users Discovered from Evidence</h3>
-      <SyncIdentityReview
-        items={discovered}
-        users={pending.users}
-        existingEmails={existingEmails}
-        selectedEmailCounts={discoveredEmailCounts}
-        onChange={(id, update) =>
-          setDiscovered(current => current.map(item => (item.id === id ? update(item) : item)))
-        }
-      />
       {issueView === 'saar' && newUserSaarCorrections.length > 0 && (
         <>
           <h3>New-User SAARs Requiring Correction</h3>
@@ -1035,59 +1031,6 @@ export function SyncReview({
           </div>
           <CleanupPagination {...saarIssuePage} onPage={setIssuePage} />
         </>
-      )}
-      <h3>Matched Artifact Updates</h3>
-      <div className="sync-review-list">
-        {matchedPage.items.map(candidate => {
-          const user = userById.get(candidate.userId),
-            accountUpdate = candidate.roles
-              ? ` · Account: ${candidate.roles.map(role => roleLabelFor(role, user?.systemId)).join(', ')}${candidate.privilegedTypes?.length ? ` (${candidate.privilegedTypes.map(type => `_${type}`).join(', ')})` : ''}`
-              : '';
-          return (
-            <label key={candidate.id}>
-              <input
-                type="checkbox"
-                checked={approvedSet.has(candidate.id)}
-                onChange={e => {
-                  setApproved(current =>
-                    e.target.checked
-                      ? [...current, candidate.id]
-                      : current.filter(id => id !== candidate.id)
-                  );
-                  if (!e.target.checked)
-                    setArchiveSelected(current =>
-                      current.filter(
-                        id =>
-                          !pending.archiveCandidates.some(
-                            archive =>
-                              archive.id === id && archive.requiresCandidateId === candidate.id
-                          )
-                      )
-                    );
-                }}
-              />
-              <span>
-                <strong>
-                  Matched User Profile: {user?.last}, {user?.first} · {user?.organization} ·{' '}
-                  {user?.email || 'Official Email Missing'} · {shownKind(candidate.kind)}
-                </strong>
-                <small>
-                  {candidate.filename}
-                  {candidate.organization ? ` · Organization: ${candidate.organization}` : ''}
-                  {candidate.email ? ` · Official Email Detected: ${candidate.email}` : ''}
-                  {accountUpdate}
-                </small>
-              </span>
-              <Status kind={candidate.kind} value={candidate.status} />
-            </label>
-          );
-        })}
-        {matchedCandidates.length === 0 && (
-          <div className="empty">No new matched artifact updates were found.</div>
-        )}
-      </div>
-      {matchedPage.pageCount > 1 && (
-        <CleanupPagination {...matchedPage} onPage={setMatchedListPage} />
       )}
       {issueView === 'unmatched' && pending.unmatched.length > 0 && (
         <>
@@ -1146,6 +1089,69 @@ export function SyncReview({
           </div>
           <CleanupPagination {...rejectedIssuePage} onPage={setIssuePage} />
         </>
+      )}
+      <h3>New Users Discovered from Evidence</h3>
+      <SyncIdentityReview
+        items={discovered}
+        users={pending.users}
+        existingEmails={existingEmails}
+        selectedEmailCounts={discoveredEmailCounts}
+        onChange={(id, update) =>
+          setDiscovered(current => current.map(item => (item.id === id ? update(item) : item)))
+        }
+      />
+      <h3>Matched Artifact Updates</h3>
+      <div className="sync-review-list">
+        {matchedPage.items.map(candidate => {
+          const user = userById.get(candidate.userId),
+            accountUpdate = candidate.roles
+              ? ` · Account: ${candidate.roles.map(role => roleLabelFor(role, user?.systemId)).join(', ')}${candidate.privilegedTypes?.length ? ` (${candidate.privilegedTypes.map(type => `_${type}`).join(', ')})` : ''}`
+              : '';
+          return (
+            <label key={candidate.id}>
+              <input
+                type="checkbox"
+                checked={approvedSet.has(candidate.id)}
+                onChange={e => {
+                  setApproved(current =>
+                    e.target.checked
+                      ? [...current, candidate.id]
+                      : current.filter(id => id !== candidate.id)
+                  );
+                  if (!e.target.checked)
+                    setArchiveSelected(current =>
+                      current.filter(
+                        id =>
+                          !pending.archiveCandidates.some(
+                            archive =>
+                              archive.id === id && archive.requiresCandidateId === candidate.id
+                          )
+                      )
+                    );
+                }}
+              />
+              <span>
+                <strong>
+                  Matched User Profile: {user?.last}, {user?.first} · {user?.organization} ·{' '}
+                  {user?.email || 'Official Email Missing'} · {shownKind(candidate.kind)}
+                </strong>
+                <small>
+                  {candidate.filename}
+                  {candidate.organization ? ` · Organization: ${candidate.organization}` : ''}
+                  {candidate.email ? ` · Official Email Detected: ${candidate.email}` : ''}
+                  {accountUpdate}
+                </small>
+              </span>
+              <Status kind={candidate.kind} value={candidate.status} dueDays={candidate.dueDays} />
+            </label>
+          );
+        })}
+        {matchedCandidates.length === 0 && (
+          <div className="empty">No new matched artifact updates were found.</div>
+        )}
+      </div>
+      {matchedPage.pageCount > 1 && (
+        <CleanupPagination {...matchedPage} onPage={setMatchedListPage} />
       )}
       <button
         className="primary full"

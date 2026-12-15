@@ -311,6 +311,13 @@ export function ShareWithOrganizationsModal({
               Email Each Organization
             </button>
           </div>
+          {chosen.length !== 1 && (
+            <p className="hint">
+              {chosen.length
+                ? 'Create Status File makes a file for one organization: select just one to use it, or use Email Each Organization to send every selected organization its own file.'
+                : 'Select an organization above to create its status file.'}
+            </p>
+          )}
         </section>
       </div>
       {message && (

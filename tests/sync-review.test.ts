@@ -135,6 +135,45 @@ test('a quick Legacy Import says so and describes historical recovery', () => {
   );
 });
 
+test('the review reports the whole run, including PDF reading, and a matched update due soon', () => {
+  open(
+    pending({
+      scanDurationMs: 300,
+      durationMs: 27_400,
+      candidates: [
+        {
+          id: 'candidate-1',
+          userId: 'user-1',
+          kind: 'DoD Cyber Cert',
+          filename: 'Brown_Jacob_(LM)_DoD_Cyber_Cert_24AUG2025.pdf',
+          path: 'LM/DoD Cyber Cert',
+          status: 'Current',
+          dueDays: 18
+        }
+      ]
+    })
+  );
+  assert.match(text(), /Daily Sync of Atlas finished in 27\.4 seconds\./);
+  assert.equal(document.querySelector('.sync-review-list .status')?.textContent, 'Due in 18 Days');
+  cleanup();
+  open(pending({ scanDurationMs: 300, durationMs: 95_000 }));
+  assert.match(text(), /finished in 1 minute 35 seconds\./);
+});
+
+test('an issue category opens above the new users and matched updates', () => {
+  open(
+    pending({
+      rejected: [{ filename: 'Bad_File.pdf', path: 'LM/Bad_File.pdf', reason: 'Unreadable PDF.' }]
+    } as Partial<PendingSync>)
+  );
+  fireEvent.click(screen.getByRole('tab', { name: /Rejected Files/ }));
+  const headings = [...document.querySelectorAll('h3')].map(item => item.textContent);
+  assert.ok(
+    headings.indexOf('Rejected Files') < headings.indexOf('New Users Discovered from Evidence')
+  );
+  assert.ok(headings.indexOf('Rejected Files') < headings.indexOf('Matched Artifact Updates'));
+});
+
 test('Start Another Sync asks the page to start over, except while the review is being applied', () => {
   let started = 0;
   const listener = () => void started++;

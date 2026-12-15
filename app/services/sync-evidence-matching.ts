@@ -33,6 +33,7 @@ import { matchingEvidenceForUser } from '../lib/evidence-match-utils.ts';
 import {
   newestArtifactFor,
   newestMatch,
+  daysUntilDueFor,
   requiredKinds,
   statusFor
 } from '../application/user-status-utils.ts';
@@ -43,6 +44,12 @@ import { type SaarAccountFile, type UpdateProcessing } from './sync-phase-types.
 import { identityOrganizationKey } from './sync-identity.ts';
 
 /** What the matching step reads from the Sync in progress. */
+/** Days until a Current requirement falls due, when that is within the due-soon window. */
+function dueSoonDays(user: UserRecord, kind: string) {
+  const asOf = new Date();
+  return statusFor(user, kind, asOf) === 'Current' ? daysUntilDueFor(user, kind, asOf) : undefined;
+}
+
 export type MatchSyncEvidenceInput = {
   activeEvidence: ScannedEvidence[];
   collisionIdentityScopes: Set<string>;
@@ -122,6 +129,7 @@ export async function matchSyncEvidence(input: MatchSyncEvidenceInput) {
           filename: match.filename,
           path: match.path,
           status: statusFor(preview, kind),
+          dueDays: dueSoonDays(preview, kind),
           organization
         });
       }
@@ -276,6 +284,7 @@ export async function matchSyncEvidence(input: MatchSyncEvidenceInput) {
             filename,
             path: evidence.path,
             status: statusFor(preview, 'SAAR'),
+            dueDays: dueSoonDays(preview, 'SAAR'),
             organization,
             roles: detectedAccount.roles,
             privilegedTypes: detectedAccount.privilegedTypes,
