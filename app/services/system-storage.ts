@@ -36,7 +36,11 @@ import {
   complianceRuleSetVersion,
   evidenceValidationCacheVersion
 } from '../lib/version.ts';
-import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
+import {
+  decodeTrackerManifest,
+  retiredDemoSystemMessage,
+  stripDemoData
+} from '../application/manifest-service.ts';
 import { currentManifestVersion } from '../application/data-migrations.ts';
 import type {
   DirectoryWithEntries,
@@ -410,6 +414,8 @@ export async function listRestoreCandidates(root: FileSystemDirectoryHandle, sys
     try {
       const backup = await readVerifiedBackup(root, filename, systemId),
         system = backup.data.systems[0];
+      // stripDemoData removes a system that matches the retired demonstration data.
+      if (!system) throw new Error(retiredDemoSystemMessage);
       items.push({
         filename,
         created: backup.created,
