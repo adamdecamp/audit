@@ -142,7 +142,11 @@ export default function Home() {
   const [operatorFullName, setOperatorFullName] = useState(
     () => trackerWindow().__operatorFullName ?? ''
   );
-  const { lastLogonNotice, presentLastLogon, closeLastLogon } = useLastLogonNotice(systems);
+  const {
+    lastLogonNotice,
+    presentLastLogon: showLastLogon,
+    closeLastLogon
+  } = useLastLogonNotice(systems);
   const {
     processing,
     processingLive,
@@ -164,6 +168,11 @@ export default function Home() {
       [systemId]: { ...(current[systemId] ?? { status: 'unmapped' }), ...update }
     }));
   }
+  // The audit log knows when this system last finished a Sync, so the status line keeps it across logons.
+  const presentLastLogon: typeof showLastLogon = (record, systemId, availableSystems) => {
+    if (record?.lastSyncUtc) updateHealth(systemId, { lastSync: record.lastSyncUtc });
+    showLastLogon(record, systemId, availableSystems);
+  };
   const [lastResults, setLastResults] = useState<LastResultsState | null>(null);
   const [legacyRecovery, setLegacyRecovery] = useState<LegacyRecovery | null>(null);
   const [readOnlyRecovery, setReadOnlyRecovery] = useState<ReadOnlyRecovery | null>(null);

@@ -313,6 +313,8 @@ export type LastLogonRecord = {
   evidenceActions: number;
   reportActions: number;
   administrativeActions: number;
+  /** When this system last finished a Sync (any operator), from the audit log. */
+  lastSyncUtc?: string;
 };
 export const decodeLastLogonRecord: RuntimeDecoder<LastLogonRecord> = value => {
   const context = 'Last logon',
@@ -341,9 +343,15 @@ export const decodeLastLogonRecord: RuntimeDecoder<LastLogonRecord> = value => {
       '$.administrativeActions',
       0,
       10000000
-    )
+    ),
+    ...lastSync(record, context)
   };
 };
+/** The last finished Sync, kept only when it is a real time (older launchers do not send it). */
+function lastSync(record: Record<string, unknown>, context: string) {
+  const value = optionalString(record, 'lastSyncUtc', context, 50);
+  return value && !Number.isNaN(Date.parse(value)) ? { lastSyncUtc: value } : {};
+}
 
 export type StorageVerificationResponse = {
   saved: string;

@@ -180,6 +180,7 @@ internal sealed partial class PortableStorage : IDisposable
         public int LastLogonEvidenceActions;
         public int LastLogonReportActions;
         public int LastLogonAdministrativeActions;
+        public string LastSyncTimestamp;
     }
 
     private sealed class AuditAnchorState

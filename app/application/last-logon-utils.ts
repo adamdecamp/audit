@@ -13,6 +13,9 @@ export const emptyLastLogonRecord = (): LastLogonRecord => ({
   reportActions: 0,
   administrativeActions: 0
 });
+// A finished Sync is audited as DAILY SYNC… or LEGACY IMPORT… (a scan with no updates, or its Apply). The launcher's
+// PortableLastLogon.cs matches this.
+const finishesSync = (action: string) => /^(?:DAILY SYNC|LEGACY IMPORT)\b/i.test(action);
 const startsSession = (action: string) =>
   /^(?:READ-ONLY SESSION START|FULL ACCESS SESSION START|MAP SYSTEM FOLDER)\b/i.test(action);
 // Errors, log-offs, and session ends are not actions the operator took, and their wording (e.g. "User Administration", "evidence") would otherwise be miscounted.
@@ -39,13 +42,19 @@ function classify(record: LastLogonRecord, action: string) {
 export function lastLogonFromAudit(entries: AuditEntry[]): LastLogonRecord {
   const record = emptyLastLogonRecord();
   for (const entry of [...entries].sort((a, b) => a.sequence - b.sequence)) {
+    if (finishesSync(entry.action)) record.lastSyncUtc = entry.timestampUtc;
     if (startsSession(entry.action)) {
-      Object.assign(record, emptyLastLogonRecord(), {
-        available: true,
-        actor: entry.actor,
-        timestampUtc: entry.timestampUtc,
-        accessMode: /^READ-ONLY/i.test(entry.action) ? 'Read-Only' : 'Full Access'
-      });
+      Object.assign(
+        record,
+        emptyLastLogonRecord(),
+        record.lastSyncUtc ? { lastSyncUtc: record.lastSyncUtc } : {},
+        {
+          available: true,
+          actor: entry.actor,
+          timestampUtc: entry.timestampUtc,
+          accessMode: /^READ-ONLY/i.test(entry.action) ? 'Read-Only' : 'Full Access'
+        }
+      );
       continue;
     }
     if (

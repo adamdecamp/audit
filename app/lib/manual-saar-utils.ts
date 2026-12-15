@@ -25,14 +25,16 @@ const clean = (value?: string, max = 200) =>
     .trim()
     .slice(0, max);
 
+// A name part with a digit in it is a form number or a date (DD2875_Lee_05DEC2026.pdf), never a person's name.
+const nameLike = (part: string) =>
+  !reservedIdentityTokens.has(part.toUpperCase()) && !/\d/.test(part);
 function usableFilenameIdentity(filename: string) {
   const identity = identityFromFilename(filename);
-  return identity &&
-    !reservedIdentityTokens.has(identity.last.toUpperCase()) &&
-    !reservedIdentityTokens.has(identity.first.toUpperCase())
-    ? identity
-    : undefined;
+  return identity && nameLike(identity.last) && nameLike(identity.first) ? identity : undefined;
 }
+const nameKey = (value?: string) => (value ?? '').toUpperCase().replace(/[^A-Z]+/g, '');
+const fullName = (identity: { last: string; first: string }) =>
+  `${clean(identity.last, 100)}, ${clean(identity.first, 100)}`;
 
 function usableFilenameOrganization(filename: string) {
   const organization = organizationFrom(filename);
@@ -51,7 +53,18 @@ export function manualSaarPrefill(
   );
   const filenameIdentity = filenames.map(usableFilenameIdentity).find(Boolean),
     filenameOrganization = filenames.map(usableFilenameOrganization).find(Boolean);
-  const identity = filenameIdentity ?? fields.identity,
+  // The filename names the user first. When the SAAR's own form fields name someone else, the operator is told, so a
+  // reused or mistyped filename is caught before the user is added.
+  const formIdentity = fields.identity?.last && fields.identity.first ? fields.identity : undefined,
+    identityConflict =
+      filenameIdentity &&
+      formIdentity &&
+      (nameKey(filenameIdentity.last) !== nameKey(formIdentity.last) ||
+        nameKey(filenameIdentity.first) !== nameKey(formIdentity.first))
+        ? { filename: fullName(filenameIdentity), form: fullName(formIdentity) }
+        : undefined,
+    useFilenameIdentity = !!filenameIdentity,
+    identity = useFilenameIdentity ? filenameIdentity : fields.identity,
     organization = filenameOrganization ?? fields.organization;
   return {
     last: clean(identity?.last, 100),
@@ -59,7 +72,8 @@ export function manualSaarPrefill(
     middle: clean(fields.identity?.middle, 1),
     organization: clean(organization, 200),
     email: clean(fields.email, 254),
-    identitySource: filenameIdentity ? 'filename' : fields.identity ? 'form' : undefined,
+    identitySource: useFilenameIdentity ? 'filename' : fields.identity ? 'form' : undefined,
+    identityConflict,
     organizationSource: filenameOrganization
       ? 'filename'
       : fields.organization

@@ -1,7 +1,8 @@
 import { getDocument, PDFWorker, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 // The worker ships as its own same-origin script. An inline (blob:) worker is blocked by the launcher's
-// Content-Security-Policy, which left every text extraction waiting until its timeout.
-import PdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker';
+// Content-Security-Policy, which left every text extraction waiting until its timeout. pdf-text.worker.ts wraps
+// pdf.js's worker so it starts in every build.
+import PdfWorker from './pdf-text.worker.ts?worker';
 import { destroyPdfResources } from './pdf-worker-utils.ts';
 import { topDownPdfText } from './pdf-text-order.ts';
 

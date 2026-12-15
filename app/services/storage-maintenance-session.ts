@@ -326,6 +326,11 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
         `${data.users.length} user records restored.`,
         'steps'
       );
+      notify(
+        `Restored the backup from ${new Date(created).toLocaleString()}: ${data.users.length} user record${data.users.length === 1 ? '' : 's'}. The records it replaced were backed up first and can be restored from Restore Backup.`,
+        'success',
+        'Backup Restored'
+      );
     } catch (error) {
       if (recovering) {
         if (recoveryLease) await releaseLease(root, sessionId).catch(() => undefined);

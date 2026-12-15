@@ -16,6 +16,7 @@ test('uses the SAAR filename first for identity and organization and the form fo
     organization: 'LM',
     email: 'jacob.brown@example.mil',
     identitySource: 'filename',
+    identityConflict: { filename: 'Brown, Jacob', form: 'Wrong, Person' },
     organizationSource: 'filename',
     emailSource: 'form'
   });
@@ -35,6 +36,7 @@ test('falls back to fillable SAAR fields when filename identity and organization
     organization: 'Boeing',
     email: 'vivian.shaw@example.mil',
     identitySource: 'form',
+    identityConflict: undefined,
     organizationSource: 'form',
     emailSource: 'form'
   });
@@ -70,4 +72,39 @@ test('uses the embedded PDF filename for a generically named ZIP and ignores tem
   assert.equal(template.last, 'Taylor');
   assert.equal(template.first, 'Alex');
   assert.equal(template.organization, 'LM');
+});
+
+test('a form number in the filename is not read as a name: the SAAR form names the user', () => {
+  const result = manualSaarPrefill('DD2875_Lee_05DEC2026.pdf', {
+    fillable: true,
+    identity: { last: 'Lee', first: 'Dana' },
+    organization: 'CTR',
+    email: 'dana.lee@example.com'
+  });
+  assert.equal(result.last, 'Lee');
+  assert.equal(result.first, 'Dana');
+  assert.equal(result.identitySource, 'form');
+  assert.equal(result.identityConflict, undefined);
+});
+
+test('a filename name that differs from the SAAR form is kept and the difference is reported', () => {
+  const result = manualSaarPrefill('Smith_John_(GOV)_GEN_SAAR_05DEC2026.pdf', {
+    fillable: true,
+    identity: { last: 'Doe', first: 'Jane' },
+    organization: 'GOV'
+  });
+  assert.equal(result.last, 'Smith');
+  assert.equal(result.first, 'John');
+  assert.equal(result.identitySource, 'filename');
+  assert.deepEqual(result.identityConflict, {
+    filename: 'Smith, John',
+    form: 'Doe, Jane'
+  });
+  const same = manualSaarPrefill("O'Neil_Mary_(GOV)_GEN_SAAR_05DEC2026.pdf", {
+    fillable: true,
+    identity: { last: 'ONeil', first: 'mary' },
+    organization: 'GOV'
+  });
+  assert.equal(same.identitySource, 'filename');
+  assert.equal(same.identityConflict, undefined);
 });

@@ -17,6 +17,7 @@ import { acceptsEvidenceExtension, evidenceFileLimit } from '../application/evid
 import {
   disabledSaarFilename,
   manualEvidenceTarget,
+  parseDate,
   saarStoredLabelChange,
   validateNewUserSaarFilename,
   type ManualEvidenceSource
@@ -237,8 +238,28 @@ export function AddUser({
         ].filter(Boolean),
         namedBy = (user: UserRecord) =>
           JSON.stringify([user.last, user.first, user.middle, user.organization, user.roles]);
+      const conflictNote = prefill.identityConflict
+        ? `The filename names ${prefill.identityConflict.filename}, but the SAAR form names ${prefill.identityConflict.form}. The filename's name was used: check it before adding the user. `
+        : '';
       let nextUser = withSaar(latestUser.current),
-        { pdfName } = await validateManualEvidenceSelection(nextUser, kind, file);
+        pdfName: string | undefined;
+      try {
+        ({ pdfName } = await validateManualEvidenceSelection(nextUser, kind, file));
+      } catch (error) {
+        if (!(error instanceof InputError) || sequence !== saarReadSequence.current) throw error;
+        // Keep what the SAAR told us, so the operator only has to fix the file, not retype the user.
+        setU(current => withSaar(current));
+        const undated = !parseDate(file.name) && !(read.pdfName && parseDate(read.pdfName));
+        setSaarPrefill({
+          state: 'error',
+          message: `${populated.length ? `Prepopulated ${populated.join(', ')} from the SAAR. ` : ''}${conflictNote}${
+            undated
+              ? `The SAAR was not attached: its filename has no date. Rename it Last_First_(ORG)_GEN_SAAR_DDMMMYYYY.pdf, using the date the SAAR was signed (for example ${nextUser.last || 'Last'}_${nextUser.first || 'First'}_(${nextUser.organization || 'ORG'})_GEN_SAAR_05DEC2026.pdf), then choose it again.`
+              : `The SAAR was not attached. ${error.message}`
+          }`
+        });
+        return;
+      }
       // The check above also takes a moment; apply the SAAR to anything typed during it too.
       const latest = withSaar(latestUser.current);
       if (namedBy(latest) !== namedBy(nextUser))
@@ -256,7 +277,7 @@ export function AddUser({
       if (read.error && !read.manualEntryAllowed) {
         setSaarPrefill({
           state: 'error',
-          message: `${populated.length ? `Prepopulated ${populated.join(', ')} where available. ` : ''}${read.error}`,
+          message: `${conflictNote}${populated.length ? `Prepopulated ${populated.join(', ')} where available. ` : ''}${read.error}`,
           unreadable: true
         });
         return;
@@ -264,17 +285,23 @@ export function AddUser({
       if (read.manualEntryAllowed) {
         setSaarPrefill({
           state: 'ready',
-          message: `${populated.length ? `Prepopulated ${populated.join(', ')}. ` : ''}Enter Official Email manually because the SAAR field is blank or invalid.`
+          message: `${conflictNote}${populated.length ? `Prepopulated ${populated.join(', ')}. ` : ''}Enter Official Email manually because the SAAR field is blank or invalid.`
         });
         return;
       }
       setSaarPrefill({
         state: 'ready',
         message: populated.length
-          ? `Prepopulated ${populated.join(', ')} from the filename and verified SAAR fields.`
+          ? `${conflictNote}Prepopulated ${populated.join(', ')} from the filename and verified SAAR fields.`
           : 'The SAAR was read, but no identity, organization, Official Email, or Designation of Person values were available.'
       });
     } catch (error) {
+      // A file the operator can fix is not an operational failure: it is shown, not written to the error report.
+      if (error instanceof InputError) {
+        if (kind === 'SAAR') setSaarPrefill({ state: 'error', message: error.message });
+        notify(error.message, 'warning', 'Check the Selected File');
+        return;
+      }
       const reported = await reportOperationalError(
         `${kind} upload validation failed while adding a user.`,
         error,

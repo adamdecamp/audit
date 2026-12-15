@@ -130,6 +130,7 @@ tests/accessible-modal.test.ts
 tests/focus-trap-behavior.test.ts
 tests/user-modal.test.ts
 tests/systems-modal.test.ts
+tests/restore-backup-confirm.test.ts
 tests/operator-dashboard-header.test.ts
 tests/session-panels.test.ts
 tests/message-automation.test.ts
