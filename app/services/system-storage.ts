@@ -48,7 +48,7 @@ import type {
 } from '../application/tracker-workflow-types.ts';
 import { decodeRenamerQueuePayload } from '../application/renamer-queue-service.ts';
 import { decodeSyncJobCheckpoint, type SyncJobCheckpoint } from '../application/sync-job-state.ts';
-import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
+import { decodeJsonResponse, objectValue } from '../infrastructure/runtime-decoders.ts';
 import { launcherPost } from '../infrastructure/launcher-session-client.ts';
 import {
   decodeLastLogonRecord,
@@ -103,9 +103,10 @@ export async function persistSyncJob(root: StorageRoot, job: SyncJobCheckpoint) 
 export async function readSyncJob(root: StorageRoot) {
   if (!isPortableRoot(root)) return null;
   const response = await portableRequest(root, 'sync-job');
-  return decodeSyncJobCheckpoint(
-    ((await response.json()) as { checkpoint?: unknown }).checkpoint ?? null
+  const body = await decodeJsonResponse(response, 'Sync job checkpoint', value =>
+    objectValue(value, 'Sync job checkpoint')
   );
+  return decodeSyncJobCheckpoint(body.checkpoint ?? null);
 }
 export async function portableFile(ref: PortableFileRef, signal?: AbortSignal) {
   const response = await portableRequest(
