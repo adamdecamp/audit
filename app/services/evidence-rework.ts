@@ -155,9 +155,8 @@ export async function processReworkRetention(
         insideSaarArchive: false
       }
     ];
-  while (pending.length) {
+  for (let current = pending.pop(); current; current = pending.pop()) {
     throwIfSyncCancelled(signal);
-    const current = pending.pop()!;
     if (current.depth > 25) {
       result.errors.push({
         path: current.path,

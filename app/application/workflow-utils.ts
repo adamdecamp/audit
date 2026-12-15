@@ -350,7 +350,7 @@ export function removePreflightArchivedArtifacts<
       return source.toLowerCase().endsWith('.pdf.zip') ? [source, source.slice(0, -4)] : [source];
     }),
     paths = new Set(sources.map(source => source.toUpperCase())),
-    filenames = new Set(sources.map(source => source.split('/').at(-1)!.toUpperCase()));
+    filenames = new Set(sources.map(source => (source.split('/').at(-1) ?? '').toUpperCase()));
   if (!archivalMoves.length) return users;
   return users.map(user => {
     if (user.disabled) {

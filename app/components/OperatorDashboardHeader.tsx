@@ -54,7 +54,8 @@ type Props = {
 };
 
 export function OperatorDashboardHeader(props: Props) {
-  const mapped = Boolean(props.selectedSystemId && props.folderName),
+  const { onLastResults, onRecoveryCenter, onSwitchAccess } = props,
+    mapped = Boolean(props.selectedSystemId && props.folderName),
     active = props.sessionState === 'active',
     // Why a control is unavailable, shown as its tooltip: the first reason that applies, or none when it can be used.
     why = (...checks: [boolean, string][]) => checks.find(([applies]) => applies)?.[1],
@@ -193,11 +194,11 @@ export function OperatorDashboardHeader(props: Props) {
                   Reconciliation
                 </button>
               )}
-              {props.canWrite && props.portableHost && props.onLastResults && (
+              {props.canWrite && props.portableHost && onLastResults && (
                 <button
                   disabled={!!why(syncBusy, needsFolder)}
                   title={why(syncBusy, needsFolder)}
-                  onClick={() => runMenuAction(props.onLastResults!)}
+                  onClick={() => runMenuAction(onLastResults)}
                 >
                   Last Results
                 </button>
@@ -244,11 +245,11 @@ export function OperatorDashboardHeader(props: Props) {
                   Restore Backup
                 </button>
               )}
-              {props.portableHost && props.onRecoveryCenter && (
+              {props.portableHost && onRecoveryCenter && (
                 <button
                   disabled={!!props.recoveryDisabledReason}
                   title={props.recoveryDisabledReason}
-                  onClick={() => runMenuAction(props.onRecoveryCenter!)}
+                  onClick={() => runMenuAction(onRecoveryCenter)}
                 >
                   Recovery Center
                 </button>
@@ -296,10 +297,10 @@ export function OperatorDashboardHeader(props: Props) {
                   Commit Session
                 </button>
               )}
-              {props.onSwitchAccess && props.accessMode !== 'unselected' && !snapshot && (
+              {onSwitchAccess && props.accessMode !== 'unselected' && !snapshot && (
                 <button
                   disabled={props.switchAccessDisabled}
-                  onClick={() => runMenuAction(props.onSwitchAccess!)}
+                  onClick={() => runMenuAction(onSwitchAccess)}
                 >
                   {props.accessMode === 'full'
                     ? 'Switch to Read-Only Access'

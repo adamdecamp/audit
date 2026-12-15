@@ -118,9 +118,8 @@ export async function refreshEvidenceLocations(
     ];
   let scanned = 0,
     skippedArchives = 0;
-  while (pending.length) {
+  for (let current = pending.pop(); current; current = pending.pop()) {
     throwIfSyncCancelled(signal);
-    const current = pending.pop()!;
     if (current.depth > 25)
       throw new Error('Folder nesting limit exceeded while refreshing evidence locations.');
     const files: { path: string; filename: string; ref: BrowserFileRef }[] = [];

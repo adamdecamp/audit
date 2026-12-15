@@ -65,16 +65,17 @@ export function ProcessingPanel({
     operationStartedAt = Math.min(status.operationStartedAtMs ?? startedAt, startedAt),
     stageTime = formatProcessingDuration((endedAt - startedAt) / 1000),
     totalTime = formatProcessingDuration((endedAt - operationStartedAt) / 1000);
-  const hasTotal = status.total !== undefined,
+  const total = status.total,
+    hasTotal = total !== undefined,
     percentage = hasTotal
-      ? status.total === 0
+      ? total === 0
         ? status.state === 'complete'
           ? 100
           : 0
-        : Math.min(100, Math.round((status.processed / status.total!) * 100))
+        : Math.min(100, Math.round((status.processed / total) * 100))
       : undefined,
     count = hasTotal
-      ? `${Math.min(status.processed, status.total!)} of ${status.total} ${status.unit} processed`
+      ? `${Math.min(status.processed, total)} of ${status.total} ${status.unit} processed`
       : status.processed > 0
         ? `${status.processed} ${status.unit} processed · Total still being discovered`
         : 'Workload total is still being discovered';
