@@ -172,6 +172,19 @@ test('Submit waits for a description and valid Privileged User Types', () => {
   assert.equal(submit.disabled, true, 'a Privileged role needs a type');
 });
 
+test('Submit says what it is waiting for, and steps aside while the user information is edited', () => {
+  open();
+  assert.match(
+    document.querySelector('.dialog-footer')?.textContent ?? '',
+    /Nothing to submit yet\./
+  );
+  fireEvent.click(button('Edit User Information'));
+  assert.equal(screen.queryByRole('button', { name: 'Submit' }), null);
+  assert.ok(button('Save User Information'));
+  fireEvent.click(button('Cancel Edit'));
+  assert.ok(button('Submit'));
+});
+
 test('a user who already held the Privileged role is not asked for evidence again', () => {
   open({ user: { ...jacob, roles: ['Privileged'], privilegedTypes: ['DTA'] } });
   modifyToPrivileged('dta');

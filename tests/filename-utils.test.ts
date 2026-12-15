@@ -12,6 +12,7 @@ import {
   evidenceFilenamePassesStorageGate,
   filenameIdentityMatches,
   filenameMatchesKind,
+  futureEvidenceDate,
   identityFromFilename,
   legacy8570MemoFilename,
   looksLikeEvidenceFilename,
@@ -860,4 +861,15 @@ test('preserves the source evidence extension for every normalized target', () =
     preserveEvidenceExtension('Brown_Jacob.pdf', 'Brown_Jacob_Normalized.pdf.zip'),
     'Brown_Jacob_Normalized.pdf'
   );
+});
+
+test('futureEvidenceDate names a date later than tomorrow, and nothing otherwise', () => {
+  const now = new Date('2026-12-15T03:00:00Z');
+  assert.equal(
+    futureEvidenceDate('Brown_Jacob_(LM)_DoD_Cyber_Cert_10DEC2029.pdf', now),
+    '10DEC2029'
+  );
+  assert.equal(futureEvidenceDate('Brown_Jacob_(LM)_DoD_Cyber_Cert_16DEC2026.pdf', now), undefined);
+  assert.equal(futureEvidenceDate('Brown_Jacob_(LM)_DoD_Cyber_Cert_01DEC2026.pdf', now), undefined);
+  assert.equal(futureEvidenceDate('Brown_Jacob_notes.pdf', now), undefined);
 });

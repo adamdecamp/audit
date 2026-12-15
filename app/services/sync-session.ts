@@ -210,6 +210,7 @@ export function createSyncSession(context: SyncSessionContext) {
     syncMode: SyncMode = 'daily'
   ) {
     if (syncAbort.current) return;
+    const syncStarted = performance.now();
     const controller = new AbortController();
     syncAbort.current = controller;
     syncInProgress.current = true;
@@ -653,6 +654,7 @@ export function createSyncSession(context: SyncSessionContext) {
           validated: scanResult.validated,
           ignored: scanResult.ignored,
           scanDurationMs,
+          durationMs: Math.max(scanDurationMs, Math.round(performance.now() - syncStarted)),
           systems: nextSystems,
           users: nextUsers,
           evidence: activeEvidence,

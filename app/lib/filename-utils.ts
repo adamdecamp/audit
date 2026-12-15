@@ -480,6 +480,14 @@ export function parseDate(filename: string) {
 export function evidenceDateIsInFuture(date: Date, now = new Date()) {
   return Math.floor(date.getTime() / 86_400_000) > Math.floor(now.getTime() / 86_400_000) + 1;
 }
+/** The filename's evidence date as DDMMMYYYY when it is in the future, otherwise undefined. */
+export function futureEvidenceDate(filename: string, now = new Date()) {
+  const date = parseDate(filename);
+  if (!date || !evidenceDateIsInFuture(date, now)) return;
+  return `${String(date.getUTCDate()).padStart(2, '0')}${date
+    .toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
+    .toUpperCase()}${date.getUTCFullYear()}`;
+}
 export function normalizeFilenameDate(filename: string) {
   const match = dateMatch(filename);
   if (!match) return;

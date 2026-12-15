@@ -11,7 +11,8 @@ import {
   evidenceFilenamePassesStorageGate,
   filenameMatchesKind,
   identityFromFilename,
-  validateNewUserSaarFilename
+  validateNewUserSaarFilename,
+  futureEvidenceDate
 } from '../lib/filename-utils.ts';
 import { currentActor } from './storage-session.ts';
 import {
@@ -68,9 +69,12 @@ export function groupSyncIdentities(input: GroupSyncIdentitiesInput) {
           h.name,
           identityFromFilename(item.filename)
         ),
+        futureDate = futureEvidenceDate(item.filename),
         reason = evidenceFilenamePassesStorageGate(item.filename, folderOrganization, systemId)
           ? 'The corrected evidence keeps its REWORK marker because it could not be filed during this Sync.'
-          : 'The corrected evidence keeps its REWORK marker because it does not pass the strict canonical filename gate.';
+          : futureDate
+            ? `The corrected evidence keeps its REWORK marker because its filename's date (${futureDate}) is in the future.`
+            : 'The corrected evidence keeps its REWORK marker because it does not pass the strict canonical filename gate.';
       scanResult.rejected.push({
         filename: item.filename,
         path: item.path,

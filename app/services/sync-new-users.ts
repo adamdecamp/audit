@@ -18,7 +18,8 @@ import {
   filenameMatchesKind,
   identityFromFilename,
   looksLikeEvidenceFilename,
-  pdfFilenameNeedsRework
+  pdfFilenameNeedsRework,
+  futureEvidenceDate
 } from '../lib/filename-utils.ts';
 import { currentActor } from './storage-session.ts';
 import {
@@ -452,9 +453,11 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
           id: `rework:${item.id}`,
           filename: item.filename,
           path: item.path,
-          reason: kind
-            ? `Recognized as ${kind}, but the filename failed the strict canonical Last_First_(ORG)_Artifact_DDMMMYYYY storage gate.`
-            : 'Unidentified PDF: no supported artifact type could be determined from the filename.',
+          reason: futureEvidenceDate(item.filename)
+            ? `The filename's date (${futureEvidenceDate(item.filename)}) is in the future. Correct the date to the day the document was signed or completed.`
+            : kind
+              ? `Recognized as ${kind}, but the filename failed the strict canonical Last_First_(ORG)_Artifact_DDMMMYYYY storage gate.`
+              : 'Unidentified PDF: no supported artifact type could be determined from the filename.',
           ref: item.ref
         } as ReworkCandidate;
       });

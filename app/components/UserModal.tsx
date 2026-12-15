@@ -250,7 +250,14 @@ export function UserModal({
       (!modify ||
         !needsPrivilegedAccount ||
         (draft.privilegedTypes.length > 0 && draft.privilegedTypes.every(validPrivilegedType))) &&
-      everyUploadNameable;
+      everyUploadNameable,
+    submitBlocker = !(statusChange || modify || hasDirectUploads || emailUpdateReady)
+      ? 'Nothing to submit yet. Upload evidence, change the account status or access, or correct the Official Email, then Submit.'
+      : modify && !description.trim()
+        ? 'Still needed to submit: a Change Description.'
+        : !everyUploadNameable
+          ? 'Still needed to submit: a file name A.U.D.I.T. can store for each upload above.'
+          : 'Still needed to submit: finish the items marked above.';
   const [notificationBusy, setNotificationBusy] = useState(false),
     [notificationStatus, setNotificationStatus] = useState(''),
     [ccContactIds, setCcContactIds] = useState<string[]>([]),
@@ -264,11 +271,19 @@ export function UserModal({
             ? [{ state: 'Due Within 30 Days', requirement }]
             : [];
         }),
-    notificationTemplateCount = new Set(
-      notificationIssues
-        .map(issue => notificationTemplateFor(issue.state, issue.requirement))
-        .filter(Boolean)
-    ).size;
+    notificationTemplates = Array.from(
+      new Set(
+        notificationIssues
+          .map(issue => notificationTemplateFor(issue.state, issue.requirement))
+          .filter(Boolean)
+      )
+    ),
+    notificationTemplateCount = notificationTemplates.length,
+    notificationTemplateNames = notificationTemplates
+      .map(template =>
+        template === 'user-agreement' ? 'User Agreement' : '8140 Qualification Memo'
+      )
+      .join(', ');
   // Confirmation boxes show the system's own role names; the audit log keeps the built-in names.
   const shownRoles = (roles: readonly string[]) =>
     roles.map(role => roleLabelFor(role, user.systemId)).join(', ');
@@ -927,8 +942,9 @@ export function UserModal({
           )}
         {notificationTemplateCount > 0 && !systemArchived && (
           <p className="hint">
-            {notificationTemplateCount} applicable Template-folder document
-            {notificationTemplateCount === 1 ? ' will' : 's will'} be attached automatically.
+            The draft attaches the matching Template-folder document
+            {notificationTemplateCount === 1 ? '' : 's'} ({notificationTemplateNames}) when the
+            system&apos;s Template folder has {notificationTemplateCount === 1 ? 'it' : 'them'}.
           </p>
         )}
         {notificationStatus && (
@@ -1186,15 +1202,22 @@ export function UserModal({
               )}
             </div>
           )}
-          <div className="dialog-footer">
-            <button
-              className="primary full"
-              disabled={!complete || saving || deleteRequested}
-              onClick={() => void submit()}
-            >
-              {saving ? 'Validating and Storing…' : 'Submit'}
-            </button>
-          </div>
+          {!editingInfo && (
+            <div className="dialog-footer">
+              {!saving && !deleteRequested && !complete && (
+                <p className="add-user-blockers" role="status">
+                  {submitBlocker}
+                </p>
+              )}
+              <button
+                className="primary full"
+                disabled={!complete || saving || deleteRequested}
+                onClick={() => void submit()}
+              >
+                {saving ? 'Validating and Storing…' : 'Submit'}
+              </button>
+            </div>
+          )}
           <section className="danger-zone">
             <label className="danger-toggle">
               <input

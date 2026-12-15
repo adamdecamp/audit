@@ -139,12 +139,17 @@ export async function createComplianceSnapshotPdf(
   const document = await PDFDocument.create(),
     regular = await document.embedFont(StandardFonts.Helvetica),
     bold = await document.embedFont(StandardFonts.HelveticaBold),
-    navy = rgb(0.07, 0.16, 0.28),
-    green = rgb(0.04, 0.45, 0.34),
-    amber = rgb(0.78, 0.45, 0.05),
-    red = rgb(0.72, 0.16, 0.18),
-    gray = rgb(0.36, 0.41, 0.48),
-    light = rgb(0.94, 0.96, 0.97),
+    // The app's design tokens (app/globals.css): ink, accent, and the shared status colours.
+    hex = (value: number) =>
+      rgb((value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255),
+    navy = hex(0x1b2333),
+    accent = hex(0x1e5848),
+    green = hex(0x2e6b3f),
+    amber = hex(0x8a5a00),
+    red = hex(0xa2312b),
+    gray = hex(0x5b6472),
+    light = hex(0xf5f4f0),
+    rule = hex(0xd8d5cc),
     margin = 42,
     width = PageSizes.Letter[0],
     height = PageSizes.Letter[1];
@@ -159,7 +164,7 @@ export async function createComplianceSnapshotPdf(
       y,
       size: 8,
       font: bold,
-      color: green
+      color: accent
     });
     y -= 24;
   };
@@ -209,10 +214,17 @@ export async function createComplianceSnapshotPdf(
     }
     y -= options.gap ?? 0;
   };
-  const section = (title: string) => {
-    ensure(34);
-    y -= 6;
-    page.drawRectangle({ x: margin, y: y - 3, width: width - margin * 2, height: 22, color: navy });
+  // keepWithNext reserves room for what follows the band, so a heading never ends a page alone.
+  const section = (title: string, keepWithNext = 40) => {
+    ensure(48 + keepWithNext);
+    y -= 18;
+    page.drawRectangle({
+      x: margin,
+      y: y - 3,
+      width: width - margin * 2,
+      height: 22,
+      color: accent
+    });
     page.drawText(ascii(title), {
       x: margin + 8,
       y: y + 4,
@@ -250,7 +262,7 @@ export async function createComplianceSnapshotPdf(
           width: cardWidth,
           height: cardHeight,
           color: light,
-          borderColor: rgb(0.82, 0.85, 0.87),
+          borderColor: rule,
           borderWidth: 0.6
         });
         page.drawText(ascii(item.value), {
@@ -273,7 +285,8 @@ export async function createComplianceSnapshotPdf(
     }
   };
   const table = (title: string, rows: BreakdownRow[]) => {
-    section(title);
+    // The band, the column header and at least three rows stay together.
+    section(title, rows.length ? 22 + Math.min(rows.length, 3) * 18 : 20);
     if (!rows.length) {
       text('No applicable records in this scope.', 9, { color: gray, gap: 4 });
       return;

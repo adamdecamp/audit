@@ -1019,7 +1019,7 @@ export default function Home() {
           onContinueReadOnly={continueReadOnlyAfterLegacyRecovery}
         />
       )}{' '}
-      {readOnlyRecovery && sessionState === 'active' && modal !== 'restore' && (
+      {readOnlyRecovery && sessionState === 'active' && modal !== 'restore' && !lastLogonNotice && (
         <ReadOnlyRecoveryPanel
           recovery={readOnlyRecovery}
           onRetry={switchAccessMode}
