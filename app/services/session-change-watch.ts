@@ -1,19 +1,15 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { type SessionValue } from './session-runtime.ts';
-import { type SystemCommitPayloadCache } from '../application/system-commit-service.ts';
+import type { SessionValue } from './session-runtime.ts';
+import type { SystemCommitPayloadCache } from '../application/system-commit-service.ts';
 import type { SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
-import {
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import type { RecognitionAlias, SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import { decodeWorkspaceStatusResponse } from '../infrastructure/portable-contracts.ts';
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import { errorDetail } from '../lib/error-utils.ts';
 import { waitForIdle } from '../lib/idle-wait.ts';
 import { accessModeCanWrite } from '../lib/session-utils.ts';
 import { isPortableRoot, portableRequest, rootFor } from './storage-session.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What the session change indicator's status check uses from the page. */
 export type SessionChangeWatchContext = Pick<

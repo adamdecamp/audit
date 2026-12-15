@@ -1,12 +1,12 @@
-import {
-  type BrowserFileRef,
-  type BrowserScanCacheState,
-  type DirectoryWithEntries,
-  type EvidenceHandle,
-  type PortableFileRef,
-  type ScanRejection,
-  type ScannedEvidence,
-  type StorageRoot
+import type {
+  BrowserFileRef,
+  BrowserScanCacheState,
+  DirectoryWithEntries,
+  EvidenceHandle,
+  PortableFileRef,
+  ScanRejection,
+  ScannedEvidence,
+  StorageRoot
 } from '../application/tracker-workflow-types.ts';
 import {
   browserRootControlFilename,
@@ -49,7 +49,7 @@ import { oneLineText as oneLine } from '../lib/error-utils.ts';
 import { evidenceValidationCacheVersion } from '../lib/version.ts';
 import { withReadRetry } from '../lib/operation-timeout.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
-import { type SyncSessionContext } from './sync-session.ts';
+import type { SyncSessionContext } from './sync-session.ts';
 
 /** What the folder scan uses from the page. */
 export type SyncScanContext = Pick<

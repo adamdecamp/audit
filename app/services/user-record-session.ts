@@ -16,7 +16,7 @@ import {
   updatePendingEvidenceQueue,
   withPendingMoves
 } from '../domain/pending-evidence-moves.ts';
-import { type Artifact, type ChangeRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { Artifact, ChangeRecord, UserRecord } from '../domain/tracker-models.ts';
 import { startLauncherProtectedOperation } from '../infrastructure/launcher-session-client.ts';
 import {
   formatAffiliatedOrganizations,
@@ -41,7 +41,7 @@ import {
   rootFor
 } from './storage-session.ts';
 import { safeFilePart, scanPathKey, warnAuditFailure } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What adding, editing, and deleting user records use from the page: its current state, setters, refs, and page operations. */
 export type UserRecordContext = Pick<

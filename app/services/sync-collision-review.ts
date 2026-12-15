@@ -1,10 +1,10 @@
-import {
-  type CollisionCandidate,
-  type CollisionStage,
-  type ScannedEvidence,
-  type StorageRoot
+import type {
+  CollisionCandidate,
+  CollisionStage,
+  ScannedEvidence,
+  StorageRoot
 } from '../application/tracker-workflow-types.ts';
-import { type UserRecord } from '../domain/tracker-models.ts';
+import type { UserRecord } from '../domain/tracker-models.ts';
 import { insideOrganizationRework, insidePermanentSaarArchive } from './evidence-storage.ts';
 import { throwIfSyncCancelled } from '../lib/sync-utils.ts';
 import {
@@ -24,12 +24,12 @@ import { organizationFromFolderPath } from '../application/document-renamer-util
 import { errorDetail } from '../lib/error-utils.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 
-import { type SyncSessionContext } from './sync-session.ts';
-import {
-  type CollisionDraft,
-  type QueueCollision,
-  type SyncScanResult,
-  type UpdateProcessing
+import type { SyncSessionContext } from './sync-session.ts';
+import type {
+  CollisionDraft,
+  QueueCollision,
+  SyncScanResult,
+  UpdateProcessing
 } from './sync-phase-types.ts';
 import { identityOrganizationKey } from './sync-identity.ts';
 

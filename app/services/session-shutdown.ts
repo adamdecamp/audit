@@ -1,9 +1,9 @@
-import { type PublicationInFlight, type SessionValue } from './session-runtime.ts';
+import type { PublicationInFlight, SessionValue } from './session-runtime.ts';
 import { insideArchiveTree } from '../application/document-renamer-utils.ts';
 import { runPendingEvidenceMoves } from '../application/pending-evidence-commit.ts';
 import { editedUserEvidenceReconciliation } from '../application/sync-user-match-application.ts';
-import { type StorageRoot } from '../application/tracker-workflow-types.ts';
-import { type UserRecord } from '../domain/tracker-models.ts';
+import type { StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { UserRecord } from '../domain/tracker-models.ts';
 import { launcherHeaders, launcherPost } from '../infrastructure/launcher-session-client.ts';
 import { errorDetail, isMissingEvidenceError, oneLineText as oneLine } from '../lib/error-utils.ts';
 import { withOperationTimeout } from '../lib/operation-timeout.ts';
@@ -37,7 +37,7 @@ import {
   warnAuditFailure,
   withStorageMutationTimeout
 } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What queued evidence moves, inactivity disconnect, and application shutdown use from the page. */
 export type SessionShutdownContext = Pick<

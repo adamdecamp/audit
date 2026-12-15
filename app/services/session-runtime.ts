@@ -1,6 +1,6 @@
 import { createSyncDigests } from '../application/sync-file-digests.ts';
-import { type PendingSync } from '../application/tracker-workflow-types.ts';
-import { type PublishResponse } from '../infrastructure/portable-contracts.ts';
+import type { PendingSync } from '../application/tracker-workflow-types.ts';
+import type { PublishResponse } from '../infrastructure/portable-contracts.ts';
 
 /**
  * A value the session keeps for the life of the page and changes only in event handlers, effects, and timers.

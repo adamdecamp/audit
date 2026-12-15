@@ -1,16 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  type ScannedEvidence,
-  type StorageRoot
-} from '../app/application/tracker-workflow-types.ts';
-import { type SaarReadResult } from '../app/application/saar-reader.ts';
+import type { ScannedEvidence, StorageRoot } from '../app/application/tracker-workflow-types.ts';
+import type { SaarReadResult } from '../app/application/saar-reader.ts';
 import { defaultRequirementPolicy, evidenceKindsUnder } from '../app/domain/requirement-policy.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 import { groupSyncIdentities } from '../app/services/sync-identity-groups.ts';
 import { matchSyncEvidence } from '../app/services/sync-evidence-matching.ts';
 import { proposeSyncNewUsers } from '../app/services/sync-new-users.ts';
-import { type SyncScanResult } from '../app/services/sync-phase-types.ts';
+import type { SyncScanResult } from '../app/services/sync-phase-types.ts';
 import { complianceTimeZoneFor } from '../app/lib/compliance-time-zone.ts';
 import { fileInUseReason, isFileInUseError } from '../app/lib/sync-utils.ts';
 import { scanPathKey } from '../app/services/system-storage.ts';

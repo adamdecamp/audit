@@ -6,8 +6,8 @@ import { sha256Hex } from '../app/application/backup-utils.ts';
 import { csvRows } from '../app/application/csv-utils.ts';
 import { SystemCommitPayloadCache } from '../app/application/system-commit-service.ts';
 import type { SessionChangeSummary } from '../app/components/SessionChangeIndicator.tsx';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type SessionChangeWatchContext } from '../app/services/session-change-watch.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { SessionChangeWatchContext } from '../app/services/session-change-watch.ts';
 
 // The session change indicator's status check, run through the page's watch with a stub page context, the page's own
 // commit-payload cache, and a fake portable launcher or an in-memory browser folder. Timers are mocked, so the

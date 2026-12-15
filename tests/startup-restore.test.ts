@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher, type LauncherHandler } from './fake-launcher.ts';
-import { type SystemRecord } from '../app/domain/tracker-models.ts';
-import { type StartupRestoreContext } from '../app/services/startup-restore.ts';
+import type { SystemRecord } from '../app/domain/tracker-models.ts';
+import type { StartupRestoreContext } from '../app/services/startup-restore.ts';
 import { emptyLastLogonRecord } from '../app/application/last-logon-utils.ts';
 
 // Restoring the saved folder mapping when the app starts, run through the page's startup-restore step with a stub page

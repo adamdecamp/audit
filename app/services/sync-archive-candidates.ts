@@ -1,9 +1,9 @@
-import {
-  type ArchiveCandidate,
-  type ScannedEvidence,
-  type SyncCandidate
+import type {
+  ArchiveCandidate,
+  ScannedEvidence,
+  SyncCandidate
 } from '../application/tracker-workflow-types.ts';
-import { type UserRecord } from '../domain/tracker-models.ts';
+import type { UserRecord } from '../domain/tracker-models.ts';
 import {
   canonicalArtifactKind,
   filenameMatchesKind,

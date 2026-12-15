@@ -1,8 +1,8 @@
 import { filteredDirectoryCsvRows } from '../application/csv-utils.ts';
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import { calendarDateIn, complianceTimeZoneFor } from '../lib/compliance-time-zone.ts';
 import { notify } from '../lib/notifications.ts';
-import { type DirectoryFilterInput } from './directory-view.ts';
+import type { DirectoryFilterInput } from './directory-view.ts';
 import { appendAudit } from './storage-session.ts';
 import { safeFilePart, warnAuditFailure } from './system-storage.ts';
 

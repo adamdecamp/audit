@@ -1,4 +1,4 @@
-import { type PublicationInFlight, type SessionValue } from './session-runtime.ts';
+import type { PublicationInFlight, SessionValue } from './session-runtime.ts';
 import { SessionLeaseLostError } from '../lib/portable-request-utils.ts';
 import {
   idleActivityTime,
@@ -15,8 +15,8 @@ import {
   rootFor,
   trackerWindow
 } from './storage-session.ts';
-import { type StorageRoot } from '../application/tracker-workflow-types.ts';
-import { type PageContext } from './page-context.ts';
+import type { StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What the lease renewal and idle timeout watch uses from the page. */
 export type LeaseWatchContext = Pick<

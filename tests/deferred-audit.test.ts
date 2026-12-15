@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { codeMatch } from './code-match.ts';
-import { MemoryDirectory, MemoryFile, asDirectoryHandle } from './memory-directory.ts';
+import { MemoryDirectory, type MemoryFile, asDirectoryHandle } from './memory-directory.ts';
 import { appendAudits, pendingAudits, systemRoots } from '../app/services/storage-session.ts';
 import { flushPendingErrorReports } from '../app/services/system-storage.ts';
 

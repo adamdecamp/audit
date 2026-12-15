@@ -10,12 +10,12 @@ import {
   savedSyncReview,
   type LastResultKind
 } from '../application/last-results.ts';
-import { type PendingSync } from '../application/tracker-workflow-types.ts';
+import type { PendingSync } from '../application/tracker-workflow-types.ts';
 import type { LastResultsState } from '../components/LastResultsPanel.tsx';
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import { notify } from '../lib/notifications.ts';
 import { outlookRequest } from './page-helpers.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 import { currentActor, isPortableRoot, rootFor } from './storage-session.ts';
 
 /** What the saved Last Results use from the page. */

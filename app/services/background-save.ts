@@ -7,7 +7,7 @@ import {
   rootFor,
   trackerWindow
 } from './storage-session.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What the background save uses from the page. */
 export type BackgroundSaveContext = Pick<

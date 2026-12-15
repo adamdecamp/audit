@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MemoryDirectory, MemoryFile, asDirectoryHandle } from './memory-directory.ts';
+import { MemoryDirectory, type MemoryFile, asDirectoryHandle } from './memory-directory.ts';
 import {
   decodeRequirementPolicy,
   defaultRequirementPolicy,
   type RequirementPolicy
 } from '../app/domain/requirement-policy.ts';
-import { type SystemRecord } from '../app/domain/tracker-models.ts';
-import { type SystemRecordContext } from '../app/services/system-record-session.ts';
+import type { SystemRecord } from '../app/domain/tracker-models.ts';
+import type { SystemRecordContext } from '../app/services/system-record-session.ts';
 
 // Editing an information system, run through the page's system-record service with a stub page context and an
 // in-memory system folder. The stub records what the service saves and which page state it sets.

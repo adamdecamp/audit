@@ -1,13 +1,13 @@
-import {
-  type ArchiveCandidate,
-  type CollisionCandidate,
-  type PendingSync,
-  type ReworkCandidate,
-  type ScannedEvidence,
-  type SyncCandidate,
-  type SyncNewUser
+import type {
+  ArchiveCandidate,
+  CollisionCandidate,
+  PendingSync,
+  ReworkCandidate,
+  ScannedEvidence,
+  SyncCandidate,
+  SyncNewUser
 } from '../application/tracker-workflow-types.ts';
-import { type ChangeRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { ChangeRecord, UserRecord } from '../domain/tracker-models.ts';
 import {
   hashEvidenceContainer,
   insidePermanentSaarArchive,
@@ -16,7 +16,7 @@ import {
 import { canonicalArtifactKind, identityFromFilename } from '../lib/filename-utils.ts';
 import { currentActor, isPortableRoot } from './storage-session.ts';
 import {
-  applyConfirmedUserMatches,
+  type applyConfirmedUserMatches,
   retryableSyncCandidates,
   successfulMatchedProfileCount
 } from '../application/sync-user-match-application.ts';
@@ -32,9 +32,9 @@ import { oneLineText as oneLine } from '../lib/error-utils.ts';
 import { normalizePrivilegedTypes } from '../lib/privileged-type-utils.ts';
 import { verifySyncProvenance } from '../lib/provenance-utils.ts';
 
-import { type ZipCandidate } from '../application/tracker-workflow-types.ts';
-import { type RelabeledArtifactMove } from '../application/sync-user-match-application.ts';
-import { type UpdateProcessing } from './sync-phase-types.ts';
+import type { ZipCandidate } from '../application/tracker-workflow-types.ts';
+import type { RelabeledArtifactMove } from '../application/sync-user-match-application.ts';
+import type { UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the verification step reads from the Sync review being applied. */
 export type VerifyAppliedSyncEvidenceInput = {

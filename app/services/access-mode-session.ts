@@ -14,7 +14,7 @@ import {
 } from '../infrastructure/launcher-session-client.ts';
 import { validateOperatorFullName } from '../lib/operator-identity.ts';
 import { SessionLeaseLostError } from '../lib/portable-request-utils.ts';
-import { type AccessMode } from '../lib/session-utils.ts';
+import type { AccessMode } from '../lib/session-utils.ts';
 import { showOperationalError } from './page-helpers.ts';
 import {
   acquireLease,
@@ -26,7 +26,7 @@ import {
   trackerWindow
 } from './storage-session.ts';
 import { releaseLease, verifyMappedStorageHealth, warnAuditFailure } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What choosing and switching the access mode, and opening an Organization Status File, use from the page. */
 export type AccessModeContext = Pick<

@@ -5,8 +5,8 @@ import { sha256Hex } from '../app/application/backup-utils.ts';
 import { csvRows } from '../app/application/csv-utils.ts';
 import { SystemCommitPayloadCache } from '../app/application/system-commit-service.ts';
 import { SaveGenerations } from '../app/application/sync-review-guard.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type WorkspacePublicationContext } from '../app/services/workspace-publication.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { WorkspacePublicationContext } from '../app/services/workspace-publication.ts';
 
 // Saving the database of a browser-mapped system, run through the page's publication service with a stub page
 // context and an in-memory system folder. The page's own commit-payload cache, hashing and CSV builder are used.

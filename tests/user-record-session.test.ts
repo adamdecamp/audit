@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryDirectory, asDirectoryHandle } from './memory-directory.ts';
 import { changeDescriptionLimit } from '../app/domain/change-description.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type UserRecordContext } from '../app/services/user-record-session.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { UserRecordContext } from '../app/services/user-record-session.ts';
 
 // Editing and deleting user records, run through the page's user-record service with a stub page context and an
 // in-memory system folder. The stub records what the service saves and which page state it sets.

@@ -1,9 +1,6 @@
-import {
-  type CollisionStage,
-  type ScannedEvidence
-} from '../application/tracker-workflow-types.ts';
-import { type PageContext } from './page-context.ts';
-import { type createSyncScan } from './sync-scan.ts';
+import type { CollisionStage, ScannedEvidence } from '../application/tracker-workflow-types.ts';
+import type { PageContext } from './page-context.ts';
+import type { createSyncScan } from './sync-scan.ts';
 
 /** What one folder scan of a Sync returns. */
 export type SyncScanResult = Awaited<ReturnType<ReturnType<typeof createSyncScan>>>;

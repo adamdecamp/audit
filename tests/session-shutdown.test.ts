@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher, type LauncherHandler } from './fake-launcher.ts';
-import { type SystemRecord } from '../app/domain/tracker-models.ts';
-import { type SessionShutdownContext } from '../app/services/session-shutdown.ts';
+import type { SystemRecord } from '../app/domain/tracker-models.ts';
+import type { SessionShutdownContext } from '../app/services/session-shutdown.ts';
 import { PortableStorageBusyError } from '../app/lib/portable-request-utils.ts';
 
 // The final save at shutdown: publication and lease release, the inactivity disconnect, and application shutdown,

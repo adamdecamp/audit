@@ -5,17 +5,17 @@ import {
   type JSXElementConstructor,
   type SetStateAction
 } from 'react';
-import { type LastResultKind } from '../application/last-results.ts';
-import { type NotificationState } from '../application/notification-utils.ts';
+import type { LastResultKind } from '../application/last-results.ts';
+import type { NotificationState } from '../application/notification-utils.ts';
 import type { OrganizationNoticeEntry } from '../application/organization-notice.ts';
 import type { ContactView } from './MessageAutomation.tsx';
-import { type AuditView, type PendingSync } from '../application/tracker-workflow-types.ts';
-import { type ReconciliationIssue } from '../application/workflow-utils.ts';
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
-import { type OperatorDirectoryEntry } from '../infrastructure/portable-contracts.ts';
-import { type ColorSchemeChoice } from '../lib/color-schemes.ts';
-import { type AccessMode } from '../lib/session-utils.ts';
-import { type SessionState } from '../services/page-context.ts';
+import type { AuditView, PendingSync } from '../application/tracker-workflow-types.ts';
+import type { ReconciliationIssue } from '../application/workflow-utils.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
+import type { OperatorDirectoryEntry } from '../infrastructure/portable-contracts.ts';
+import type { ColorSchemeChoice } from '../lib/color-schemes.ts';
+import type { AccessMode } from '../lib/session-utils.ts';
+import type { SessionState } from '../services/page-context.ts';
 import { organizationServices, type ReportPreset } from '../services/report-presets.ts';
 import { rootFor, trackerWindow } from '../services/storage-session.ts';
 import { AccessibleModal } from './AccessibleModal.tsx';
@@ -23,8 +23,8 @@ import { dialogLabelFor, type PageModal } from './dialog-labels.ts';
 import { LastResultsPanel, type LastResultsState } from './LastResultsPanel.tsx';
 import { OrganizationContactsModal } from './OrganizationsModal.tsx';
 import { OrganizationStatusModal } from './OrganizationStatusModal.tsx';
-import { type ProcessingStatus } from './ProcessingPanel.tsx';
-import { type RestoreCandidate, type RestoreDrillResult } from './RecoveryPanel.tsx';
+import type { ProcessingStatus } from './ProcessingPanel.tsx';
+import type { RestoreCandidate, RestoreDrillResult } from './RecoveryPanel.tsx';
 import { ShareWithOrganizationsModal } from './ShareWithOrganizationsModal.tsx';
 import { SystemTimeZoneGate } from './TimeZonePrompt.tsx';
 import { Archived } from './TrackerViewParts.tsx';

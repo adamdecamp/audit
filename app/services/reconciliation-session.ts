@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { organizationFromFolderPath } from '../application/document-renamer-utils.ts';
 import { saveLastResult, savedReconciliation } from '../application/last-results.ts';
-import { type ScanRejection } from '../application/tracker-workflow-types.ts';
+import type { ScanRejection } from '../application/tracker-workflow-types.ts';
 import { possibleDuplicateUserIssues } from '../application/user-match-service.ts';
 import {
   reconcileEvidence,
@@ -10,7 +10,7 @@ import {
 } from '../application/workflow-utils.ts';
 import type { LastResultsState } from '../components/LastResultsPanel.tsx';
 import { notify } from '../lib/notifications.ts';
-import { type SystemRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord } from '../domain/tracker-models.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 import { errorDetail } from '../lib/error-utils.ts';
 import { applicationVersion, complianceRuleSetVersion } from '../lib/version.ts';
@@ -22,7 +22,7 @@ import {
 import { outlookRequest, showOperationalError } from './page-helpers.ts';
 import { appendAudit, currentActor, reportOperationalError, rootFor } from './storage-session.ts';
 import { safeFilePart, scanPathKey } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What the reconciliation check uses from the page: its current state, setters, and page operations. */
 export type ReconciliationContext = Pick<

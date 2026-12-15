@@ -1,14 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { type SessionValue } from './session-runtime.ts';
-import {
-  type CollisionResolution,
-  type EvidenceHandle,
-  type PendingSync,
-  type StorageRoot,
-  type SyncCandidate,
-  type SyncNewUser
+import type { SessionValue } from './session-runtime.ts';
+import type {
+  CollisionResolution,
+  EvidenceHandle,
+  PendingSync,
+  StorageRoot,
+  SyncCandidate,
+  SyncNewUser
 } from '../application/tracker-workflow-types.ts';
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import {
   type ReworkRetentionResult,
   browserOrganizationScope,
@@ -19,7 +19,7 @@ import {
   relabelUserArtifacts,
   restoreActiveArchivedEvidence
 } from './evidence-storage.ts';
-import { type SaarReadResult } from '../application/saar-reader.ts';
+import type { SaarReadResult } from '../application/saar-reader.ts';
 import {
   staleSyncReviewMessage,
   staleSyncReviewTitle,
@@ -80,7 +80,7 @@ import { recordsFingerprint } from '../application/last-results.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import { showOperationalError, validEmail } from './page-helpers.ts';
 import { startLauncherProtectedOperation } from '../infrastructure/launcher-session-client.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 import { duplicateArchiveCandidates } from './sync-archive-candidates.ts';
 import { createSyncScan } from './sync-scan.ts';
 import { matchSyncEvidence } from './sync-evidence-matching.ts';

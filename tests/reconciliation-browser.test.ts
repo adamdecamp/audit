@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { asDirectoryHandle, memoryFolderWith } from './memory-directory.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type ReconciliationContext } from '../app/services/reconciliation-session.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { ReconciliationContext } from '../app/services/reconciliation-session.ts';
 
 // Reconciliation over a browser-mapped system folder, run through the page's reconciliation service with a stub
 // page context and an in-memory folder. A browser folder has no local database, so the run walks the folder.

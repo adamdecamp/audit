@@ -1,17 +1,17 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { saarReadFromFields } from '../application/saar-read-result.ts';
-import { type EvidenceHandle } from '../application/tracker-workflow-types.ts';
+import type { EvidenceHandle } from '../application/tracker-workflow-types.ts';
 import { signatureRequiredKindsUnder } from '../domain/requirement-policy.ts';
 import { kindLabelFor, requirementPolicyFor } from '../domain/user-requirements.ts';
 import { isRecordedEvidence, signatureRequiredFor } from '../lib/evidence-signature.ts';
 import { artifactKindFromFilename } from '../lib/filename-utils.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
-import { type SyncMode } from '../lib/sync-mode-utils.ts';
+import type { SyncMode } from '../lib/sync-mode-utils.ts';
 import { hashEvidencePdf, organizationFolderNames, readSaar } from './evidence-storage.ts';
 import type { createFolderMapping } from './folder-mapping.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 import { showOperationalError } from './page-helpers.ts';
-import { type SessionRuntime } from './session-runtime.ts';
+import type { SessionRuntime } from './session-runtime.ts';
 import { isPortableRoot, rootFor } from './storage-session.ts';
 import type { createSyncSession } from './sync-session.ts';
 

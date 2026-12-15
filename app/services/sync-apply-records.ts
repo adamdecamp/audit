@@ -1,10 +1,10 @@
-import {
-  type ArchiveCandidate,
-  type PendingSync,
-  type SyncCandidate,
-  type SyncNewUser
+import type {
+  ArchiveCandidate,
+  PendingSync,
+  SyncCandidate,
+  SyncNewUser
 } from '../application/tracker-workflow-types.ts';
-import { type Artifact, type ChangeRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { Artifact, ChangeRecord, UserRecord } from '../domain/tracker-models.ts';
 import { canonicalArtifactKind } from '../lib/filename-utils.ts';
 import { currentActor } from './storage-session.ts';
 import { scanPathKey } from './system-storage.ts';

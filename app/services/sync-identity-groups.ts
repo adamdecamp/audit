@@ -1,10 +1,10 @@
-import {
-  type DisabledStatusUpdate,
-  type IdentityConflict,
-  type ReactivationCandidate,
-  type StorageRoot
+import type {
+  DisabledStatusUpdate,
+  IdentityConflict,
+  ReactivationCandidate,
+  StorageRoot
 } from '../application/tracker-workflow-types.ts';
-import { type ChangeRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { ChangeRecord, UserRecord } from '../domain/tracker-models.ts';
 import { insideOrganizationRework, insidePermanentSaarArchive } from './evidence-storage.ts';
 import {
   disabledSaarFilename,
@@ -26,7 +26,7 @@ import {
 } from '../application/document-renamer-utils.ts';
 import { indexEvidenceByIdentity } from '../lib/evidence-match-utils.ts';
 
-import { type SaarAccountFile, type SyncScanResult } from './sync-phase-types.ts';
+import type { SaarAccountFile, SyncScanResult } from './sync-phase-types.ts';
 import { identityOrganizationKey } from './sync-identity.ts';
 
 /** What the identity step reads from the Sync in progress. */

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher, type LauncherHandler } from './fake-launcher.ts';
-import { type SystemRecord } from '../app/domain/tracker-models.ts';
-import { type AccessModeContext } from '../app/services/access-mode-session.ts';
+import type { SystemRecord } from '../app/domain/tracker-models.ts';
+import type { AccessModeContext } from '../app/services/access-mode-session.ts';
 
 // Saving the operator's name and switching between Read-Only and Full Access, run through the page's access-mode
 // service with a stub page context and a fake portable launcher. The stub records what the page is told.
