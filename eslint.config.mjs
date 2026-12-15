@@ -30,6 +30,18 @@ const eslintConfig = defineConfig([
       '@typescript-eslint/switch-exhaustiveness-check': 'error'
     }
   },
+  // Values typed `any` must not flow into typed code unchecked. Application code only for now: the tests still
+  // read some fixtures and module internals through `any`.
+  {
+    files: ['app/**/*.{ts,tsx}', 'portable/**/*.{ts,tsx}', 'scripts/**/*.ts', '*.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-argument': 'error',
+      '@typescript-eslint/no-unsafe-assignment': 'error',
+      '@typescript-eslint/no-unsafe-call': 'error',
+      '@typescript-eslint/no-unsafe-member-access': 'error',
+      '@typescript-eslint/no-unsafe-return': 'error'
+    }
+  },
   globalIgnores([
     '.next/**',
     'dist/**',

@@ -66,10 +66,10 @@ export function migrateManifestPayload(value: unknown): JsonRecord | undefined {
   )
     return;
   if (Array.isArray(input.users))
-    input.users = input.users.map(item => {
+    input.users = input.users.map((item: unknown) => {
       if (!record(item)) return item;
       const changes = Array.isArray(item.changes)
-        ? item.changes.map(change =>
+        ? item.changes.map((change: unknown) =>
             record(change)
               ? {
                   ...change,
@@ -136,7 +136,7 @@ export function rollbackManifestV7ToV6(value: unknown): JsonRecord | undefined {
   if (!record(value) || value.version !== 7) return;
   const input = clone(value);
   if (Array.isArray(input.systems))
-    input.systems = input.systems.map(system => {
+    input.systems = input.systems.map((system: unknown) => {
       if (!record(system)) return system;
       const rest = { ...system };
       delete rest.timeZone;
@@ -154,7 +154,7 @@ export function rollbackManifestV8ToV7(value: unknown): JsonRecord | undefined {
   if (!record(value) || value.version !== 8) return;
   const input = clone(value);
   if (Array.isArray(input.systems))
-    input.systems = input.systems.map(system => {
+    input.systems = input.systems.map((system: unknown) => {
       if (!record(system)) return system;
       const rest = { ...system };
       delete rest.organizationContacts;
@@ -183,7 +183,7 @@ export function rollbackManifestV9ToV8(value: unknown): JsonRecord | undefined {
     return;
   const input = clone(value);
   if (Array.isArray(input.systems))
-    input.systems = input.systems.map(system => {
+    input.systems = input.systems.map((system: unknown) => {
       if (!record(system)) return system;
       const rest = { ...system };
       delete rest.pendingEvidenceMoves;
@@ -201,7 +201,7 @@ export function rollbackManifestV10ToV9(value: unknown): JsonRecord | undefined 
   if (!record(value) || value.version !== 10) return;
   const input = clone(value);
   if (Array.isArray(input.users))
-    input.users = input.users.map(user => {
+    input.users = input.users.map((user: unknown) => {
       if (!record(user)) return user;
       const rest = { ...user };
       delete rest.complianceLog;
@@ -220,7 +220,7 @@ export function rollbackManifestV11ToV10(value: unknown): JsonRecord | undefined
   if (!record(value) || value.version !== 11) return;
   const input = clone(value);
   if (Array.isArray(input.systems))
-    input.systems = input.systems.map(system => {
+    input.systems = input.systems.map((system: unknown) => {
       if (!record(system)) return system;
       const rest = { ...system };
       delete rest.requirementPolicy;
@@ -249,7 +249,7 @@ export function rollbackManifestV12ToV11(value: unknown): JsonRecord | undefined
     return;
   const input = clone(value);
   if (Array.isArray(input.systems))
-    input.systems = input.systems.map(system => {
+    input.systems = input.systems.map((system: unknown) => {
       if (!record(system)) return system;
       const rest = { ...system };
       delete rest.organizationNoticePolicies;
