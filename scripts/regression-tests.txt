@@ -91,6 +91,7 @@ tests/network-performance.test.ts
 tests/performance-budget.test.ts
 tests/system-commit-service.test.ts
 tests/runtime-contract-fuzz.test.ts
+tests/launcher-reply-decoders.test.ts
 tests/architecture-boundaries.test.ts
 tests/react-compiler-coverage.test.ts
 tests/session-runtime.test.ts

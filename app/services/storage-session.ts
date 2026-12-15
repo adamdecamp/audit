@@ -44,6 +44,7 @@ import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import { portableStorageRequest } from '../infrastructure/portable-storage-request.ts';
 import { launcherHeaders, readLauncherControl } from '../infrastructure/launcher-session-client.ts';
 import {
+  decodeErrorReportResponse,
   decodeLeaseAcquireResponse,
   decodeLeaseRenewResponse,
   type LauncherControlResponse,
@@ -402,7 +403,7 @@ export async function writeErrorReport(context: string, detail: string, systemId
       `error-report?filename=${encodeURIComponent(filename)}`,
       { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body }
     );
-    const result = (await response.json()) as { saved?: string };
+    const result = await decodeJsonResponse(response, 'Error report', decodeErrorReportResponse);
     return result.saved ?? `System/Error Reports/${filename}`;
   }
   const directory = await browserSupportDirectory(root, 'Error Reports'),

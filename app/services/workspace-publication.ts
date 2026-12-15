@@ -13,6 +13,7 @@ import {
 import {
   type PublishResponse,
   decodePublishResponse,
+  decodeStateCommitResponse,
   decodeWorkspacePublicationProgress,
   decodeWorkspaceStatusResponse
 } from '../infrastructure/portable-contracts.ts';
@@ -135,11 +136,11 @@ export function createWorkspacePublication(context: WorkspacePublicationContext)
                 body: JSON.stringify({ database, csv }),
                 signal: operationSignal
               }),
-              saved = (await commitResponse.json()) as {
-                saved: string;
-                backup?: string;
-                unchanged?: boolean;
-              },
+              saved = await decodeJsonResponse(
+                commitResponse,
+                'Database save',
+                decodeStateCommitResponse
+              ),
               unchanged = !!saved.unchanged;
             committedStateHashes.current.set(systemId, stateHash);
             return {

@@ -27,7 +27,8 @@ const eslintConfig = defineConfig([
       ],
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/await-thenable': 'error',
-      '@typescript-eslint/switch-exhaustiveness-check': 'error'
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-unnecessary-type-assertion': 'error'
     }
   },
   // Values typed `any` must not flow into typed code unchecked. Application code only for now: the tests still

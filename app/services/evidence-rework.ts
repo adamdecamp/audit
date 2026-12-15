@@ -119,6 +119,8 @@ export async function processReworkRetention(
   if (isPortableRoot(root)) {
     const query = `rework-retention?rules=${encodeURIComponent(evidenceValidationCacheVersion)}&full=${forceFull ? '1' : '0'}&legacy=${legacyImport ? '1' : '0'}${organization ? `&organization=${encodeURIComponent(organization)}` : ''}`,
       response = await portableRequest(root, query, { method: 'POST', signal });
+    // Not yet decoded: five nested lists of launcher paths and messages; a decoder needs checking on Windows first.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
     return response.json() as Promise<ReworkRetentionResult>;
   }
   const fastDaily = !forceFull && !legacyImport,

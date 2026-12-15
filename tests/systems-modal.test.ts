@@ -103,7 +103,7 @@ test('a new system is added with its fields trimmed, and the form clears', () =>
     { ...added, id: undefined },
     { id: undefined, name: 'Cobalt', type: 'Cloud', organization: 'LM', archived: false }
   );
-  assert.equal((screen.getByLabelText('System Name') as HTMLInputElement).value, '');
+  assert.equal(screen.getByLabelText<HTMLInputElement>('System Name').value, '');
   escape();
   assert.deepEqual(run.asked, [], 'the added system is not an unsaved entry');
 });
@@ -317,7 +317,7 @@ test('a system can copy another system’s saved rules', async () => {
 test('a system can set how often its SAARs are revalidated', async () => {
   const run = open();
   fireEvent.click(button('Edit'));
-  const saar = screen.getByLabelText('SAAR Renew Every (months)') as HTMLInputElement;
+  const saar = screen.getByLabelText<HTMLInputElement>('SAAR Renew Every (months)');
   assert.equal(saar.disabled, false);
   assert.equal(saar.value, '', 'built in, the SAAR never expires');
   enter(saar, '24');

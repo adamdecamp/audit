@@ -6,8 +6,10 @@ import {
   optionalBoolean,
   optionalNumber,
   optionalString,
+  optionalText,
   stringArrayValue,
   stringValue,
+  textValue,
   type RuntimeDecoder
 } from './runtime-decoders.ts';
 
@@ -667,4 +669,176 @@ export const decodePublishResponse: RuntimeDecoder<PublishResponse> = value => {
     reusedFiles: optionalNumber(record, 'reusedFiles', context),
     archivedConflicts: optionalNumber(record, 'archivedConflicts', context)
   };
+};
+
+const arrayValue = (value: unknown, context: string, path: string, maxItems: number): unknown[] => {
+  if (!Array.isArray(value) || value.length > maxItems)
+    throw new RuntimeDecodeError(context, path, `an array with at most ${maxItems} items`);
+  return value;
+};
+
+export type StoredReportResponse = { filename: string; saved: string; sha256: string };
+export const decodeStoredReportResponse: RuntimeDecoder<StoredReportResponse> = value => {
+  const context = 'Report storage',
+    record = objectValue(value, context);
+  return {
+    filename: stringValue(record.filename, context, '$.filename'),
+    saved: stringValue(record.saved, context, '$.saved', 100),
+    sha256: stringValue(record.sha256, context, '$.sha256', 64)
+  };
+};
+
+export type EvidenceLocationItem = {
+  name: string;
+  path: string;
+  size?: number;
+  lastModifiedUnixMs?: number;
+  error?: string;
+};
+export type EvidenceLocationsResponse = {
+  items: EvidenceLocationItem[];
+  skippedZips?: number;
+  skippedArchives?: number;
+};
+export const decodeEvidenceLocationsResponse: RuntimeDecoder<EvidenceLocationsResponse> = value => {
+  const context = 'Evidence location listing',
+    record = objectValue(value, context);
+  return {
+    items: arrayValue(record.items, context, '$.items', 1_000_000).map((entry, index) => {
+      const path = `$.items[${index}]`,
+        item = objectValue(entry, context, path);
+      return {
+        name: stringValue(item.name, context, `${path}.name`),
+        path: stringValue(item.path, context, `${path}.path`),
+        size: optionalNumber(item, 'size', context),
+        lastModifiedUnixMs: optionalNumber(
+          item,
+          'lastModifiedUnixMs',
+          context,
+          Number.MIN_SAFE_INTEGER
+        ),
+        error: optionalText(item, 'error', context)
+      };
+    }),
+    skippedZips: optionalNumber(record, 'skippedZips', context),
+    skippedArchives: optionalNumber(record, 'skippedArchives', context)
+  };
+};
+
+export type BackupListEntry = {
+  filename: string;
+  created?: string;
+  systemName?: string;
+  userCount?: number;
+  valid: boolean;
+  error?: string;
+};
+export const decodeBackupList: RuntimeDecoder<BackupListEntry[]> = value => {
+  const context = 'Backup listing';
+  return arrayValue(value, context, '$', 1_000_000).map((entry, index) => {
+    const path = `$[${index}]`,
+      item = objectValue(entry, context, path);
+    return {
+      filename: stringValue(item.filename, context, `${path}.filename`),
+      created: optionalString(item, 'created', context, 100),
+      systemName: optionalText(item, 'systemName', context),
+      userCount: optionalNumber(item, 'userCount', context),
+      valid: booleanValue(item.valid, context, `${path}.valid`),
+      error: optionalText(item, 'error', context)
+    };
+  });
+};
+
+export type UnarchiveSelectionItem = {
+  path: string;
+  filename: string;
+  folder: string;
+  size: number;
+};
+export type UnarchiveSelectionResponse = { cancelled?: boolean; items?: UnarchiveSelectionItem[] };
+export const decodeUnarchiveSelectionResponse: RuntimeDecoder<
+  UnarchiveSelectionResponse
+> = value => {
+  const context = 'Unarchive selection',
+    record = objectValue(value, context);
+  return {
+    cancelled: optionalBoolean(record, 'cancelled', context),
+    items:
+      record.items === undefined
+        ? undefined
+        : arrayValue(record.items, context, '$.items', 10000).map((entry, index) => {
+            const path = `$.items[${index}]`,
+              item = objectValue(entry, context, path);
+            return {
+              path: stringValue(item.path, context, `${path}.path`),
+              filename: stringValue(item.filename, context, `${path}.filename`),
+              folder: stringValue(item.folder, context, `${path}.folder`),
+              size: numberValue(item.size, context, `${path}.size`)
+            };
+          })
+  };
+};
+
+export type SessionUserResponse = { user?: string; fullName?: string };
+export const decodeSessionUserResponse: RuntimeDecoder<SessionUserResponse> = value => {
+  const context = 'Windows session user',
+    record = objectValue(value, context);
+  return {
+    user: optionalText(record, 'user', context, 500),
+    fullName: optionalText(record, 'fullName', context, 500)
+  };
+};
+
+export type ShutdownControlResponse = { shutdownRequested?: boolean; reason?: string };
+export const decodeShutdownControlResponse: RuntimeDecoder<ShutdownControlResponse> = value => {
+  const context = 'Launcher shutdown status',
+    record = objectValue(value, context);
+  return {
+    shutdownRequested: optionalBoolean(record, 'shutdownRequested', context),
+    reason: optionalText(record, 'reason', context)
+  };
+};
+
+export type StateCommitResponse = { saved: string; backup?: string; unchanged?: boolean };
+export const decodeStateCommitResponse: RuntimeDecoder<StateCommitResponse> = value => {
+  const context = 'Database save',
+    record = objectValue(value, context);
+  return {
+    saved: stringValue(record.saved, context, '$.saved', 100),
+    backup: optionalString(record, 'backup', context, 100),
+    unchanged: optionalBoolean(record, 'unchanged', context)
+  };
+};
+
+export type RestoreDrillResponse = {
+  healthy: boolean;
+  filename: string;
+  created: string;
+  systemName: string;
+  userCount: number;
+  contentHash: string;
+  testedAtUtc: string;
+  nonDestructive: true;
+};
+export const decodeRestoreDrillResponse: RuntimeDecoder<RestoreDrillResponse> = value => {
+  const context = 'Restore drill',
+    record = objectValue(value, context);
+  if (record.nonDestructive !== true)
+    throw new RuntimeDecodeError(context, '$.nonDestructive', 'true');
+  return {
+    healthy: booleanValue(record.healthy, context, '$.healthy'),
+    filename: stringValue(record.filename, context, '$.filename'),
+    created: stringValue(record.created, context, '$.created', 100),
+    systemName: textValue(record.systemName, context, '$.systemName'),
+    userCount: numberValue(record.userCount, context, '$.userCount'),
+    contentHash: stringValue(record.contentHash, context, '$.contentHash', 200),
+    testedAtUtc: stringValue(record.testedAtUtc, context, '$.testedAtUtc', 100),
+    nonDestructive: true
+  };
+};
+
+export const decodeErrorReportResponse: RuntimeDecoder<{ saved?: string }> = value => {
+  const context = 'Error report',
+    record = objectValue(value, context);
+  return { saved: optionalString(record, 'saved', context) };
 };
