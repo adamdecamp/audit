@@ -150,9 +150,34 @@ export function RecoveryCenterLayer({
   canWrite: boolean;
   onRetrySync: () => void;
 }) {
-  // Opened from System Tools › Recovery Center in the app bar.
+  // Opened from System Tools › Recovery Center in the app bar, or from this banner when actions did not finish.
+  const attention = recovery.attention;
   return (
     <>
+      {attention && (
+        <section className="recovery-banner" role="status">
+          <div>
+            <strong>
+              {attention.count === 1
+                ? '1 action did not finish'
+                : `${attention.count} actions did not finish`}
+            </strong>
+            <span>
+              {[
+                attention.actions.length ? attention.actions.join(', ') : '',
+                attention.organizations.length ? `for ${attention.organizations.join(', ')}` : ''
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              {attention.actions.length ? '. ' : ''}
+              They are kept safely. Open Recovery Center to retry them or set them aside.
+            </span>
+          </div>
+          <button type="button" className="secondary" onClick={() => void recovery.show()}>
+            Open Recovery Center
+          </button>
+        </section>
+      )}
       {recovery.open && (
         <AccessibleModal label="Recovery Center" onClose={recovery.close}>
           <RecoveryCenterModal

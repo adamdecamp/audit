@@ -419,6 +419,10 @@ export default function Home() {
         : undefined;
   const recovery = useRecoveryCenter({
     request: recoveryRequest,
+    checkKey:
+      recoveryRoot && sessionState === 'active' && !syncRunning
+        ? `${effectiveSelected}|${accessMode}`
+        : undefined,
     system: system ? { id: system.id, name: system.name } : undefined,
     canWrite: accessModeCanWrite(accessMode) && sessionState === 'active',
     operator: currentActor(),

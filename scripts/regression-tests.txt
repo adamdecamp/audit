@@ -143,6 +143,7 @@ tests/page-sharing.test.ts
 tests/page-lazy-popups.test.ts
 tests/page-system-columns.test.ts
 tests/page-setup-steps.test.ts
+tests/recovery-banner.test.ts
 tests/page-organization-contacts.test.ts
 tests/page-dashboard.test.ts
 tests/page-add-user.test.ts
