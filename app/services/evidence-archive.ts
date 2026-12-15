@@ -1,7 +1,10 @@
 // Evidence files, archiving evidence, restoring archived and disabled-user evidence, for both launcher and browser folders.
 // Split unchanged out of evidence-storage.ts.
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
-import { decodePathMutationResponse } from '../infrastructure/portable-contracts.ts';
+import {
+  decodeActiveEvidenceRecoveryResponse,
+  decodePathMutationResponse
+} from '../infrastructure/portable-contracts.ts';
 import { sha256Bytes } from '../application/backup-utils.ts';
 import { distinctByPath } from '../lib/cleanup-utils.ts';
 import {
@@ -461,10 +464,11 @@ export async function restoreActiveArchivedEvidence(
         body: JSON.stringify({ items: eligible }),
         signal
       });
-      // Not yet decoded: the launcher echoes the request's own items back, nulls included, and a strict decoder
-      // could refuse replies the app accepts today. Needs checking on Windows first.
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
-      result = (await response.json()) as ActiveEvidenceRecovery;
+      result = await decodeJsonResponse(
+        response,
+        'Archive recovery',
+        decodeActiveEvidenceRecoveryResponse
+      );
     } catch (error) {
       throwIfSyncCancelled(signal);
       result = {

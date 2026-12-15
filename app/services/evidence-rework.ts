@@ -1,7 +1,10 @@
 // Evidence files, moving evidence to Rework and the Rework retention pass, for both launcher and browser folders.
 // Split unchanged out of evidence-storage.ts.
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
-import { decodePathMutationResponse } from '../infrastructure/portable-contracts.ts';
+import {
+  decodePathMutationResponse,
+  decodeReworkRetentionResponse
+} from '../infrastructure/portable-contracts.ts';
 import { sha256Bytes } from '../application/backup-utils.ts';
 import { validOrganizationFolderName } from '../application/document-renamer-utils.ts';
 import { errorDetail } from '../lib/error-utils.ts';
@@ -119,9 +122,7 @@ export async function processReworkRetention(
   if (isPortableRoot(root)) {
     const query = `rework-retention?rules=${encodeURIComponent(evidenceValidationCacheVersion)}&full=${forceFull ? '1' : '0'}&legacy=${legacyImport ? '1' : '0'}${organization ? `&organization=${encodeURIComponent(organization)}` : ''}`,
       response = await portableRequest(root, query, { method: 'POST', signal });
-    // Not yet decoded: five nested lists of launcher paths and messages; a decoder needs checking on Windows first.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
-    return response.json() as Promise<ReworkRetentionResult>;
+    return decodeJsonResponse(response, 'Rework retention', decodeReworkRetentionResponse);
   }
   const fastDaily = !forceFull && !legacyImport,
     scope = organization

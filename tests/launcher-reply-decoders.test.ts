@@ -1,15 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { RuntimeDecodeError } from '../app/infrastructure/runtime-decoders.ts';
 import {
+  decodeActiveEvidenceRecoveryResponse,
+  decodeAuditViewResponse,
   decodeBackupList,
   decodeErrorReportResponse,
   decodeEvidenceLocationsResponse,
   decodeRestoreDrillResponse,
+  decodeReworkRetentionResponse,
   decodeSessionUserResponse,
   decodeShutdownControlResponse,
   decodeStateCommitResponse,
   decodeStoredReportResponse,
+  decodeSyncPipelineResponse,
   decodeUnarchiveSelectionResponse
 } from '../app/infrastructure/portable-contracts.ts';
 
@@ -136,4 +141,56 @@ test('launcher replies with the wrong shape are refused with the route named', (
     'Restore drill'
   );
   refused(() => decodeErrorReportResponse([]), 'Error report');
+});
+
+// Real replies from the C# launcher, captured by running its storage tests under mono.
+const captured = JSON.parse(
+  readFileSync(new URL('fixtures/launcher-replies.json', import.meta.url), 'utf8')
+) as Record<string, unknown[]>;
+
+test('nested launcher replies captured from the launcher decode', () => {
+  const decoders = {
+    'audit-view': decodeAuditViewResponse,
+    'restore-active': decodeActiveEvidenceRecoveryResponse,
+    'rework-retention': decodeReworkRetentionResponse,
+    'sync-pipeline': decodeSyncPipelineResponse
+  };
+  for (const [route, decode] of Object.entries(decoders)) {
+    const replies = captured[route] ?? [];
+    assert.ok(replies.length > 0, route);
+    for (const reply of replies) decode(reply, '$');
+  }
+  const [withEntries, emptyLog] = (captured['audit-view'] ?? []).map(reply =>
+    decodeAuditViewResponse(reply, '$')
+  );
+  assert.equal(withEntries?.recent[0]?.version, 1);
+  assert.equal(emptyLog?.firstTimestamp, undefined, 'an empty log sends null timestamps');
+  const failed = (captured['restore-active'] ?? [])
+    .map(reply => decodeActiveEvidenceRecoveryResponse(reply, '$'))
+    .flatMap(reply => reply.errors);
+  assert.ok(
+    failed.some(error => error.userId === ''),
+    'a missing user id comes back empty'
+  );
+});
+
+test('nested launcher replies with the wrong shape are refused', () => {
+  const [retention] = captured['rework-retention'] ?? [],
+    [audit] = captured['audit-view'] ?? [];
+  assert.throws(
+    () => decodeReworkRetentionResponse({ ...(retention as object), moved: 'none' }, '$'),
+    /Rework retention returned invalid data at \$\.moved/
+  );
+  assert.throws(
+    () => decodeSyncPipelineResponse({ retention }, '$'),
+    /Sync pipeline returned invalid data at \$\.scan/
+  );
+  assert.throws(
+    () => decodeAuditViewResponse({ ...(audit as object), recent: [{ version: 2 }] }, '$'),
+    /Audit log view returned invalid data at \$\.recent\[0\]\.version/
+  );
+  assert.throws(
+    () => decodeActiveEvidenceRecoveryResponse({ restored: [], errors: [] }, '$'),
+    /Archive recovery returned invalid data at \$\.checked/
+  );
 });

@@ -842,3 +842,171 @@ export const decodeErrorReportResponse: RuntimeDecoder<{ saved?: string }> = val
     record = objectValue(value, context);
   return { saved: optionalString(record, 'saved', context) };
 };
+
+const listOf = <T>(
+  value: unknown,
+  context: string,
+  path: string,
+  decode: (record: Record<string, unknown>, path: string) => T
+): T[] =>
+  arrayValue(value, context, path, 1_000_000).map((entry, index) => {
+    const itemPath = `${path}[${index}]`;
+    return decode(objectValue(entry, context, itemPath), itemPath);
+  });
+
+export type ReworkRetentionResponse = {
+  moved: { source: string; archived: string; bucket: string; evidenceDate: string }[];
+  compressed: { source: string; compressed: string }[];
+  deleted: { source: string; sha256: string; reason: string; auditRecorded?: boolean }[];
+  preserved: { source: string; sha256: string; reason: string; auditRecorded?: boolean }[];
+  errors: { path: string; message: string }[];
+  scanned: number;
+  skippedSaar: number;
+  current: number;
+  undated: number;
+  dailyFullSweep?: boolean;
+  unchangedSkipped?: number;
+};
+const decodeReworkRetention = (
+  value: unknown,
+  context: string,
+  root: string
+): ReworkRetentionResponse => {
+  const record = objectValue(value, context, root),
+    text = (item: Record<string, unknown>, key: string, path: string) =>
+      stringValue(item[key], context, `${path}.${key}`),
+    retained = (item: Record<string, unknown>, path: string) => ({
+      source: text(item, 'source', path),
+      sha256: text(item, 'sha256', path),
+      reason: textValue(item.reason, context, `${path}.reason`),
+      auditRecorded: optionalBoolean(item, 'auditRecorded', context)
+    });
+  return {
+    moved: listOf(record.moved, context, `${root}.moved`, (item, path) => ({
+      source: text(item, 'source', path),
+      archived: text(item, 'archived', path),
+      bucket: text(item, 'bucket', path),
+      evidenceDate: text(item, 'evidenceDate', path)
+    })),
+    compressed: listOf(record.compressed, context, `${root}.compressed`, (item, path) => ({
+      source: text(item, 'source', path),
+      compressed: text(item, 'compressed', path)
+    })),
+    deleted: listOf(record.deleted, context, `${root}.deleted`, retained),
+    preserved: listOf(record.preserved, context, `${root}.preserved`, retained),
+    errors: listOf(record.errors, context, `${root}.errors`, (item, path) => ({
+      path: text(item, 'path', path),
+      message: textValue(item.message, context, `${path}.message`)
+    })),
+    scanned: numberValue(record.scanned, context, `${root}.scanned`),
+    skippedSaar: numberValue(record.skippedSaar, context, `${root}.skippedSaar`),
+    current: numberValue(record.current, context, `${root}.current`),
+    undated: numberValue(record.undated, context, `${root}.undated`),
+    dailyFullSweep: optionalBoolean(record, 'dailyFullSweep', context),
+    unchangedSkipped: optionalNumber(record, 'unchangedSkipped', context)
+  };
+};
+export const decodeReworkRetentionResponse: RuntimeDecoder<ReworkRetentionResponse> = value =>
+  decodeReworkRetention(value, 'Rework retention', '$');
+
+/** `scan` is decoded later by the Sync scan step; only its presence is checked here. */
+export type SyncPipelineResponse = {
+  retention: ReworkRetentionResponse;
+  scan: unknown;
+  diagnostics?: Record<string, unknown>;
+};
+export const decodeSyncPipelineResponse: RuntimeDecoder<SyncPipelineResponse> = value => {
+  const context = 'Sync pipeline',
+    record = objectValue(value, context);
+  if (record.scan === undefined) throw new RuntimeDecodeError(context, '$.scan', 'a scan result');
+  return {
+    retention: decodeReworkRetention(record.retention, context, '$.retention'),
+    scan: record.scan,
+    diagnostics:
+      record.diagnostics === undefined || record.diagnostics === null
+        ? undefined
+        : objectValue(record.diagnostics, context, '$.diagnostics')
+  };
+};
+
+export type ActiveEvidenceRecoveryResponse = {
+  restored: {
+    userId: string;
+    kind: string;
+    filename: string;
+    source: string;
+    path: string;
+    alreadyActive?: boolean;
+  }[];
+  errors: { userId: string; filename: string; message: string }[];
+  checked: number;
+};
+export const decodeActiveEvidenceRecoveryResponse: RuntimeDecoder<
+  ActiveEvidenceRecoveryResponse
+> = value => {
+  const context = 'Archive recovery',
+    record = objectValue(value, context),
+    text = (item: Record<string, unknown>, key: string, path: string) =>
+      stringValue(item[key], context, `${path}.${key}`);
+  return {
+    restored: listOf(record.restored, context, '$.restored', (item, path) => ({
+      userId: text(item, 'userId', path),
+      kind: text(item, 'kind', path),
+      filename: text(item, 'filename', path),
+      source: text(item, 'source', path),
+      path: text(item, 'path', path),
+      alreadyActive: optionalBoolean(item, 'alreadyActive', context)
+    })),
+    errors: listOf(record.errors, context, '$.errors', (item, path) => ({
+      userId: text(item, 'userId', path),
+      filename: text(item, 'filename', path),
+      message: textValue(item.message, context, `${path}.message`)
+    })),
+    checked: numberValue(record.checked, context, '$.checked')
+  };
+};
+
+export type AuditViewResponse = {
+  healthy: boolean;
+  entries: number;
+  files: number;
+  legacyFiles: number;
+  firstTimestamp?: string;
+  lastTimestamp?: string;
+  headHash: string;
+  recent: {
+    version: 1;
+    sequence: number;
+    timestampUtc: string;
+    actor: string;
+    action: string;
+    previousHash: string;
+    entryHash: string;
+  }[];
+};
+/** An empty audit log sends null timestamps; they decode as absent. */
+export const decodeAuditViewResponse: RuntimeDecoder<AuditViewResponse> = value => {
+  const context = 'Audit log view',
+    record = objectValue(value, context);
+  return {
+    healthy: booleanValue(record.healthy, context, '$.healthy'),
+    entries: numberValue(record.entries, context, '$.entries'),
+    files: numberValue(record.files, context, '$.files'),
+    legacyFiles: numberValue(record.legacyFiles, context, '$.legacyFiles'),
+    firstTimestamp: optionalText(record, 'firstTimestamp', context, 100),
+    lastTimestamp: optionalText(record, 'lastTimestamp', context, 100),
+    headHash: stringValue(record.headHash, context, '$.headHash', 64),
+    recent: listOf(record.recent, context, '$.recent', (item, path) => {
+      if (item.version !== 1) throw new RuntimeDecodeError(context, `${path}.version`, '1');
+      return {
+        version: 1 as const,
+        sequence: numberValue(item.sequence, context, `${path}.sequence`),
+        timestampUtc: stringValue(item.timestampUtc, context, `${path}.timestampUtc`, 100),
+        actor: textValue(item.actor, context, `${path}.actor`),
+        action: textValue(item.action, context, `${path}.action`),
+        previousHash: stringValue(item.previousHash, context, `${path}.previousHash`, 64),
+        entryHash: stringValue(item.entryHash, context, `${path}.entryHash`, 64)
+      };
+    })
+  };
+};

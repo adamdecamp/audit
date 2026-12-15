@@ -1,5 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { SessionValue } from './session-runtime.ts';
+import { decodeSyncPipelineResponse } from '../infrastructure/portable-contracts.ts';
+import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import type {
   CollisionResolution,
   EvidenceHandle,
@@ -303,14 +305,11 @@ export function createSyncSession(context: SyncSessionContext) {
         await requireActiveLease(h);
         const query = `sync-pipeline?rules=${encodeURIComponent(evidenceValidationCacheVersion)}&full=${forceFull ? '1' : '0'}&legacy=${legacyImport ? '1' : '0'}${organization ? `&organization=${encodeURIComponent(organization)}` : ''}`,
           response = await portableRequest(h, query, { method: 'POST', signal: controller.signal }),
-          // Not yet decoded: `scan` is checked later by the scan code; `retention` needs the same decoder as
-          // processReworkRetention, which needs checking on Windows first.
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
-          pipeline = (await response.json()) as {
-            retention: ReworkRetentionResult;
-            scan: unknown;
-            diagnostics?: Record<string, unknown>;
-          };
+          pipeline = await decodeJsonResponse(
+            response,
+            'Sync pipeline',
+            decodeSyncPipelineResponse
+          );
         retention = pipeline.retention;
         portablePipelineScan = pipeline.scan;
         portablePipelineDiagnostics = pipeline.diagnostics;

@@ -11,6 +11,7 @@ import {
   upgradeLauncherSession
 } from '../infrastructure/launcher-session-client.ts';
 import {
+  decodeAuditViewResponse,
   decodeBackupList,
   decodeRestoreDrillResponse,
   decodeOperatorDirectoryResponse,
@@ -414,10 +415,7 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
     try {
       if (isPortableRoot(root)) {
         const response = await portableRequest(root, 'audit-view');
-        // Not yet decoded: the timestamps are null for an empty log and `recent` holds raw audit log entries;
-        // a decoder needs checking on Windows first.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
-        setAuditView((await response.json()) as AuditView);
+        setAuditView(await decodeJsonResponse(response, 'Audit log view', decodeAuditViewResponse));
       } else {
         const result = await verifyBrowserAudit(await browserSupportDirectory(root, 'Audit Logs'));
         setAuditView({
