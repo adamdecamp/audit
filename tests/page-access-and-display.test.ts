@@ -137,7 +137,7 @@ test('directory filters and columns are kept for the next session, but the searc
       .filter(chip => chip.getAttribute('aria-pressed') === 'true')
       .map(chip => chip.textContent);
   const shown = columns();
-  fireEvent.click(button(shown[0]!));
+  fireEvent.click(button(shown[0]));
   await settle();
   assert.equal(preferences().statusFilter, 'Missing');
   assert.ok(Array.isArray(preferences().visibleColumnKinds));

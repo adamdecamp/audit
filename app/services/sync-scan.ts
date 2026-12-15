@@ -243,7 +243,7 @@ export function createSyncScan(context: SyncScanContext) {
     const ownsCache = !browserCache;
     if (!browserCache)
       browserCache = {
-        previous: await readBrowserSyncIndex(dir as FileSystemDirectoryHandle, forceFull),
+        previous: await readBrowserSyncIndex(dir, forceFull),
         next: [],
         unchanged: 0,
         validated: 0,
@@ -291,7 +291,7 @@ export function createSyncScan(context: SyncScanContext) {
             kind: 'browser',
             path,
             name: cleanName,
-            parent: dir as FileSystemDirectoryHandle,
+            parent: dir,
             handle: entry as FileSystemFileHandle
           };
         try {
@@ -456,7 +456,7 @@ export function createSyncScan(context: SyncScanContext) {
     }
     if (ownsCache)
       try {
-        await writeBrowserSyncIndex(dir as FileSystemDirectoryHandle, browserCache.next);
+        await writeBrowserSyncIndex(dir, browserCache.next);
       } catch (error) {
         void reportOperationalError(
           'Shared Sync index save failed; validated scan results remain usable.',

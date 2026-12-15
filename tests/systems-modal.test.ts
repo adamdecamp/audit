@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
-import type { RequirementPolicy } from '../app/domain/requirement-policy.ts';
 
 // The Manage Systems window, rendered in a jsdom page inside the shared window with the page's confirmation box:
 // adding, editing, archiving, and deleting system registrations, and editing a system's evidence requirements.
@@ -164,7 +163,7 @@ test('a requirement that cannot be saved is explained, and editing it clears the
   await act(async () => fireEvent.click(button('Save Changes')));
   assert.equal(run.edits.length, 0);
   const alert = screen.getByRole('alert');
-  assert.match(alert.textContent!, /^SAAR: enter a renewal period/);
+  assert.match(alert.textContent, /^SAAR: enter a renewal period/);
   // The form is taller than the window, so the reason sits beside Save Changes rather than at the top.
   assert.ok(alert.nextElementSibling?.contains(button('Save Changes')));
   fireEvent.change(screen.getByLabelText('SAAR Renew Every (months)'), { target: { value: '12' } });
@@ -187,7 +186,7 @@ async function policyWith(name: string, code: string) {
   cleanup();
   const policy = run.edits[0].requirementPolicy;
   assert.ok(policy?.customTypes?.length, 'the custom type was saved');
-  return policy as RequirementPolicy;
+  return policy;
 }
 
 test('a custom type whose code already means another type in another system is refused', async () => {
@@ -198,7 +197,7 @@ test('a custom type whose code already means another type in another system is r
   await act(async () => fireEvent.click(button('Save Changes')));
   assert.equal(run.edits.length, 0);
   assert.match(
-    screen.getByRole('alert').textContent!,
+    screen.getByRole('alert').textContent,
     /The filename code Badge_Training already means Badge Training in Borealis\./
   );
 });
@@ -213,7 +212,7 @@ test('systems whose custom types already clash are flagged', async () => {
     ]
   });
   assert.match(
-    screen.getByRole('alert').textContent!,
+    screen.getByRole('alert').textContent,
     /Custom evidence types clash between systems\./
   );
   cleanup();
@@ -235,13 +234,13 @@ test('removing a saved custom type first says how much stored evidence stops cou
   fireEvent.click(button('Save Changes'));
   await settle();
   const dialog = button('Remove and Save').closest('[role="dialog"]') as HTMLElement;
-  assert.match(dialog.textContent!, /Remove Badge Training from Atlas\?/);
+  assert.match(dialog.textContent, /Remove Badge Training from Atlas\?/);
   assert.match(
-    dialog.textContent!,
+    dialog.textContent,
     /Badge Training \(filename code Badge_Training\): 1 user with evidence filed under it/
   );
   assert.match(
-    dialog.textContent!,
+    dialog.textContent,
     /Adding the type back with the same name and filename code makes that evidence count again\./
   );
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -260,12 +259,12 @@ test('deleting a registration is confirmed first and keeps the shared folder', a
   fireEvent.click(button('Delete System'));
   await settle();
   const dialog = button('Delete System Registration').closest('[role="dialog"]') as HTMLElement;
-  assert.match(dialog.textContent!, /Delete Atlas\?/);
+  assert.match(dialog.textContent, /Delete Atlas\?/);
   assert.match(
-    dialog.textContent!,
+    dialog.textContent,
     /Shared evidence, backups, and the mapped database remain available for recovery\./
   );
-  assert.match(dialog.textContent!, /Folder status: Mapped/);
+  assert.match(dialog.textContent, /Folder status: Mapped/);
   fireEvent.click(button('Delete System Registration'));
   await settle();
   assert.deepEqual(run.deletes, ['system-1']);

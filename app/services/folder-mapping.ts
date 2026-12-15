@@ -264,7 +264,7 @@ export function createFolderMapping(context: FolderMappingContext) {
       systemRoots().set(mappedSystemId, h);
       trackerWindow().__activeSystemId = mappedSystemId;
       void flushPendingErrorReports(mappedSystemId);
-      setFolderNames(names => ({ ...names, [mappedSystemId!]: h!.name }));
+      setFolderNames(names => ({ ...names, [mappedSystemId]: h!.name }));
       if (!readOnly) {
         try {
           if (!existing) {

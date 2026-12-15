@@ -585,7 +585,7 @@ test('a new custom code that is part of a built-in name is refused, but a saved 
   };
   assert.ok(decodeRequirementPolicy(legacy), 'a saved database with such a code still loads');
   assert.ok(
-    'policy' in policyFromDraft(draftFromPolicy(decodeRequirementPolicy(legacy)!)),
+    'policy' in policyFromDraft(draftFromPolicy(decodeRequirementPolicy(legacy))),
     'its saved type does not block other edits'
   );
 });
@@ -632,7 +632,7 @@ test('the Renamer and Outlook intake name custom-type files with the type’s co
   });
   assert.equal(name, 'Doe_Jane_(ORG)_ITA_Annual_01JAN2026.pdf');
   assert.equal(
-    artifactKindFromFilename(name!),
+    artifactKindFromFilename(name),
     'Insider Threat',
     'the new name is read back as the same type'
   );

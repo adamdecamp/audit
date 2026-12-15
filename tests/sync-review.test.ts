@@ -164,7 +164,7 @@ test('an issue category opens above the new users and matched updates', () => {
   open(
     pending({
       rejected: [{ filename: 'Bad_File.pdf', path: 'LM/Bad_File.pdf', reason: 'Unreadable PDF.' }]
-    } as Partial<PendingSync>)
+    })
   );
   fireEvent.click(screen.getByRole('tab', { name: /Rejected Files/ }));
   const headings = [...document.querySelectorAll('h3')].map(item => item.textContent);

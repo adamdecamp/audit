@@ -24,7 +24,7 @@ test('what the operator types while the SAAR is being read is kept when the read
   await openMappedPage();
   fireEvent.click(button(/Add User/, document.getElementById('user-directory')!));
   await until(() => screen.queryAllByLabelText('Last Name').length > 0, 'Add User');
-  const form = screen.getAllByRole('dialog', { name: 'Add User' })[0] as unknown as HTMLElement;
+  const form = screen.getAllByRole('dialog', { name: 'Add User' })[0];
   const field = (label: string) =>
     [...form.querySelectorAll('label')]
       .find(item => item.textContent?.startsWith(label))

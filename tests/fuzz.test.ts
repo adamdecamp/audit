@@ -201,12 +201,12 @@ test('fuzzes organization-prefixed document folders for every supported artifact
       folder = organizationArtifactStorageFolder(kind, organization);
     assert.ok(folder, `${organization}: ${kind}`);
     assert.ok(
-      folder!.endsWith(
+      folder.endsWith(
         ` ${kind === '8140 Cert Memo' ? '8140 Certification Memo' : kind === 'Privileged User Training Cert' ? 'Privileged User Training' : kind}`
       ),
       folder
     );
-    assert.ok(!/[<>:"/\\|?*()]/.test(folder!), folder);
+    assert.ok(!/[<>:"/\\|?*()]/.test(folder), folder);
   }
 });
 
@@ -404,9 +404,9 @@ test('fuzzes tolerant filename inputs through canonical storage-gate round trips
       ),
       canonical = canonicalEvidenceFilename(raw, 'LM');
     assert.ok(canonical, raw);
-    assert.equal(evidenceFilenamePassesStorageGate(canonical!, 'LM'), true, canonical);
+    assert.equal(evidenceFilenamePassesStorageGate(canonical, 'LM'), true, canonical);
     assert.equal(
-      filenameIdentityMatches(canonical!, { last: 'Brown', first: 'Jacob' }),
+      filenameIdentityMatches(canonical, { last: 'Brown', first: 'Jacob' }),
       true,
       canonical
     );

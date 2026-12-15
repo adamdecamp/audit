@@ -88,7 +88,7 @@ function review(overrides: Partial<PendingSync> = {}): PendingSync {
     contentDuplicates: [],
     identityConflicts: [],
     ...overrides
-  } as PendingSync;
+  };
 }
 
 test('a saved Sync review drops the live storage handle and session generation, and round-trips through JSON', () => {

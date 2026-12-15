@@ -146,10 +146,10 @@ test('a privilege change takes operator-entered Privileged User Types, with or w
   const run = open();
   modifyToPrivileged('admin, _dta');
   assert.match(
-    field(/^Privileged User Type\(s\)/).closest('label')!.textContent!,
+    field(/^Privileged User Type\(s\)/).closest('label')!.textContent,
     /A leading underscore is optional/
   );
-  assert.doesNotMatch(document.body.textContent!, /Privileged Username|Derived PRIV User Type/);
+  assert.doesNotMatch(document.body.textContent, /Privileged Username|Derived PRIV User Type/);
   overrideSaar();
   await submitAndConfirm();
   assert.equal(run.saves.length, 1);
@@ -225,7 +225,7 @@ test('newly required evidence may stay Missing and is recorded as left Missing',
   const run = open();
   modifyToPrivileged('dta');
   const hint = screen.getByText(/will remain Missing and will\s+not block this account upgrade/);
-  const kinds = /\(([^)]*)\)/.exec(hint.textContent!)![1].split(', ');
+  const kinds = /\(([^)]*)\)/.exec(hint.textContent)![1].split(', ');
   assert.ok(kinds.length > 0, 'the Privileged role brings evidence the General role did not need');
   overrideSaar();
   await submitAndConfirm();
@@ -268,7 +268,7 @@ test('newly required evidence under an active exception is not asked for', async
   const probe = open();
   modifyToPrivileged('dta');
   const kinds = /\(([^)]*)\)/
-    .exec(screen.getByText(/will remain Missing/).textContent!)![1]
+    .exec(screen.getByText(/will remain Missing/).textContent)![1]
     .split(', ');
   probe.unmount();
   const exception: ComplianceException = {
@@ -285,7 +285,7 @@ test('newly required evidence under an active exception is not asked for', async
   const remaining = kinds.slice(1);
   if (remaining.length)
     assert.match(
-      screen.getByText(/will remain Missing/).textContent!,
+      screen.getByText(/will remain Missing/).textContent,
       new RegExp(`\\(${remaining.join(', ')}\\)`)
     );
   else assert.ok(!screen.queryByText(/will remain Missing/));
@@ -336,7 +336,7 @@ test('revoking one exception keeps the others, including one recorded in this wi
   await recordException('User Agreement', 'ISSM Lee', 'Form revision in progress.');
   const saarEntry = screen
     .getAllByRole('button', { name: 'Revoke' })
-    .find(item => item.closest('article')!.textContent!.includes('SAAR'))!;
+    .find(item => item.closest('article')!.textContent.includes('SAAR'))!;
   fireEvent.click(saarEntry);
   await settle();
   const revoked = run.saves.at(-1)!;
@@ -453,8 +453,8 @@ async function drop(label: string, name: string) {
 test('a dropped file is validated and named by the Document Renamer before it is stored', async () => {
   const run = open();
   const box = await drop('SAAR', 'Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf');
-  assert.match(box.textContent!, /Ready/);
-  assert.match(box.textContent!, /It will be stored as .*SAAR.*\.pdf/);
+  assert.match(box.textContent, /Ready/);
+  assert.match(box.textContent, /It will be stored as .*SAAR.*\.pdf/);
   fireEvent.click(button('Submit'));
   await settle();
   await until(() => run.saves.length);
@@ -479,8 +479,8 @@ test('an updated SAAR replaces the override and is named as the disabled SAAR', 
   check(/Disable User/);
   overrideSaar();
   const box = await drop('Updated SAAR', 'Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf');
-  assert.match(box.textContent!, /Ready/);
-  assert.match(box.textContent!, /It will be stored as .*DISABLED.*\.pdf/);
+  assert.match(box.textContent, /Ready/);
+  assert.match(box.textContent, /It will be stored as .*DISABLED.*\.pdf/);
   assert.ok(
     !screen.queryByLabelText(/Override Updated SAAR Requirement/),
     'no override is needed now'
@@ -490,15 +490,11 @@ test('an updated SAAR replaces the override and is named as the disabled SAAR', 
   const confirmation = screen
     .getByRole('button', { name: 'Apply Verified Change' })
     .closest('[role="dialog"]')!;
-  assert.match(confirmation.textContent!, /No evidence override selected/);
+  assert.match(confirmation.textContent, /No evidence override selected/);
   fireEvent.click(button('Apply Verified Change'));
   await until(() => run.saves.length);
   assert.equal(run.saves[0].uploaded?.[0].kind, 'SAAR');
-  assert.match(
-    run.saves[0].uploaded![0].filename,
-    /DISABLED/,
-    'stored under the disabled name now'
-  );
+  assert.match(run.saves[0].uploaded[0].filename, /DISABLED/, 'stored under the disabled name now');
   assert.match(run.saves[0].action, /disabled user(?! without)/);
   assert.deepEqual(
     run.saves[0].moves?.map(move => move.work),
@@ -569,7 +565,7 @@ test('a file that is not valid evidence is refused with a warning, not an error 
     run.notes.map(note => [note.kind, note.title]),
     [['warning', 'Check the Selected File']]
   );
-  assert.doesNotMatch(box.textContent!, /Ready/);
+  assert.doesNotMatch(box.textContent, /Ready/);
 });
 
 test('a system that requires a signed User Agreement refuses an unsigned one when it is chosen', async () => {
@@ -604,7 +600,7 @@ test('a system that requires a signed User Agreement refuses an unsigned one whe
       /requires Behavior Rules evidence to carry a digital signature/,
       'the message names the type the way the system shows it'
     );
-    assert.doesNotMatch(box.textContent!, /Ready/);
+    assert.doesNotMatch(box.textContent, /Ready/);
   } finally {
     registerSystemRequirementPolicies([]);
   }
@@ -718,12 +714,12 @@ test('the stored name of an updated SAAR follows the privileged type as it is ed
   open();
   modifyToPrivileged('Domain Admin');
   const box = await drop('Updated SAAR', 'Brown_Jacob_(LM)_PRIV_DOMAIN-ADMIN_SAAR_24AUG2026.pdf');
-  assert.match(box.textContent!, /It will be stored as Brown_Jacob_\(LM\)_PRIV_DOMAIN-ADMIN_SAAR_/);
+  assert.match(box.textContent, /It will be stored as Brown_Jacob_\(LM\)_PRIV_DOMAIN-ADMIN_SAAR_/);
   assert.equal(within(box).queryByRole('alert'), null, 'the filename and the stored type agree');
   type(field(/^Privileged User Type\(s\)/), 'SA, Domain Admin');
-  assert.match(box.textContent!, /It will be stored as Brown_Jacob_\(LM\)_PRIV_SA_SAAR_/);
+  assert.match(box.textContent, /It will be stored as Brown_Jacob_\(LM\)_PRIV_SA_SAAR_/);
   assert.match(
-    within(box).getByRole('alert').textContent!,
+    within(box).getByRole('alert').textContent,
     /filename says PRIV_DOMAIN-ADMIN, but it will be stored as PRIV_SA/
   );
 });

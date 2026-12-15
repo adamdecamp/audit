@@ -29,7 +29,7 @@ export function installFakeLauncher(
     requests: LauncherRequest[] = [],
     prefix =
       systemId === '*' ? /^\/api\/storage\/[^/]+\// : new RegExp(`^/api/storage/${systemId}/`);
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://127.0.0.1');
     const text = typeof init?.body === 'string' ? init.body : undefined,
       request: LauncherRequest = {
@@ -49,6 +49,6 @@ export function installFakeLauncher(
           status: 200,
           headers: { 'Content-Type': 'application/json' }
         });
-  }) as typeof fetch;
+  };
   return { requests, restore: () => (globalThis.fetch = previous) };
 }

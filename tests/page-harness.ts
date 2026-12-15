@@ -68,7 +68,7 @@ type PageWindow = Record<string, unknown> & {
 };
 const page = window as unknown as PageWindow;
 // No launcher answers in a browser; a request the page makes anyway finds nothing.
-globalThis.fetch = (async () => new Response('', { status: 404 })) as typeof fetch;
+globalThis.fetch = async () => new Response('', { status: 404 });
 // The page's storage and hashing work finishes outside React's act(); `until` waits for it, so React's reminder
 // about updates outside act() is only noise here.
 const reportError = console.error;

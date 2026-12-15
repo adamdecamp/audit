@@ -26,23 +26,22 @@ const system: SystemRecord = {
     organization: 'GOV',
     archived: false
   },
-  person = (id: string, last: string, first: string, organization = 'LM'): UserRecord =>
-    ({
-      id,
-      systemId: 's1',
-      organization,
-      last,
-      first,
-      middle: '',
-      email: `${first}.${last}@example.test`.toLowerCase(),
-      disabled: false,
-      roles: ['General'],
-      privilegedUsernames: [],
-      privilegedTypes: [],
-      affiliatedOrganizations: [],
-      artifacts: [],
-      changes: []
-    }) as unknown as UserRecord,
+  person = (id: string, last: string, first: string, organization = 'LM'): UserRecord => ({
+    id,
+    systemId: 's1',
+    organization,
+    last,
+    first,
+    middle: '',
+    email: `${first}.${last}@example.test`.toLowerCase(),
+    disabled: false,
+    roles: ['General'],
+    privilegedUsernames: [],
+    privilegedTypes: [],
+    affiliatedOrganizations: [],
+    artifacts: [],
+    changes: []
+  }),
   reyes = person('u2', 'Reyes', 'Mateo'),
   lindqvist = person('u1', 'Lindqvist', 'Sofia'),
   input = (

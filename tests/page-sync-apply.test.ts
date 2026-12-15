@@ -18,7 +18,7 @@ const saarName = 'Brown_Jacob_(LM)_GEN_SAAR_24AUG2026.pdf';
 async function saarFolder(folder: MemoryDirectory) {
   const organizations = await folder.getDirectoryHandle('Organizations', { create: true }),
     lm = await organizations.getDirectoryHandle('LM', { create: true });
-  return (await lm.getDirectoryHandle('LM SAAR', { create: true })) as MemoryDirectory;
+  return await lm.getDirectoryHandle('LM SAAR', { create: true });
 }
 
 test('a SAAR removed after the scan holds back only its update, for retry without rescanning', async () => {

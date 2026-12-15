@@ -23,29 +23,28 @@ const system: SystemRecord = {
   organization: 'GOV',
   archived: false
 };
-const user = (id: string, last: string, organization: string, disabled = false): UserRecord =>
-  ({
-    id,
-    systemId: 's1',
-    organization,
-    affiliatedOrganizations: [],
-    last,
-    first: 'Test',
-    middle: '',
-    email: `${id}@example.test`,
-    disabled,
-    roles: ['General'],
-    privilegedTypes: [],
-    privilegedUsernames: [],
-    artifacts: [
-      {
-        kind: 'SAAR',
-        filename: `${last}_Test_(${organization})_GEN_SAAR_01OCT2026.pdf.zip`,
-        path: `Organizations/${organization}/${organization} SAAR/x.pdf.zip`
-      }
-    ],
-    exceptions: []
-  }) as unknown as UserRecord;
+const user = (id: string, last: string, organization: string, disabled = false): UserRecord => ({
+  id,
+  systemId: 's1',
+  organization,
+  affiliatedOrganizations: [],
+  last,
+  first: 'Test',
+  middle: '',
+  email: `${id}@example.test`,
+  disabled,
+  roles: ['General'],
+  privilegedTypes: [],
+  privilegedUsernames: [],
+  artifacts: [
+    {
+      kind: 'SAAR',
+      filename: `${last}_Test_(${organization})_GEN_SAAR_01OCT2026.pdf.zip`,
+      path: `Organizations/${organization}/${organization} SAAR/x.pdf.zip`
+    }
+  ],
+  exceptions: []
+});
 const users = [
   user('u1', 'Ames', 'GOV'),
   user('u2', 'Birch', 'GOV', true),

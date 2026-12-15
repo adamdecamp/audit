@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher } from './fake-launcher.ts';
 import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type NotificationDraftContext } from '../app/services/notification-drafts.ts';
 
 // Preparing an individual Outlook draft from a User Record, run through the page's notification-draft service with a
 // stub page context and a fake launcher: what the launcher is asked to draft, and what the User Record keeps.
@@ -77,7 +76,7 @@ async function prepare(user: UserRecord, systems: SystemRecord[] = [system]) {
         page.saved.push(users ?? []);
         return { saved: '', backup: '', unchanged: false };
       }
-    } as NotificationDraftContext).prepareIndividualNotificationDraft(user, issues);
+    }).prepareIndividualNotificationDraft(user, issues);
     const draft = launcher.requests.find(request => request.action === 'outlook-draft')
       ?.body as Draft;
     return { result, draft, audits, page, requests: launcher.requests };
@@ -93,7 +92,7 @@ test('each draft counts the contact attempts recorded in the User Record', async
     'Action Required — Alpha — Account Documents — Contact Attempt 1'
   );
   assert.equal(first.result.user.changes?.length, 1);
-  assert.equal(first.result.user.changes![0].action, 'Paperwork Notification Draft Prepared');
+  assert.equal(first.result.user.changes[0].action, 'Paperwork Notification Draft Prepared');
   assert.deepEqual(
     first.page.saved.at(-1),
     first.page.users,

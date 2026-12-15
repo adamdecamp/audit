@@ -443,9 +443,9 @@ export default function Home() {
       (await reportOperationalError(context, error, effectiveSelected, { audit: false, fallback }))
         .message
   });
-  const health =
-      storageHealth[effectiveSelected] ??
-      ({ status: rootFor(effectiveSelected) ? 'healthy' : 'unmapped' } as StorageHealth),
+  const health = storageHealth[effectiveSelected] ?? {
+      status: rootFor(effectiveSelected) ? 'healthy' : 'unmapped'
+    },
     snapshotView = isOfflineSnapshotSystem(effectiveSelected);
   useEffect(
     () =>
