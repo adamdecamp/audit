@@ -17,7 +17,9 @@ const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 export function isCalendarDay(value: unknown): value is string {
   const match = typeof value === 'string' ? datePattern.exec(value) : null;
   if (!match) return false;
-  const [year, month, day] = match.slice(1).map(Number),
+  const year = Number(match[1]),
+    month = Number(match[2]),
+    day = Number(match[3]),
     check = new Date(Date.UTC(year, month - 1, day));
   return (
     check.getUTCFullYear() === year &&
@@ -34,7 +36,8 @@ export function decodeComplianceLog(value: unknown): ComplianceLogEntry[] | unde
     if (!item || typeof item !== 'object' || Array.isArray(item)) return;
     const entry = item as Partial<ComplianceLogEntry>;
     if (!isCalendarDay(entry.on) || typeof entry.compliant !== 'boolean') return;
-    if (log.length && entry.on <= log[log.length - 1].on) return;
+    const last = log[log.length - 1];
+    if (last && entry.on <= last.on) return;
     log.push({ on: entry.on, compliant: entry.compliant });
   }
   return log;

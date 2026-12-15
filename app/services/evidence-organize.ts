@@ -258,7 +258,7 @@ export async function organizeEvidenceBatch(
       portableMoveResult(
         root,
         { path: value.organized, collision: value.collision, existing: value.existing },
-        moves[index].candidate.filename
+        moves[index]?.candidate.filename ?? ''
       )
   );
 }
@@ -297,14 +297,17 @@ export async function normalizeEvidenceDateBatch(
         portableMoveResult(
           root,
           { path: value.renamed, collision: value.collision, existing: value.existing },
-          valid[index].target
+          valid[index]?.target ?? ''
         )
     );
   }
   let next = 0;
   return prepared.map((item): EvidenceMoveOutcome<EvidenceRenameResult> =>
     item
-      ? sent[next++]
+      ? (sent[next++] ?? {
+          ok: false,
+          error: new Error('The launcher returned no result for this evidence file.')
+        })
       : { ok: false, error: new Error('The normalized evidence filename is invalid or too long.') }
   );
 }
@@ -445,7 +448,7 @@ export async function archiveFlattenedSaars(
     {
       signal,
       onCompleted: (completed, total, index) =>
-        onProgress?.(completed, total, candidates[index].filename)
+        onProgress?.(completed, total, candidates[index]?.filename ?? '')
     }
   );
   for (const classification of classifications) {

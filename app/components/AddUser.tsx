@@ -349,10 +349,12 @@ export function AddUser({
         throw new InputError(
           'That Official Email is already assigned to another user record. Open that user to update it instead of adding a second record.'
         );
-      const uploadedKinds = required.filter(kind => !!uploads[kind]);
-      let total = 0;
-      for (const kind of uploadedKinds) {
+      const uploadedFiles = required.flatMap(kind => {
         const file = uploads[kind];
+        return file ? [{ kind, file }] : [];
+      });
+      let total = 0;
+      for (const { kind, file } of uploadedFiles) {
         if (!acceptsEvidenceExtension(file.name))
           throw new InputError(`${kind}: select a PDF or a ZIP containing one PDF.`);
         if (file.size > evidenceFileLimit)
@@ -374,8 +376,8 @@ export function AddUser({
           ...u,
           organization: existingOrganizationName(u.organization, organizations)
         };
-      for (const kind of uploadedKinds)
-        artifacts.push(await storeEvidenceArtifact(root, user, kind, uploads[kind], 'Manual Add'));
+      for (const { kind, file } of uploadedFiles)
+        artifacts.push(await storeEvidenceArtifact(root, user, kind, file, 'Manual Add'));
       const cleanJustification = oneLine(decision.justification),
         overrideDetail = decision.overrideApplied
           ? `; missing evidence override for ${decision.missingKinds.join(', ')}; justification: ${cleanJustification}`

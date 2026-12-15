@@ -128,7 +128,7 @@ export async function reviewSyncCollisions(input: ReviewSyncCollisionsInput) {
           ...draft,
           existing,
           kind,
-          userId: matchingUsers.length === 1 ? matchingUsers[0].id : undefined
+          userId: matchingUsers.length === 1 ? matchingUsers[0]?.id : undefined
         };
       })
       .filter(
@@ -172,7 +172,7 @@ export async function reviewSyncCollisions(input: ReviewSyncCollisionsInput) {
             'Classifying File Collisions',
             completed,
             total,
-            collisionHashTargets[index].filename,
+            collisionHashTargets[index]?.filename,
             'files'
           )
       }

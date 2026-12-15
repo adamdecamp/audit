@@ -199,11 +199,11 @@ export function createFolderMapping(context: FolderMappingContext) {
       let nextSystems = systems,
         nextUsers = users;
       if (existing) {
-        if (existing.systems.length !== 1)
+        const stored = existing.systems.length === 1 ? existing.systems[0] : undefined;
+        if (!stored)
           throw new Error(
             'This folder does not contain a single-system tracker manifest. Select the shared folder for one information system.'
           );
-        const stored = existing.systems[0];
         if (current && stored.id !== current.id)
           throw new Error(`This folder belongs to ${stored.name}, not ${current.name}.`);
         await confirmFolder();

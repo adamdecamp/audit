@@ -167,7 +167,7 @@ export async function verifyAppliedSyncEvidence(input: VerifyAppliedSyncEvidence
       {
         concurrency: 4,
         onCompleted: (completed, total, index) =>
-          updateProcessing(phase, completed, total, targets[index].artifact.filename, 'files')
+          updateProcessing(phase, completed, total, targets[index]?.artifact.filename, 'files')
       }
     );
   let provenanceResult = await verifyProvenance(

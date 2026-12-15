@@ -76,7 +76,11 @@ export function OrganizationContacts({
     setDraft({
       id: crypto.randomUUID(),
       organization:
-        filter !== 'all' ? filter : allOrganizations.length === 1 ? allOrganizations[0] : '',
+        filter !== 'all'
+          ? filter
+          : allOrganizations.length === 1
+            ? (allOrganizations[0] ?? '')
+            : '',
       position: '',
       customPosition: '',
       name: '',

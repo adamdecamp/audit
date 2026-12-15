@@ -42,7 +42,7 @@ export function CompletedSaarsPanel({
       chosen && recipients.some(item => item.contactId === chosen.contactId)
         ? chosen.contactId
         : recipients.length === 1
-          ? recipients[0].contactId
+          ? (recipients[0]?.contactId ?? '')
           : '';
     return { organization, contactId };
   };

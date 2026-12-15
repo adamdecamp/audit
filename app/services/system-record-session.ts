@@ -153,9 +153,9 @@ export function createSystemRecordSession(context: SystemRecordContext) {
         if (!lease.acquired) throw new SessionLeaseLostError(leaseHolderMessage(lease));
       }
       if (readOnly) {
-        const shared = await readManifestAfterStorageSettles(root);
-        if (shared?.systems.length === 1) {
-          const stored = shared.systems[0];
+        const shared = await readManifestAfterStorageSettles(root),
+          stored = shared?.systems.length === 1 ? shared.systems[0] : undefined;
+        if (shared && stored) {
           setSystems(current => [...current.filter(item => item.id !== stored.id), stored]);
           setUsers(current => [
             ...current.filter(user => user.systemId !== stored.id),

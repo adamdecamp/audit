@@ -124,24 +124,26 @@ export async function archiveArtifactsBatch(
   const located = await settleEach(artifacts, artifact =>
       artifactEvidenceReference(root, owner, artifact)
     ),
-    ready = located.flatMap((item, index) =>
-      item.ok
+    ready = located.flatMap((item, index) => {
+      // settleEach returns one result per artifact, in order.
+      const artifact = artifacts[index];
+      return item.ok && artifact
         ? [
             {
               index,
               candidate: {
                 id: `commit:${owner.id}:${item.value.path}`,
                 userId: owner.id,
-                kind: artifacts[index].kind,
-                filename: artifacts[index].filename,
+                kind: artifact.kind,
+                filename: artifact.filename,
                 path: item.value.path,
-                currentFilename: artifacts[index].filename,
+                currentFilename: artifact.filename,
                 ref: item.value.ref
               }
             }
           ]
-        : []
-    );
+        : [];
+    });
   const outcomes: EvidenceMoveOutcome<string>[] = located.map(item =>
     item.ok
       ? { ok: false, error: new Error('The file was not archived.') }

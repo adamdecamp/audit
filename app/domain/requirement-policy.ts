@@ -654,7 +654,10 @@ export function sameRequirementPolicy(
     dueSoonDaysUnder(one) === dueSoonDaysUnder(two) &&
     retentionYearsUnder(one) === retentionYearsUnder(two) &&
     first.length === second.length &&
-    first.every((requirement, index) => sameRequirement(requirement, second[index]))
+    first.every((requirement, index) => {
+      const other = second[index];
+      return other !== undefined && sameRequirement(requirement, other);
+    })
   );
 }
 

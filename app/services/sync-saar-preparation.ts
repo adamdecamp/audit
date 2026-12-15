@@ -149,7 +149,7 @@ export async function prepareSyncSaars(input: PrepareSyncSaarsInput) {
             'Reading New-User SAAR Identity And Date Fields',
             completed,
             total,
-            `Completed ${completed} of ${total}: ${formSaarPreparations[index].item.filename}`,
+            `Completed ${completed} of ${total}: ${formSaarPreparations[index]?.item.filename ?? ''}`,
             'SAARs'
           )
       }

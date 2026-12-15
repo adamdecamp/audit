@@ -106,7 +106,7 @@ export async function renameSyncEvidenceFromContent(input: RenameSyncEvidenceFro
               'Reading Nonstandard PDF Names and Dates',
               completed,
               total,
-              syncRenamerCandidates[index].filename,
+              syncRenamerCandidates[index]?.filename,
               'files'
             )
         }

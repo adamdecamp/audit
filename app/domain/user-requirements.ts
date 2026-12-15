@@ -58,13 +58,13 @@ export function roleLabelFor(role: string, systemId?: string) {
 /** The display name every listed system shares for a type, or the type's own name when they differ. */
 export function kindLabelForSystems(kind: string, systemIds: Iterable<string>) {
   const labels = new Set(Array.from(systemIds, systemId => kindLabelFor(kind, systemId)));
-  return labels.size === 1 ? [...labels][0] : kind;
+  return labels.size === 1 ? ([...labels][0] ?? kind) : kind;
 }
 
 /** The name every listed system shares for a role, or the built-in role name when they differ. */
 export function roleLabelForSystems(role: string, systemIds: Iterable<string>) {
   const labels = new Set(Array.from(systemIds, systemId => roleLabelFor(role, systemId)));
-  return labels.size === 1 ? [...labels][0] : role;
+  return labels.size === 1 ? ([...labels][0] ?? role) : role;
 }
 
 /** The type and role names every listed system shares, for a report that covers them all. */
