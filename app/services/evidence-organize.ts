@@ -1,5 +1,7 @@
 // Evidence files, renaming, organizing, date normalization, collisions, compression, and flattened SAAR archiving, for both launcher and browser folders.
 // Split unchanged out of evidence-storage.ts.
+import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
+import { decodePathMutationResponse } from '../infrastructure/portable-contracts.ts';
 import {
   evidenceMoveBatchTimeoutMs,
   evidenceMoveOutcomes,
@@ -66,21 +68,21 @@ export async function organizeEvidence(
         `organize?path=${encodeURIComponent(candidate.path)}&folder=${encodeURIComponent(folder)}`,
         { method: 'POST' }
       ),
-      result = (await response.json()) as {
-        organized: string;
-        collision?: boolean;
-        existing?: string;
-      };
+      result = await decodeJsonResponse(
+        response,
+        'Evidence organization',
+        decodePathMutationResponse('organized', 'Evidence organization')
+      );
     return {
-      path: result.organized,
+      path: result.path,
       collisionPath: result.collision ? result.existing : undefined,
       ref: result.collision
         ? undefined
         : {
             kind: 'portable',
             systemId: root.systemId,
-            path: result.organized,
-            name: result.organized.split('/').pop() ?? candidate.filename
+            path: result.path,
+            name: result.path.split('/').pop() ?? candidate.filename
           }
     };
   }
@@ -150,21 +152,21 @@ export async function normalizeEvidenceDate(
         `normalize-date?path=${encodeURIComponent(candidate.path)}&filename=${encodeURIComponent(target)}`,
         { method: 'POST' }
       ),
-      result = (await response.json()) as {
-        renamed: string;
-        collision?: boolean;
-        existing?: string;
-      };
+      result = await decodeJsonResponse(
+        response,
+        'Evidence date normalization',
+        decodePathMutationResponse('renamed', 'Evidence date normalization')
+      );
     return {
-      path: result.renamed,
+      path: result.path,
       collisionPath: result.collision ? result.existing : undefined,
       ref: result.collision
         ? undefined
         : {
             kind: 'portable',
             systemId: root.systemId,
-            path: result.renamed,
-            name: result.renamed.split('/').pop() ?? target
+            path: result.path,
+            name: result.path.split('/').pop() ?? target
           }
     };
   }
@@ -388,8 +390,12 @@ export async function compressLooseEvidence(
         `compress?path=${encodeURIComponent(candidate.path)}`,
         { method: 'POST', signal }
       ),
-      result = (await response.json()) as { compressed: string };
-    return result.compressed;
+      result = await decodeJsonResponse(
+        response,
+        'Evidence compression',
+        decodePathMutationResponse('compressed', 'Evidence compression')
+      );
+    return result.path;
   }
   throw new Error(
     'Loose-PDF compression is available only in the protected local workspace. Shared-drive evidence is never compressed or removed by the browser.'

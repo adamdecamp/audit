@@ -1,3 +1,4 @@
+import { decodeJsonResponse, objectValue } from '../infrastructure/runtime-decoders.ts';
 import { offlineSnapshotRecords } from '../application/offline-snapshot.ts';
 import {
   organizationStatusPackageRequiresPassphrase,
@@ -112,11 +113,9 @@ export function createAccessModeSession(context: AccessModeContext) {
         (await response.text()).slice(0, 500) ||
           'The Windows launcher could not save the operator profile.'
       );
-    const result = (await response.json()) as {
-      user?: unknown;
-      fullName?: unknown;
-      actor?: unknown;
-    };
+    const result = await decodeJsonResponse(response, 'Operator profile', value =>
+      objectValue(value, 'Operator profile')
+    );
     if (
       typeof result.user !== 'string' ||
       result.user !== trackerWindow().__windowsUser ||

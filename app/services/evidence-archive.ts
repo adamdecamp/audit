@@ -1,5 +1,7 @@
 // Evidence files, archiving evidence, restoring archived and disabled-user evidence, for both launcher and browser folders.
 // Split unchanged out of evidence-storage.ts.
+import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
+import { decodePathMutationResponse } from '../infrastructure/portable-contracts.ts';
 import { sha256Bytes } from '../application/backup-utils.ts';
 import { distinctByPath } from '../lib/cleanup-utils.ts';
 import {
@@ -74,8 +76,12 @@ export async function archiveEvidence(
         portableArchiveAction(candidate.path, candidate.archiveFilename, allowReworkSource),
         { method: 'POST', signal }
       ),
-      result = (await response.json()) as { archived: string };
-    return result.archived;
+      result = await decodeJsonResponse(
+        response,
+        'Evidence archive',
+        decodePathMutationResponse('archived', 'Evidence archive')
+      );
+    return result.path;
   }
   if (isPortableFile(candidate.ref))
     throw new Error('The selected archive file does not belong to this browser folder.');

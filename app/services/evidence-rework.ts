@@ -1,5 +1,7 @@
 // Evidence files, moving evidence to Rework and the Rework retention pass, for both launcher and browser folders.
 // Split unchanged out of evidence-storage.ts.
+import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
+import { decodePathMutationResponse } from '../infrastructure/portable-contracts.ts';
 import { sha256Bytes } from '../application/backup-utils.ts';
 import { validOrganizationFolderName } from '../application/document-renamer-utils.ts';
 import { errorDetail } from '../lib/error-utils.ts';
@@ -57,8 +59,12 @@ export async function moveEvidenceToRework(
         `rework?path=${encodeURIComponent(candidate.path)}`,
         { method: 'POST', signal }
       ),
-      result = (await response.json()) as { reworked: string };
-    return result.reworked;
+      result = await decodeJsonResponse(
+        response,
+        'Evidence Rework move',
+        decodePathMutationResponse('reworked', 'Evidence Rework move')
+      );
+    return result.path;
   }
   if (isPortableFile(candidate.ref))
     throw new Error('The selected correction file does not belong to this browser folder.');
