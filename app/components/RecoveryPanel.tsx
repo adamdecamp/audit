@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { requestConfirmation } from './ConfirmationCenter.tsx';
 
 export type RestoreCandidate = {
   filename: string;
@@ -67,7 +68,9 @@ export function RestoreModal({
                     : 'Invalid Backup'}
                 </strong>
                 <small>
-                  {item.valid ? `${item.systemName} · ${item.userCount} Users` : item.error}
+                  {item.valid
+                    ? `${item.systemName} · ${item.userCount} User${item.userCount === 1 ? '' : 's'}`
+                    : item.error}
                   <br />
                   {item.filename}
                 </small>
@@ -109,7 +112,21 @@ export function RestoreModal({
       <button
         className="primary full"
         disabled={!chosen || saving || drillLoading}
-        onClick={() => chosen && onRestore(chosen.filename)}
+        onClick={async () => {
+          if (!chosen) return;
+          // Restoring replaces every record of the system, so the operator confirms what is replaced, with what.
+          const when = chosen.created ? new Date(chosen.created).toLocaleString() : chosen.filename,
+            count = chosen.userCount ?? 0;
+          if (
+            await requestConfirmation({
+              title: `Restore the backup from ${when}?`,
+              summary: `The current records of ${chosen.systemName ?? 'this system'} are replaced by this snapshot, which holds ${count} user${count === 1 ? '' : 's'}. The current database is backed up first, so you can restore it again if needed. Evidence files are not deleted.`,
+              confirmLabel: 'Restore Backup',
+              danger: true
+            })
+          )
+            onRestore(chosen.filename);
+        }}
       >
         {saving ? 'Backing Up Current Data and Restoring…' : 'Restore Selected Backup'}
       </button>

@@ -52,8 +52,15 @@ internal sealed partial class PortableStorage
             || action.StartsWith("MAP SYSTEM FOLDER", StringComparison.OrdinalIgnoreCase);
     }
 
+    // A finished Sync is audited as DAILY SYNC... or LEGACY IMPORT... (its scan with no updates, or its Apply), as in app/application/last-logon-utils.ts.
+    private static bool IsSyncCompletion(string action)
+    {
+        return action.StartsWith("DAILY SYNC", StringComparison.OrdinalIgnoreCase) || action.StartsWith("LEGACY IMPORT", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void TrackLogonActivity(AuditState state, string entryActor, string timestamp, string action)
     {
+        if (IsSyncCompletion(action)) state.LastSyncTimestamp = timestamp;
         if (IsLogonAction(action))
         {
             state.LastLogonActor = CleanLine(entryActor, 500);
@@ -83,6 +90,6 @@ internal sealed partial class PortableStorage
     private static Dictionary<string, object> LastLogonResult(AuditState state)
     {
         bool available = !String.IsNullOrWhiteSpace(state.LastLogonActor) && !String.IsNullOrWhiteSpace(state.LastLogonTimestamp);
-        return new Dictionary<string, object> { { "available", available }, { "actor", state.LastLogonActor ?? "" }, { "timestampUtc", state.LastLogonTimestamp ?? "" }, { "accessMode", state.LastLogonAccessMode ?? "" }, { "actionCount", state.LastLogonActionCount }, { "syncActions", state.LastLogonSyncActions }, { "userChanges", state.LastLogonUserChanges }, { "evidenceActions", state.LastLogonEvidenceActions }, { "reportActions", state.LastLogonReportActions }, { "administrativeActions", state.LastLogonAdministrativeActions } };
+        return new Dictionary<string, object> { { "available", available }, { "actor", state.LastLogonActor ?? "" }, { "timestampUtc", state.LastLogonTimestamp ?? "" }, { "accessMode", state.LastLogonAccessMode ?? "" }, { "actionCount", state.LastLogonActionCount }, { "syncActions", state.LastLogonSyncActions }, { "userChanges", state.LastLogonUserChanges }, { "evidenceActions", state.LastLogonEvidenceActions }, { "reportActions", state.LastLogonReportActions }, { "administrativeActions", state.LastLogonAdministrativeActions }, { "lastSyncUtc", state.LastSyncTimestamp ?? "" } };
     }
 }

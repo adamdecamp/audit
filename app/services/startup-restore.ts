@@ -293,6 +293,7 @@ export async function restoreSavedMappings(context: StartupRestoreContext) {
           status: 'healthy',
           lastSaved: verification.saved,
           lastBackup: verification.backup,
+          lastSync: current[target]?.lastSync,
           message: `Startup health verified the selected live database checksum, ${verification.filename}, and ${verification.auditEntries} audit entries without a duplicate database read${verification.checksumInitialized ? ' and established the legacy database checksum baseline' : ''}.${verification.backupRecoveryWarning ? ` ${verification.backupRecoveryWarning}` : ''}`
         }
       }));

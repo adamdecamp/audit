@@ -313,7 +313,7 @@ test('the worker ships as its own same-origin script, which the launcher securit
   const pdfText = read('../app/lib/pdf-text.ts');
   assert.match(
     pdfText,
-    /import PdfWorker from 'pdfjs-dist\/legacy\/build\/pdf\.worker\.min\.mjs\?worker';/,
+    /import PdfWorker from '\.\/pdf-text\.worker\.ts\?worker';/,
     'the text-extraction worker must not be an inline blob: worker, which the launcher policy blocks'
   );
   codeDoesNotMatch(pdfText, /\?worker&inline/);

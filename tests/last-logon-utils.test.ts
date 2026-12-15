@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lastLogonActionSummary, lastLogonFromAudit } from '../app/application/last-logon-utils.ts';
 import type { AuditEntry } from '../app/lib/audit-utils.ts';
+import { decodeLastLogonRecord } from '../app/infrastructure/portable-contracts.ts';
 
 function entry(sequence: number, actor: string, action: string): AuditEntry {
   return {
@@ -68,4 +69,42 @@ test('errors and log-offs are not counted as actions, whatever their wording', (
     lastLogonActionSummary(result),
     'No recorded changes or exports followed that logon.'
   );
+});
+
+test('the last finished Sync is kept across logons, whoever ran it', () => {
+  const result = lastLogonFromAudit([
+    entry(1, 'DOMAIN\\a', 'MAP SYSTEM FOLDER: Example'),
+    entry(2, 'DOMAIN\\a', 'DAILY SYNC FULL RESCAN: scope Entire System; no new evidence matches'),
+    entry(3, 'DOMAIN\\b', 'MAP SYSTEM FOLDER: Example'),
+    entry(4, 'DOMAIN\\b', 'LEGACY IMPORT APPLY: applied 3 independently verified artifact updates'),
+    entry(5, 'DOMAIN\\a', 'FULL ACCESS SESSION START: system opened'),
+    entry(6, 'DOMAIN\\a', 'SYNC DOCUMENT RENAMER: not a finished Sync')
+  ]);
+  assert.equal(result.actor, 'DOMAIN\\a');
+  assert.equal(result.lastSyncUtc, '2026-10-27T10:00:04.000Z');
+  assert.equal(
+    lastLogonFromAudit([entry(1, 'x', 'MAP SYSTEM FOLDER: Example')]).lastSyncUtc,
+    undefined
+  );
+});
+
+test("the launcher's last Sync time is read when it is a real time and ignored otherwise", () => {
+  const base = {
+    available: false,
+    actor: '',
+    timestampUtc: '',
+    accessMode: '',
+    actionCount: 0,
+    syncActions: 0,
+    userChanges: 0,
+    evidenceActions: 0,
+    reportActions: 0,
+    administrativeActions: 0
+  };
+  assert.equal(
+    decodeLastLogonRecord({ ...base, lastSyncUtc: '2026-12-15T02:20:07.702Z' }).lastSyncUtc,
+    '2026-12-15T02:20:07.702Z'
+  );
+  assert.equal(decodeLastLogonRecord({ ...base, lastSyncUtc: '' }).lastSyncUtc, undefined);
+  assert.equal(decodeLastLogonRecord(base).lastSyncUtc, undefined);
 });
