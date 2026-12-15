@@ -341,33 +341,3 @@ export function decodeTrackerManifest(value: unknown): TrackerDatabase | undefin
   }
   return { systems, users, recognitionAliases };
 }
-
-/** Shown when a single-system database holds only a system that stripDemoData removes. */
-export const retiredDemoSystemMessage =
-  'This database holds only a system that matches the retired demonstration data, so it was not loaded.';
-
-export function stripDemoData(data: TrackerDatabase): TrackerDatabase {
-  const demoSystemIds = new Set(
-      data.systems
-        .filter(
-          system =>
-            ['atlas', 'sentinel', 'legacy'].includes(system.id) ||
-            [
-              'Atlas Operations Network',
-              'Sentinel Records Environment',
-              'Legacy Personnel Portal'
-            ].includes(system.name)
-        )
-        .map(system => system.id)
-    ),
-    systems = data.systems.filter(system => !demoSystemIds.has(system.id)),
-    validSystems = new Set(systems.map(system => system.id)),
-    users = data.users.filter(
-      user => validSystems.has(user.systemId) && !['u1', 'u2', 'u3', 'u4'].includes(user.id)
-    );
-  return {
-    systems,
-    users,
-    recognitionAliases: data.recognitionAliases.filter(alias => validSystems.has(alias.systemId))
-  };
-}

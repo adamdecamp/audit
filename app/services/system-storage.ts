@@ -36,11 +36,7 @@ import {
   complianceRuleSetVersion,
   evidenceValidationCacheVersion
 } from '../lib/version.ts';
-import {
-  decodeTrackerManifest,
-  retiredDemoSystemMessage,
-  stripDemoData
-} from '../application/manifest-service.ts';
+import { decodeTrackerManifest } from '../application/manifest-service.ts';
 import { currentManifestVersion } from '../application/data-migrations.ts';
 import type {
   DirectoryWithEntries,
@@ -403,7 +399,7 @@ export async function readVerifiedBackup(
   return {
     created: envelope.created,
     contentHash: envelope.contentHash,
-    data: stripDemoData(normalized)
+    data: normalized
   };
 }
 export async function listRestoreCandidates(root: FileSystemDirectoryHandle, systemId: string) {
@@ -414,8 +410,6 @@ export async function listRestoreCandidates(root: FileSystemDirectoryHandle, sys
     try {
       const backup = await readVerifiedBackup(root, filename, systemId),
         system = backup.data.systems[0];
-      // stripDemoData removes a system that matches the retired demonstration data.
-      if (!system) throw new Error(retiredDemoSystemMessage);
       items.push({
         filename,
         created: backup.created,
@@ -604,7 +598,7 @@ export async function readManifest(root: StorageRoot, signal?: AbortSignal, loca
     if (value === null) return null;
     const normalized = decodeTrackerManifest(value);
     if (!normalized) throw new Error('The shared tracker manifest is invalid.');
-    return stripDemoData(normalized);
+    return normalized;
   }
   try {
     const directory = await browserOperationalDirectory(root),
@@ -618,7 +612,7 @@ export async function readManifest(root: StorageRoot, signal?: AbortSignal, loca
     const normalized = decodeTrackerManifest(await hydrateBrowserManifest(directory, text));
     throwIfSyncCancelled(signal);
     if (!normalized) throw new Error('The shared tracker manifest is invalid.');
-    return stripDemoData(normalized);
+    return normalized;
   } catch (error) {
     if (error instanceof DOMException && error.name === 'NotFoundError') return null;
     throw error;
@@ -636,7 +630,7 @@ export async function readManifestReadOnly(root: StorageRoot) {
     await verifyBrowserManifestChecksum(directory, text);
     const normalized = decodeTrackerManifest(await hydrateBrowserManifest(directory, text));
     if (!normalized) throw new Error('The shared tracker manifest is invalid.');
-    return stripDemoData(normalized);
+    return normalized;
   } catch (error) {
     if (error instanceof DOMException && error.name === 'NotFoundError') return null;
     throw error;
@@ -738,7 +732,7 @@ export async function verifyBrowserStorageHealth(
     manifestSha256,
     lastLogon: lastLogonFromAudit(audit.recent),
     checksumInitialized,
-    manifest: stripDemoData(normalized),
+    manifest: normalized,
     backupRecoveryWarning,
     skippedBackupCount,
     backupRebuilt

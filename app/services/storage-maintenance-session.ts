@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { createAuditAnchorReceipt } from '../application/audit-anchor.ts';
-import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
+import { decodeTrackerManifest } from '../application/manifest-service.ts';
 import type { ReadOnlyRecovery } from '../application/read-only-recovery.ts';
 import type { AuditView } from '../application/tracker-workflow-types.ts';
 import { notify } from '../lib/notifications.ts';
@@ -264,7 +264,7 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
           normalized.systems[0]?.id !== systemId
         )
           throw new Error('The restored database is invalid.');
-        data = stripDemoData(normalized);
+        data = normalized;
       } else {
         const verified = await readVerifiedBackup(root, filename, systemId);
         updateProcessing('Backing Up Current Database', 1, 4, filename, 'steps');
