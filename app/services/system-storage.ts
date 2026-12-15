@@ -525,7 +525,7 @@ export async function hydrateBrowserManifest(directory: FileSystemDirectoryHandl
     let parent = directory;
     const segments = path.split('/');
     for (const segment of segments.slice(0, -1)) parent = await parent.getDirectoryHandle(segment);
-    const handle = await parent.getFileHandle(segments.at(-1)!),
+    const handle = await parent.getFileHandle(segments.at(-1) ?? ''),
       file = await handle.getFile();
     if (file.size <= 0 || file.size > 50 * 1024 * 1024)
       throw new Error('A database organization shard is empty or exceeds the safety limit.');

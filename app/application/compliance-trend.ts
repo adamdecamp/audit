@@ -33,10 +33,11 @@ function currentDocuments(user: UserRecord) {
  * the day after the earliest expiry. Undefined when an item has no document (the day is then unknown).
  */
 function lapseDay(user: UserRecord, today: number): number | undefined {
-  const documents = currentDocuments(user);
-  if (documents.some(item => !item)) return;
-  const expired = documents
-    .map(item => item!.dueDay)
+  const documents = currentDocuments(user),
+    present = documents.filter(item => !!item);
+  if (present.length !== documents.length) return;
+  const expired = present
+    .map(item => item.dueDay)
     .filter((dueDay): dueDay is number => dueDay !== undefined && dueDay < today);
   return expired.length ? Math.min(...expired) + 1 : undefined;
 }

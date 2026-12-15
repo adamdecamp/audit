@@ -145,10 +145,11 @@ export async function artifactEvidenceReference(
 ) {
   const legacyFallback = `User Evidence/${safeFilePart(user.organization)}/${safeFilePart(user.last)}_${safeFilePart(user.first)}/${artifact.filename}`,
     path = (artifact.path || legacyFallback).replaceAll('\\', '/'),
-    segments = path.split('/').filter(Boolean);
+    segments = path.split('/').filter(Boolean),
+    name = segments.at(-1);
   if (
     !validManifestArtifactPath(path) ||
-    segments.length < 1 ||
+    name === undefined ||
     segments.some(segment => segment === '.' || segment === '..')
   )
     throw new Error(`The stored path for ${artifact.filename} is invalid.`);
@@ -159,13 +160,12 @@ export async function artifactEvidenceReference(
         kind: 'portable',
         systemId: root.systemId,
         path,
-        name: segments.at(-1)!
+        name
       } as PortableFileRef
     };
   let parent = root;
   for (const segment of segments.slice(0, -1)) parent = await parent.getDirectoryHandle(segment);
-  const name = segments.at(-1)!,
-    handle = await parent.getFileHandle(name);
+  const handle = await parent.getFileHandle(name);
   return { path, ref: { kind: 'browser', path, name, parent, handle } as BrowserFileRef };
 }
 export async function restoreDisabledSaarForReactivation(root: StorageRoot, user: UserRecord) {
@@ -394,9 +394,8 @@ export async function browserArchiveEvidence(
         depth: 0
       });
   const result: ScannedEvidence[] = [];
-  while (pending.length) {
+  for (let current = pending.pop(); current; current = pending.pop()) {
     throwIfSyncCancelled(signal);
-    const current = pending.pop()!;
     if (current.depth > 25)
       throw new Error(`${organization} Archive exceeds the folder nesting limit.`);
     for await (const [name, entry] of (current.directory as DirectoryWithEntries).entries()) {

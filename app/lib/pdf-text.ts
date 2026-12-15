@@ -44,7 +44,7 @@ function releaseWorker(slot: WorkerSlot, healthy: boolean) {
     Date.now() - slot.created >= workerRecycleAgeMs
   ) {
     destroyWorkerSlot(slot);
-    if (workerWaiters.length) workerWaiters.shift()!(createWorkerSlot());
+    if (workerWaiters.length) workerWaiters.shift()?.(createWorkerSlot());
     return;
   }
   const waiter = workerWaiters.shift();

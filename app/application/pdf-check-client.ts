@@ -52,21 +52,21 @@ function removeSlot(slot: Slot) {
 function serveWaiters() {
   while (waiters.length) {
     if (workersUnavailable) {
-      waiters.shift()!(undefined);
+      waiters.shift()?.(undefined);
       continue;
     }
     const idle = slots.find(slot => !slot.busy);
     if (idle) {
       idle.busy = true;
       if (idle.idleTimer) clearTimeout(idle.idleTimer);
-      waiters.shift()!(idle);
+      waiters.shift()?.(idle);
       continue;
     }
     if (slots.length >= workerLimit()) return;
     const created = createSlot();
     if (!created) continue;
     created.busy = true;
-    waiters.shift()!(created);
+    waiters.shift()?.(created);
   }
 }
 

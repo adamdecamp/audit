@@ -113,12 +113,14 @@ export function decodeSyncJobCheckpoint(value: unknown): SyncJobCheckpoint | nul
     Number.isNaN(Date.parse(v.startedAtUtc)) ||
     typeof v.updatedAtUtc !== 'string' ||
     Number.isNaN(Date.parse(v.updatedAtUtc)) ||
+    typeof v.processed !== 'number' ||
     !Number.isInteger(v.processed) ||
-    v.processed! < 0 ||
-    v.processed! > 1000000 ||
+    v.processed < 0 ||
+    v.processed > 1000000 ||
+    typeof v.total !== 'number' ||
     !Number.isInteger(v.total) ||
-    v.total! < 0 ||
-    v.total! > 1000000 ||
+    v.total < 0 ||
+    v.total > 1000000 ||
     typeof v.message !== 'string' ||
     v.message.length > 1000 ||
     typeof v.recoverable !== 'boolean'

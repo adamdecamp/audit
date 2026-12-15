@@ -474,7 +474,7 @@ export async function archiveFlattenedSaars(
               ),
             signal
           ),
-          compressedName = compressed.split('/').pop()!;
+          compressedName = compressed.split('/').pop() ?? '';
         result.compressed.push({ source: path, compressed });
         path = compressed;
         filename = compressedName;
