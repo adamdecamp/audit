@@ -137,3 +137,5 @@ small{font-size:var(--text-caption)}
 p.health-times{display:block;margin:0;color:var(--ink-muted);font-size:var(--text-small)}
 /* The header row and the sticky name columns share the User Directory sheet colour in both modes. */
 .app .directory .table-wrap :is(thead th,th:nth-child(-n+2),td:nth-child(-n+2)){background:var(--surface)}
+/* Shown when the launcher kept actions that did not finish. */
+.recovery-banner{max-width:1500px;margin:var(--space-3) auto 0;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;padding:6px 14px;border:1px solid color-mix(in srgb,var(--due-fg) 35%,transparent);border-radius:var(--radius-panel);background:var(--due-bg);color:var(--due-fg)}.recovery-banner strong,.recovery-banner span{display:block}.recovery-banner span{font-size:var(--text-caption)}.recovery-banner .secondary{background:var(--surface);color:var(--due-fg);border-color:color-mix(in srgb,var(--due-fg) 45%,transparent)}

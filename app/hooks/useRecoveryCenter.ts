@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
 import {
   booleanValue,
@@ -49,6 +49,8 @@ export type CatalogRecoveryStatus = {
 type Request = (action: string, init?: RequestInit) => Promise<Response>;
 type Options = {
   request?: Request;
+  /** Changes whenever the background check should run again: a folder mapped, a session started, Sync finished. */
+  checkKey?: string;
   system?: { id: string; name: string };
   canWrite: boolean;
   operator: string;
@@ -137,12 +139,53 @@ const decodeCatalogRecovery: RuntimeDecoder<CatalogRecoveryStatus> = value => {
   };
 };
 
+/** What the recovery banner reports: unfinished actions kept for retry, and the actions and organizations involved. */
+export type RecoveryAttention = { count: number; actions: string[]; organizations: string[] };
+export function recoveryAttentionOf(status: RecoveryStatus): RecoveryAttention | null {
+  const items = status.retryQueue.filter(item => item.state !== 'deferred'),
+    count = items.length + (status.recoveryRun?.state === 'damaged' ? 1 : 0);
+  if (!count) return null;
+  return {
+    count,
+    actions: [...new Set(items.map(item => item.action))],
+    organizations: [...new Set(items.map(item => item.organization).filter(Boolean) as string[])]
+  };
+}
+
 export function useRecoveryCenter(options: Options) {
   const [open, setOpen] = useState(false),
     [status, setStatus] = useState<RecoveryStatus | null>(null),
     [catalog, setCatalog] = useState<CatalogRecoveryStatus | null>(null),
     [loading, setLoading] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [attention, setAttention] = useState<RecoveryAttention | null>(null);
+  const { request, checkKey } = options;
+  // A quiet background read of the launcher's recovery state, so the page can say when actions did not finish.
+  // It never opens the Recovery Center or reports an error; a failed read just shows no banner.
+  useEffect(() => {
+    if (!request || checkKey === undefined) return;
+    let current = true;
+    void (async () => {
+      try {
+        const found = recoveryAttentionOf(
+          await decodeJsonResponse(
+            await request('recovery'),
+            'Recovery Center',
+            decodeRecoveryStatus,
+            2 * 1024 * 1024
+          )
+        );
+        if (current) setAttention(found);
+      } catch {
+        if (current) setAttention(null);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+    // The request function is rebuilt on every render; the key says when its answer can have changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkKey]);
   async function refresh() {
     if (!options.request) return;
     setStatus(null);
@@ -155,14 +198,14 @@ export function useRecoveryCenter(options: Options) {
         options.request('recovery'),
         options.request('catalog-recovery')
       ]);
-      setStatus(
-        await decodeJsonResponse(
-          runResponse,
-          'Recovery Center',
-          decodeRecoveryStatus,
-          2 * 1024 * 1024
-        )
+      const recoveryStatus = await decodeJsonResponse(
+        runResponse,
+        'Recovery Center',
+        decodeRecoveryStatus,
+        2 * 1024 * 1024
       );
+      setStatus(recoveryStatus);
+      setAttention(recoveryAttentionOf(recoveryStatus));
       setCatalog(
         await decodeJsonResponse(
           catalogResponse,
@@ -266,6 +309,7 @@ export function useRecoveryCenter(options: Options) {
   }
   return {
     open,
+    attention,
     status,
     catalog,
     loading,
