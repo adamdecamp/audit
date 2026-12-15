@@ -179,7 +179,7 @@ export function createStorageRecoverySession(context: StorageRecoveryContext) {
   }
   async function applyVerifiedSystemManifest(systemId: string, value: unknown) {
     const normalized = decodeTrackerManifest(value);
-    if (!normalized || normalized.systems.length !== 1 || normalized.systems[0].id !== systemId)
+    if (!normalized || normalized.systems.length !== 1 || normalized.systems[0]?.id !== systemId)
       throw new Error(
         'The verified shared database is invalid or belongs to another information system.'
       );

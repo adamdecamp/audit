@@ -192,14 +192,15 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
         result = (await response.json()) as RestoreDrillResult;
       } else {
         const verified = await readVerifiedBackup(root, filename, systemId),
-          roundTrip = decodeTrackerManifest(JSON.parse(JSON.stringify(verified.data)));
-        if (!roundTrip || roundTrip.systems.length !== 1 || roundTrip.systems[0].id !== systemId)
+          roundTrip = decodeTrackerManifest(JSON.parse(JSON.stringify(verified.data))),
+          roundTripSystem = roundTrip?.systems.length === 1 ? roundTrip.systems[0] : undefined;
+        if (!roundTrip || !roundTripSystem || roundTripSystem.id !== systemId)
           throw new Error('The backup records could not be reconstructed in memory.');
         result = {
           healthy: true,
           filename,
           created: verified.created,
-          systemName: roundTrip.systems[0].name,
+          systemName: roundTripSystem.name,
           userCount: roundTrip.users.length,
           contentHash: verified.contentHash,
           testedAtUtc: new Date().toISOString(),
@@ -257,7 +258,11 @@ export function createStorageMaintenanceSession(context: StorageMaintenanceConte
             { method: 'POST' }
           ),
           normalized = decodeTrackerManifest(await response.json());
-        if (!normalized || normalized.systems.length !== 1 || normalized.systems[0].id !== systemId)
+        if (
+          !normalized ||
+          normalized.systems.length !== 1 ||
+          normalized.systems[0]?.id !== systemId
+        )
           throw new Error('The restored database is invalid.');
         data = stripDemoData(normalized);
       } else {

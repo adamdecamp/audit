@@ -298,7 +298,10 @@ export function ShareWithOrganizationsModal({
               type="button"
               disabled={busy || chosen.length !== 1}
               title={chosen.length !== 1 ? 'Select exactly one organization.' : undefined}
-              onClick={() => onStatusFile(chosen[0])}
+              onClick={() => {
+                const [only] = chosen;
+                if (only !== undefined) onStatusFile(only);
+              }}
             >
               Create Status File
             </button>

@@ -162,7 +162,7 @@ function initialNoticeKind(
     saarRenews = scopeSystemIds.some(
       id => renewalMonthsUnder(requirementPolicyFor(id), 'SAAR') !== undefined
     ),
-    fallback = notificationKindForState(state, scopeKinds[0], scopeKinds, saarRenews),
+    fallback = notificationKindForState(state, scopeKinds[0] ?? '', scopeKinds, saarRenews),
     asOf = new Date(),
     inScope = users.filter(user => inNoticeScope(user, systemsById, systemId, 'all'));
   let best = fallback,

@@ -115,7 +115,7 @@ export async function findSyncDuplicateCandidates(input: FindSyncDuplicateCandid
             'Checking Duplicate PDF Content',
             completed,
             total,
-            `Completed ${completed} of ${total}: ${duplicateHashTargets[index].filename}`,
+            `Completed ${completed} of ${total}: ${duplicateHashTargets[index]?.filename ?? ''}`,
             'files'
           )
       }

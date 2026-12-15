@@ -226,14 +226,22 @@ export function groupSyncIdentities(input: GroupSyncIdentitiesInput) {
     ]),
     identityConflicts: IdentityConflict[] = [
       ...saarAccountConflicts,
-      ...duplicateIdentityGroups.map(([, group]) => ({
-        identity: `${group[0].last}, ${group[0].first} · ${group[0].organization}`,
-        detail: `${group.length} User Directory records share this Last Name, First Name, and Organization. Automatic evidence matching is blocked until the records are reconciled.`,
-        files: group.map(
-          user =>
-            `${user.last}, ${user.first} · ${user.organization} · ${user.email} · ${user.disabled ? 'Disabled' : 'Active'}`
-        )
-      })),
+      // Each duplicate group holds more than one user (filtered above), so `first` is always there.
+      ...duplicateIdentityGroups.flatMap(([, group]) => {
+        const [first] = group;
+        return first
+          ? [
+              {
+                identity: `${first.last}, ${first.first} · ${first.organization}`,
+                detail: `${group.length} User Directory records share this Last Name, First Name, and Organization. Automatic evidence matching is blocked until the records are reconciled.`,
+                files: group.map(
+                  user =>
+                    `${user.last}, ${user.first} · ${user.organization} · ${user.email} · ${user.disabled ? 'Disabled' : 'Active'}`
+                )
+              }
+            ]
+          : [];
+      }),
       ...duplicateEmailGroups.map(([email, group]) => ({
         identity: email,
         detail:

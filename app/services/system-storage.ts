@@ -190,13 +190,9 @@ export async function flushPendingErrorReports(systemId: string) {
   void flushPendingAudits(systemId);
   if (!rootFor(systemId) || !pendingErrorReports.length) return;
   const pending = pendingErrorReports.splice(0);
-  for (let index = 0; index < pending.length; index++)
+  for (const [index, report] of pending.entries())
     try {
-      await writeErrorReport(
-        `Deferred: ${pending[index].context}`,
-        pending[index].detail,
-        systemId
-      );
+      await writeErrorReport(`Deferred: ${report.context}`, report.detail, systemId);
     } catch {
       pendingErrorReports.unshift(...pending.slice(index));
       break;
@@ -396,7 +392,7 @@ export async function readVerifiedBackup(
   if (!expected) throw new Error('The matching SHA-256 checksum file is missing or invalid.');
   const envelope = await verifyStoredBackupSnapshot(bytes, filename, expected),
     normalized = decodeTrackerManifest(envelope.database);
-  if (!normalized || normalized.systems.length !== 1 || normalized.systems[0].id !== systemId)
+  if (!normalized || normalized.systems.length !== 1 || normalized.systems[0]?.id !== systemId)
     throw new Error(
       'The backup does not contain a valid snapshot for the selected information system.'
     );
@@ -663,7 +659,7 @@ export async function verifyBrowserStorageHealth(
   const text = await manifestFile.text(),
     raw = (await hydrateBrowserManifest(operational, text)) as BackupDatabase,
     normalized = decodeTrackerManifest(raw);
-  if (!normalized || normalized.systems.length !== 1 || normalized.systems[0].id !== systemId)
+  if (!normalized || normalized.systems.length !== 1 || normalized.systems[0]?.id !== systemId)
     throw new Error(
       'The current database manifest is invalid or belongs to another information system.'
     );

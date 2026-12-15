@@ -614,7 +614,7 @@ test('Notices and Daily Sync use only the types the systems in scope know', () =
     /kind=syncKinds\.find\(candidate=>candidate!=='SAAR'&&filenameMatchesKind/,
     'supporting evidence proposes users only for this system’s types'
   );
-  codeMatch(page, /const group=groups\[0\],kinds=syncKinds\.filter\(/);
+  codeMatch(page, /const kinds=syncKinds\.filter\(kind=>kind!=='SAAR'&&group\.items\.some\(/);
 });
 
 test('the Renamer and Outlook intake name custom-type files with the type’s code and offer only the system’s types', async () => {

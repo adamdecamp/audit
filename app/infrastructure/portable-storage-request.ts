@@ -53,7 +53,7 @@ export async function portableStorageRequest(options: StorageRequestOptions) {
       reconciliationPollDelayMs = 1000
     } = options,
     method = (init?.method ?? 'GET').toUpperCase(),
-    stage = action.split('?')[0],
+    stage = action.split('?')[0] ?? action,
     retrySafe =
       method === 'GET' &&
       /^(?:manifest|scan|locations|backups|verify|audit-view|last-logon|recovery|catalog-recovery|workspace-progress|file|organizations|evidence-status|evidence-pdf-status|evidence-exists)(?:[?]|$)/.test(

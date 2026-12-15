@@ -119,7 +119,7 @@ export async function restoreSavedMappings(context: StartupRestoreContext) {
       if (
         !normalized ||
         normalized.systems.length !== 1 ||
-        normalized.systems[0].id !== mapping.systemId
+        normalized.systems[0]?.id !== mapping.systemId
       )
         continue;
       const clean = stripDemoData(normalized),

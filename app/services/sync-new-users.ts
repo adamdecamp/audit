@@ -238,7 +238,8 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
               identityFromFilename(item.filename)
             ).toUpperCase() === record.organization.toUpperCase()
         );
-        return matches.length === 1 ? { ...artifact, path: matches[0].path } : artifact;
+        const [only] = matches;
+        return matches.length === 1 && only ? { ...artifact, path: only.path } : artifact;
       }
     );
     newUsers.push({
@@ -354,7 +355,8 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
     supportingGroups.set(key, groups);
   }
   for (const [key, groups] of supportingGroups) {
-    if (groups.length !== 1) {
+    const [group] = groups;
+    if (groups.length !== 1 || !group) {
       identityConflicts.push({
         identity: key,
         detail:
@@ -363,8 +365,7 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
       });
       continue;
     }
-    const group = groups[0],
-      kinds = syncKinds.filter(
+    const kinds = syncKinds.filter(
         kind =>
           kind !== 'SAAR' &&
           group.items.some(item => filenameMatchesKind(item.filename, kind, systemId))

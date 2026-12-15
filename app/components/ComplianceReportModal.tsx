@@ -247,7 +247,10 @@ export function ComplianceReportModal({
             )
               throw new Error('The report was stored, but its audit entry could not be written.');
             if (emailing && systemId === draftSystem) {
+              // Each emailing scope holds exactly one organization (built above).
               const organization = scope.organizations[0];
+              if (organization === undefined)
+                throw new Error('An organization email scope has no organization.');
               if (
                 !(await appendAudit(
                   `PREPARE ORGANIZATION COMPLIANCE EMAIL: organization ${organization}; report ${reportId}; recipients ${scope.recipients.join(', ')}; attachment ${stored.filename}`,

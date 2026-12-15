@@ -38,7 +38,7 @@ const monthNames = [
 ];
 const longDate = (date: string) => {
   const [year, month, day] = date.split('-').map(Number);
-  return `${monthNames[month - 1]} ${day}, ${year}`;
+  return `${monthNames[(month ?? 0) - 1]} ${day}, ${year}`;
 };
 const dateOfDay = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
 const describe = (point: TrendPoint) =>
@@ -132,7 +132,7 @@ export function ComplianceTrendChart({
       const month = Number(date.slice(5, 7));
       monthTicks.push({
         day,
-        label: month === 1 ? `Jan ${date.slice(0, 4)}` : monthNames[month - 1]
+        label: month === 1 ? `Jan ${date.slice(0, 4)}` : (monthNames[month - 1] ?? '')
       });
     }
   }
@@ -158,7 +158,8 @@ export function ComplianceTrendChart({
         0,
         Math.min(plotted.length - 1, current + (event.key === 'ArrowLeft' ? -1 : 1))
       );
-    setSelected(plotted[next].index);
+    const target = plotted[next];
+    if (target) setSelected(target.index);
   }
   const historyNote = statusFile
     ? 'An Organization Status File holds today’s status only, so this chart has no history.'

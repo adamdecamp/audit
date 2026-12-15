@@ -35,7 +35,7 @@ test('Add User and Edit User Information save the existing organization spelling
 
 test('Add User stores evidence under the existing organization spelling', () => {
   const addUser = read('../app/components/AddUser.tsx');
-  codeMatch(addUser, /storeEvidenceArtifact\(root,user,kind,uploads\[kind\],'Manual Add'\)/);
+  codeMatch(addUser, /storeEvidenceArtifact\(root,user,kind,file,'Manual Add'\)/);
   codeDoesNotMatch(addUser, /storeEvidenceArtifact\(root,u,/);
 });
 

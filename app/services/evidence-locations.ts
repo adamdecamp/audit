@@ -180,11 +180,13 @@ export async function refreshEvidenceLocations(
         {
           signal,
           onCompleted: (completed, _total, index) =>
-            onProgress?.(before + completed, undefined, files[index].filename)
+            onProgress?.(before + completed, undefined, files[index]?.filename)
         }
       );
     for (const [index, { path, filename, ref }] of files.entries()) {
+      // mapWithConcurrency returns one result per file, in order.
       const read = metadata[index];
+      if (!read) continue;
       if ('error' in read) rejected.push({ filename, path, ref, reason: read.error });
       else
         evidence.push({

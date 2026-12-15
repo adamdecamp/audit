@@ -530,13 +530,13 @@ export async function restoreActiveArchivedEvidence(
           )
             verified.push(candidate);
         }
-        if (!verified.length) continue;
+        const [candidate] = verified;
+        if (!candidate) continue;
         if (verified.length > 1)
           throw new Error(
             'More than one archived file matches this active evidence association. Resolve the duplicate in Clean Up before recovery.'
           );
-        const candidate = verified[0],
-          scope = await browserOrganizationScope(root, item.organization),
+        const scope = await browserOrganizationScope(root, item.organization),
           folder = organizationArtifactStorageFolder(item.kind, item.organization);
         if (!folder) throw new Error('The associated evidence document type is invalid.');
         const directory = await scope.directory.getDirectoryHandle(folder, { create: true }),

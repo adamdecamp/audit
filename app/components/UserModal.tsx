@@ -172,7 +172,7 @@ export function UserModal({
     [deleteRequested, setDeleteRequested] = useState(false),
     [deleteJustification, setDeleteJustification] = useState(''),
     [deleteStatus, setDeleteStatus] = useState(''),
-    [exceptionArtifact, setExceptionArtifact] = useState(baseKinds[0]),
+    [exceptionArtifact, setExceptionArtifact] = useState(baseKinds[0] ?? ''),
     [exceptionReason, setExceptionReason] = useState(''),
     [exceptionApprover, setExceptionApprover] = useState(''),
     [exceptionExpires, setExceptionExpires] = useState(defaultExpiry),

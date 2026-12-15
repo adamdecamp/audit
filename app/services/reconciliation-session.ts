@@ -131,7 +131,7 @@ export function createReconciliationSession(context: ReconciliationContext) {
                 'Hashing Recorded Evidence',
                 completed,
                 total,
-                hashTargets[index].filename,
+                hashTargets[index]?.filename,
                 'files'
               )
           }
