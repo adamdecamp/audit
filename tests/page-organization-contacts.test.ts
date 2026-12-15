@@ -16,8 +16,7 @@ async function closeDialog(name: string) {
   fireEvent.keyDown(document, { key: 'Escape' });
   await until(() => !dialogNamed(name), `${name} to close`);
 }
-const contactsSection = () =>
-  screen.getByRole('region', { name: 'Organization Contacts' }) as unknown as HTMLElement;
+const contactsSection = () => screen.getByRole('region', { name: 'Organization Contacts' });
 async function openContactsFromDirectory() {
   fireEvent.click(button('Organization Contacts', document.getElementById('user-directory')!));
   await until(() => screen.queryAllByRole('region', { name: 'Organization Contacts' }).length > 0);

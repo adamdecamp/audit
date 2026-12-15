@@ -344,6 +344,6 @@ function statusSystemSettings(
     throw new Error('The information system’s time zone in this snapshot is invalid.');
   return {
     ...(requirementPolicy ? { requirementPolicy } : {}),
-    ...(system.timeZone !== undefined ? { timeZone: system.timeZone as string } : {})
+    ...(system.timeZone !== undefined ? { timeZone: system.timeZone } : {})
   };
 }

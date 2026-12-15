@@ -32,7 +32,7 @@ function person(id: string, last: string, first: string, more: Partial<UserRecor
     privilegedTypes: [],
     artifacts: [{ kind: 'SAAR', filename: `${last}_${first}_(LM)_GEN_SAAR_24AUG2026.pdf` }],
     ...more
-  } as UserRecord;
+  };
 }
 
 function found(id: string, record: UserRecord, more: Partial<ReviewedSyncNewUser> = {}) {

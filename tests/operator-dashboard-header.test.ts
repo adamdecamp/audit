@@ -335,12 +335,12 @@ test('the Session menu holds the folder, commit, access switch, theme and log of
     assert.equal(run.ran.at(-1), ran);
   }
   assert.equal(button('Dark Mode').getAttribute('aria-pressed'), 'false');
-  assert.match(session.textContent!, /Version 9\.9\.9/);
-  assert.match(session.textContent!, /Folder ATLAS/);
+  assert.match(session.textContent, /Version 9\.9\.9/);
+  assert.match(session.textContent, /Folder ATLAS/);
   cleanup();
   open({ dark: true, folderName: undefined });
   assert.equal(button('Light Mode').getAttribute('aria-pressed'), 'true');
-  assert.match(menu('Session').textContent!, /No folder mapped/);
+  assert.match(menu('Session').textContent, /No folder mapped/);
 });
 
 test('Sync is the one primary action, and Read-Only Access has no daily actions', () => {

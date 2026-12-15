@@ -459,7 +459,7 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
               ? `Recognized as ${kind}, but the filename failed the strict canonical Last_First_(ORG)_Artifact_DDMMMYYYY storage gate.`
               : 'Unidentified PDF: no supported artifact type could be determined from the filename.',
           ref: item.ref
-        } as ReworkCandidate;
+        };
       });
   const correctionSources: ReworkCandidate[] = [
       ...invalidZipCorrections,
@@ -478,7 +478,7 @@ export async function proposeSyncNewUsers(input: ProposeSyncNewUsersInput) {
           item =>
             item.filename.toLowerCase().endsWith('.pdf') &&
             !!item.path &&
-            !insideOrganizationRework(item.path!) &&
+            !insideOrganizationRework(item.path) &&
             !!item.ref
         )
         .map(item => ({

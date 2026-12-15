@@ -83,7 +83,7 @@ export async function reconcilePortableEvidenceWrite(
           filename: result.filename,
           path: result.path,
           sha256: result.sha256
-        } as StoredEvidenceResult;
+        };
     } catch (error) {
       if (error instanceof SessionLeaseLostError) throw error;
     }
@@ -118,7 +118,7 @@ export async function reconcilePortablePdfEvidenceWrite(
           filename: result.filename,
           path: result.path,
           sha256: result.sha256
-        } as StoredEvidenceResult;
+        };
     } catch (error) {
       if (error instanceof SessionLeaseLostError) throw error;
     }

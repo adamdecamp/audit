@@ -117,7 +117,7 @@ export async function promoteCorrectedRework(input: PromoteCorrectedReworkInput)
           folder = kind && artifactStorageFolder(kind),
           canonicalFolder = folder && organizationArtifactStorageFolder(folder, folderOrganization);
         return folder && canonicalFolder
-          ? { item, kind: kind!, folder, canonicalFolder }
+          ? { item, kind: kind, folder, canonicalFolder }
           : undefined;
       })
       .filter(

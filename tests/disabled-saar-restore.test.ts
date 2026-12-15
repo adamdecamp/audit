@@ -71,7 +71,7 @@ test('a disabled SAAR stored as a plain PDF keeps its .pdf extension when restor
   );
   assert.ok('artifact' in result && result.artifact, JSON.stringify(result));
   assert.equal(result.artifact.filename, 'Brown_Jacob_(LM)_GEN_SAAR_20JAN2026.pdf');
-  assert.equal(fileText(root, result.artifact.path!), 'pdf');
+  assert.equal(fileText(root, result.artifact.path), 'pdf');
 });
 
 test('a user with no dated disabled SAAR gets an explanation instead of a restore', async () => {

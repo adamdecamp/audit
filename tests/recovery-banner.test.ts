@@ -61,7 +61,7 @@ test('the banner says how many actions did not finish and opens the Recovery Cen
   const banner = document.querySelector('.recovery-banner')!;
   assert.equal(banner.getAttribute('role'), 'status');
   assert.match(
-    banner.textContent!,
+    banner.textContent,
     /^2 actions did not finishsync-apply for LM\. They are kept safely/
   );
   fireEvent.click(screen.getByRole('button', { name: 'Open Recovery Center' }));
@@ -69,7 +69,7 @@ test('the banner says how many actions did not finish and opens the Recovery Cen
   cleanup();
   render(
     h(RecoveryCenterLayer, {
-      recovery: { ...controller, attention: null } as RecoveryCenterController,
+      recovery: { ...controller, attention: null },
       canWrite: true,
       onRetrySync: () => {}
     })

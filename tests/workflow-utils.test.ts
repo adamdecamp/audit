@@ -85,10 +85,10 @@ test('resolves a bulk loose-PDF to verified-ZIP transition and records the refre
         ]
       })
     ),
-    targets = users.map(user => ({ user, artifact: user.artifacts[0]! })),
+    targets = users.map(user => ({ user, artifact: user.artifacts[0] })),
     evidence = users.map(user => ({
-      filename: `${user.artifacts[0]!.filename}.zip`,
-      path: `GDMS/DoD Cyber Cert/${user.artifacts[0]!.filename}.zip`,
+      filename: `${user.artifacts[0].filename}.zip`,
+      path: `GDMS/DoD Cyber Cert/${user.artifacts[0].filename}.zip`,
       folderOrganization: 'GDMS',
       sha256: 'a'.repeat(64)
     }));
@@ -107,9 +107,9 @@ test('resolves a bulk loose-PDF to verified-ZIP transition and records the refre
   assert.ok(
     applied.every(
       (user, index) =>
-        user.artifacts[0]!.filename === evidence[index]!.filename &&
-        user.artifacts[0]!.path === evidence[index]!.path &&
-        user.artifacts[0]!.sha256 === 'a'.repeat(64)
+        user.artifacts[0].filename === evidence[index].filename &&
+        user.artifacts[0].path === evidence[index].path &&
+        user.artifacts[0].sha256 === 'a'.repeat(64)
     )
   );
 });

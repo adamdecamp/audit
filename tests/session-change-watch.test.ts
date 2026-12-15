@@ -112,7 +112,7 @@ async function watch(
     systemCommitState: (systems, users, systemId, aliases) =>
       cache.getState(systems, users, systemId, dependencies, aliases),
     ...options.context
-  } as SessionChangeWatchContext;
+  };
   const stop = watchSessionChanges(context);
   await settle();
   return {
@@ -143,7 +143,7 @@ for (const [reason, context] of [
   test(`the indicator is unavailable and the launcher is not asked ${reason}`, async t => {
     const run = await watch(t, {
       status: statusFrom(),
-      context: context as Partial<SessionChangeWatchContext>
+      context: context
     });
     await run.run();
     assert.deepEqual(run.summaries, [{ state: 'unavailable' }]);

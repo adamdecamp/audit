@@ -122,7 +122,7 @@ test('a name edit is saved with its history and queues the evidence renaming for
     saved.changes?.map(change => change.action),
     ['Edit User Information']
   );
-  assert.match(saved.changes![0].description, /^name Brown, Jacob to Browne, Jacob; /);
+  assert.match(saved.changes[0].description, /^name Brown, Jacob to Browne, Jacob; /);
   assert.equal(page.saved.length, 1);
   assert.deepEqual(moveWork(page.systems), ['relabel-user']);
   assert.equal(page.users[0].last, 'Browne');
@@ -213,7 +213,7 @@ test('every change an edit records fits the stored description limit', async () 
   assert.equal(saved.changes?.length, 2);
   for (const change of saved.changes ?? [])
     assert.ok(change.description.length <= changeDescriptionLimit, change.action);
-  assert.ok(saved.changes![0].description.endsWith('…'), 'the long edit history was cut to fit');
+  assert.ok(saved.changes[0].description.endsWith('…'), 'the long edit history was cut to fit');
 });
 
 test('a failed save leaves the page unchanged and still releases the edit’s hold', async () => {

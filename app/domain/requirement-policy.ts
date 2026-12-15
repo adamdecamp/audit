@@ -92,7 +92,7 @@ function decodeRoleLabels(
     if (label === undefined) continue;
     // A role may restate its own name in another case, but may not take the other role's name or display name.
     const other = role === 'General' ? 'Privileged' : 'General',
-      otherShown = typeof value[other] === 'string' ? (value[other] as string) : other;
+      otherShown = typeof value[other] === 'string' ? value[other] : other;
     if (
       !typeLabelShape(label) ||
       label.toUpperCase() === other.toUpperCase() ||
@@ -208,8 +208,8 @@ function decodeNoticeWording(
     }
   }
   return {
-    ...(value.greeting !== undefined ? { greeting: value.greeting as string } : {}),
-    ...(value.closing !== undefined ? { closing: value.closing as string } : {}),
+    ...(value.greeting !== undefined ? { greeting: value.greeting } : {}),
+    ...(value.closing !== undefined ? { closing: value.closing } : {}),
     ...(instructions.length
       ? {
           instructions: instructions.sort(
@@ -427,7 +427,7 @@ export const defaultRequirementPolicy: RequirementPolicy = Object.freeze({
       renewalMonths: 12
     })
   ]) as EvidenceRequirement[]
-}) as RequirementPolicy;
+});
 
 export type PolicyUser = { roles: Iterable<string>; privilegedTypes: Iterable<string> };
 

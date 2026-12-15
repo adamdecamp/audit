@@ -40,14 +40,14 @@ export function resolveSyncProvenanceEvidence<TEvidence extends ProvenanceEviden
           item => item.path.replaceAll('\\', '/').toUpperCase() === expectedPath
         )
       : [];
-  if (pathMatches.length === 1) return { evidence: pathMatches[0]! } as const;
+  if (pathMatches.length === 1) return { evidence: pathMatches[0] } as const;
   if (pathMatches.length > 1)
     return {
       error: `Multiple current evidence files occupy the selected path for ${target.artifact.filename}; run Reconciliation before applying this update.`
     } as const;
   const containerKey = evidenceContainerKey(target.artifact.filename),
     exact = identityMatches.filter(item => evidenceContainerKey(item.filename) === containerKey);
-  if (exact.length === 1) return { evidence: exact[0]! } as const;
+  if (exact.length === 1) return { evidence: exact[0] } as const;
   if (exact.length > 1)
     return {
       error: `Multiple current evidence files match ${target.artifact.filename}; resolve the duplicate before applying this update.`
@@ -58,7 +58,7 @@ export function resolveSyncProvenanceEvidence<TEvidence extends ProvenanceEviden
           filenameMatchesKind(item.filename, kind, target.user.systemId)
         )
       : [];
-  if (sameKind.length === 1) return { evidence: sameKind[0]! } as const;
+  if (sameKind.length === 1) return { evidence: sameKind[0] } as const;
   if (sameKind.length > 1)
     return {
       error: `Multiple current ${kind} files match ${target.user.last}, ${target.user.first}; resolve the duplicate before applying this update.`

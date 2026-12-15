@@ -153,14 +153,14 @@ test('Tab from outside the screen is pulled in, at the start or, with Shift, at 
   (document.activeElement as HTMLElement).blur();
   assert.equal(tab(), false);
   assert.equal(document.activeElement, button('Lock first'));
-  (document.activeElement as HTMLElement).blur();
+  document.activeElement.blur();
   tab(true);
   assert.equal(document.activeElement, button('Lock last'));
   const [, details] = notifications();
-  (document.activeElement as HTMLElement).blur();
+  document.activeElement.blur();
   tab();
   assert.equal(document.activeElement, button('Lock first'));
-  (document.activeElement as HTMLElement).blur();
+  document.activeElement.blur();
   tab(true);
   assert.equal(document.activeElement, details, 'the end of the loop is the last notification');
 });

@@ -58,7 +58,7 @@ test('a SAAR chosen for a Domain Admin user is stored under a name that reads ba
     privilegedType: 'Domain Admin'
   });
   assert.equal(stored, 'Brown_Jacob_(LM)_PRIV_DOMAIN-ADMIN_SAAR_26AUG2026.pdf.zip');
-  assert.deepEqual(saarLabelFromFilename(stored!), {
+  assert.deepEqual(saarLabelFromFilename(stored), {
     role: 'PRIV',
     privilegedType: 'DOMAIN-ADMIN'
   });
@@ -75,7 +75,7 @@ test('the Document Renamer names a Domain Admin SAAR so it reads back as Privile
     privilegedType: 'Domain Admin'
   });
   assert.equal(name, 'Brown_Jacob_(LM)_PRIV_DOMAIN-ADMIN_SAAR_26AUG2026.pdf');
-  assert.deepEqual(saarLabelFromFilename(name!), { role: 'PRIV', privilegedType: 'DOMAIN-ADMIN' });
+  assert.deepEqual(saarLabelFromFilename(name), { role: 'PRIV', privilegedType: 'DOMAIN-ADMIN' });
 });
 
 test('a privileged type of hyphens and punctuation is named quickly and stays within 80 characters', () => {

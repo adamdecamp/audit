@@ -137,7 +137,7 @@ export async function archiveArtifactsBatch(
                 path: item.value.path,
                 currentFilename: artifacts[index].filename,
                 ref: item.value.ref
-              } as ArchiveCandidate
+              }
             }
           ]
         : []

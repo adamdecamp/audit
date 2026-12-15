@@ -58,7 +58,7 @@ function person(id: string, last: string, email: string, more: Partial<UserRecor
     privilegedTypes: [],
     artifacts: [],
     ...more
-  } as UserRecord;
+  };
 }
 
 /** A filename date `days` before today, such as 24AUG2026. */
@@ -266,10 +266,10 @@ test('opens on the type with the most users to contact, and counts each type', (
     users: [
       person('1', 'Brown', 'brown@example.test', {
         artifacts: [{ kind: 'SAAR', filename: `Brown_Pat_(LM)_GEN_SAAR_${daysAgo(30)}.pdf.zip` }]
-      } as Partial<UserRecord>),
+      }),
       person('2', 'Green', 'green@example.test', {
         artifacts: [{ kind: 'SAAR', filename: `Green_Pat_(LM)_GEN_SAAR_${daysAgo(30)}.pdf.zip` }]
-      } as Partial<UserRecord>)
+      })
     ]
   });
   // Nobody is missing a SAAR, so the window does not open on an empty SAAR list.
@@ -513,7 +513,7 @@ test('an all-documents batch lists the documents found and records each user’s
     users: [
       person('1', 'Brown', 'brown@example.test', {
         artifacts: [{ kind: 'SAAR', filename: `Brown_Pat_(LM)_GEN_SAAR_${daysAgo(10)}.pdf` }]
-      } as Partial<UserRecord>),
+      }),
       person('2', 'Gray', 'gray@example.test')
     ]
   });

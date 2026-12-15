@@ -32,7 +32,7 @@ const file = (kind: string, date: string) => ({
 const user = {
   ...base,
   artifacts: requiredKinds(base).map(kind => file(kind, '01JUN2026'))
-} as UserRecord;
+};
 
 test('the fixture has every required item current and none due within 30 days', () => {
   for (const kind of requiredKinds(user)) {
