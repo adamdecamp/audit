@@ -1,15 +1,15 @@
-import {
-  type CollisionCandidate,
-  type IdentityConflict,
-  type ReworkCandidate,
-  type ScannedEvidence,
-  type StorageRoot,
-  type SyncCandidate,
-  type SyncNewUser
+import type {
+  CollisionCandidate,
+  IdentityConflict,
+  ReworkCandidate,
+  ScannedEvidence,
+  StorageRoot,
+  SyncCandidate,
+  SyncNewUser
 } from '../application/tracker-workflow-types.ts';
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import { insideOrganizationRework, insidePermanentSaarArchive } from './evidence-storage.ts';
-import { type SaarReadResult } from '../application/saar-reader.ts';
+import type { SaarReadResult } from '../application/saar-reader.ts';
 import { throwIfSyncCancelled } from '../lib/sync-utils.ts';
 import {
   allEvidenceKinds,
@@ -46,12 +46,8 @@ import { possibleExistingUserMatches } from '../application/user-match-service.t
 import { saarEmailAdmission } from '../lib/saar-ingest-utils.ts';
 import { uid } from './page-helpers.ts';
 
-import { type SyncSessionContext } from './sync-session.ts';
-import {
-  type SaarAccountFile,
-  type SyncScanResult,
-  type UpdateProcessing
-} from './sync-phase-types.ts';
+import type { SyncSessionContext } from './sync-session.ts';
+import type { SaarAccountFile, SyncScanResult, UpdateProcessing } from './sync-phase-types.ts';
 import { identityOrganizationKey } from './sync-identity.ts';
 import { duplicateArchiveCandidates } from './sync-archive-candidates.ts';
 

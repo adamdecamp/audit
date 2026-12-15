@@ -1,17 +1,17 @@
-import {
-  type EvidenceHandle,
-  type ScanRejection,
-  type ScannedEvidence,
-  type StorageRoot
+import type {
+  EvidenceHandle,
+  ScanRejection,
+  ScannedEvidence,
+  StorageRoot
 } from '../application/tracker-workflow-types.ts';
-import { type SystemRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord } from '../domain/tracker-models.ts';
 import {
   applyEvidenceRename,
   insidePermanentSaarArchive,
   normalizeEvidenceDate,
   saarAccountDate
 } from './evidence-storage.ts';
-import { type SaarReadResult } from '../application/saar-reader.ts';
+import type { SaarReadResult } from '../application/saar-reader.ts';
 import { fileInUseReason, isFileInUseError, throwIfSyncCancelled } from '../lib/sync-utils.ts';
 import {
   canRecoverNewUserSaarFromForm,
@@ -36,13 +36,9 @@ import {
 } from '../application/renamed-evidence.ts';
 import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 
-import { type SyncSessionContext } from './sync-session.ts';
-import { type createSyncScan } from './sync-scan.ts';
-import {
-  type QueueCollision,
-  type SyncScanResult,
-  type UpdateProcessing
-} from './sync-phase-types.ts';
+import type { SyncSessionContext } from './sync-session.ts';
+import type { createSyncScan } from './sync-scan.ts';
+import type { QueueCollision, SyncScanResult, UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the SAAR preparation step reads from the Sync in progress. */
 export type PrepareSyncSaarsInput = {

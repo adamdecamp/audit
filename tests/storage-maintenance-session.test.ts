@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher, type LauncherHandler } from './fake-launcher.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type StorageMaintenanceContext } from '../app/services/storage-maintenance-session.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { StorageMaintenanceContext } from '../app/services/storage-maintenance-session.ts';
 
 // Storage verification and backup restore over a portable system folder, run through the page's storage
 // maintenance service with a stub page context and a fake launcher. The stub records what the page is told.

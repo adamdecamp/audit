@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  type ArchiveCandidate,
-  type PendingSync,
-  type SyncCandidate
+import type {
+  ArchiveCandidate,
+  PendingSync,
+  SyncCandidate
 } from '../app/application/tracker-workflow-types.ts';
-import { type UserRecord } from '../app/domain/tracker-models.ts';
+import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { applySyncReviewToUsers } from '../app/services/sync-apply-records.ts';
 
 // Behavior tests for the record step of applying a Sync review. They run the step itself, so they keep

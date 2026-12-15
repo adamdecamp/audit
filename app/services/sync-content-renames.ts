@@ -1,9 +1,9 @@
-import {
-  type ScanRejection,
-  type ScannedEvidence,
-  type StorageRoot
+import type {
+  ScanRejection,
+  ScannedEvidence,
+  StorageRoot
 } from '../application/tracker-workflow-types.ts';
-import { type RecognitionAlias, type UserRecord } from '../domain/tracker-models.ts';
+import type { RecognitionAlias, UserRecord } from '../domain/tracker-models.ts';
 import {
   applyEvidenceRename,
   insidePermanentSaarArchive,
@@ -23,12 +23,8 @@ import { mapWithConcurrency } from '../lib/concurrency-utils.ts';
 import { renamerProposalState } from '../application/renamer-review-service.ts';
 import { runEvidenceMoveBatches } from '../application/evidence-move-batch.ts';
 
-import { type SyncSessionContext } from './sync-session.ts';
-import {
-  type QueueCollision,
-  type SyncScanResult,
-  type UpdateProcessing
-} from './sync-phase-types.ts';
+import type { SyncSessionContext } from './sync-session.ts';
+import type { QueueCollision, SyncScanResult, UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the content rename step reads from the Sync in progress. */
 export type RenameSyncEvidenceFromContentInput = {

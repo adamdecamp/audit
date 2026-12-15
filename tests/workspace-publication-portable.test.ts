@@ -5,8 +5,8 @@ import { sha256Hex } from '../app/application/backup-utils.ts';
 import { csvRows } from '../app/application/csv-utils.ts';
 import { SystemCommitPayloadCache } from '../app/application/system-commit-service.ts';
 import { SaveGenerations } from '../app/application/sync-review-guard.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type WorkspacePublicationContext } from '../app/services/workspace-publication.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { WorkspacePublicationContext } from '../app/services/workspace-publication.ts';
 
 // Saving and publishing a portable system's workspace, run through the page's publication service with a stub page
 // context, the page's own commit-payload cache, and a fake portable launcher.

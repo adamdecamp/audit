@@ -1,4 +1,4 @@
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import { directoryStatusFor, requiredKinds, statusFor } from '../application/user-status-utils.ts';
 import { kindLabelUnder } from '../domain/requirement-policy.ts';
 import { matchesComplianceFilter } from '../application/user-compliance.ts';

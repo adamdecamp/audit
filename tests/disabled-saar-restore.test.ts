@@ -6,7 +6,7 @@ import {
   asDirectoryHandle,
   memoryFolderWith
 } from './memory-directory.ts';
-import { type UserRecord } from '../app/domain/tracker-models.ts';
+import type { UserRecord } from '../app/domain/tracker-models.ts';
 
 // Re-enabling a user returns their newest disabled SAAR from the organization's SAAR Archive to the active SAAR
 // folder under its active filename. These tests run that restore against an in-memory system folder.

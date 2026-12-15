@@ -1,14 +1,14 @@
-import {
-  type CollisionCandidate,
-  type CollisionResolution,
-  type PendingSync
+import type {
+  CollisionCandidate,
+  CollisionResolution,
+  PendingSync
 } from '../application/tracker-workflow-types.ts';
 import { resolveEvidenceCollision } from './evidence-storage.ts';
 import { SessionLeaseLostError } from '../lib/portable-request-utils.ts';
 import { appendAudits, reportOperationalError } from './storage-session.ts';
 import { warnAuditFailure, withStorageMutationTimeout } from './system-storage.ts';
 
-import { type UpdateProcessing } from './sync-phase-types.ts';
+import type { UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the collision step reads from the Sync review being applied. */
 export type ResolveApprovedCollisionsInput = {

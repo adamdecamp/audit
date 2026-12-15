@@ -1,9 +1,9 @@
-import {
-  type CollisionStage,
-  type ReworkCandidate,
-  type ScanRejection,
-  type ScannedEvidence,
-  type StorageRoot
+import type {
+  CollisionStage,
+  ReworkCandidate,
+  ScanRejection,
+  ScannedEvidence,
+  StorageRoot
 } from '../application/tracker-workflow-types.ts';
 import {
   applyEvidenceRename,
@@ -36,11 +36,7 @@ import { errorAuditAction, errorDetail } from '../lib/error-utils.ts';
 import { runEvidenceMoveBatches } from '../application/evidence-move-batch.ts';
 import { withoutReworkMarker } from '../lib/rework-marker.ts';
 
-import {
-  type CollisionDraft,
-  type SyncScanResult,
-  type UpdateProcessing
-} from './sync-phase-types.ts';
+import type { CollisionDraft, SyncScanResult, UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the filename normalization step reads from the Sync in progress. */
 export type NormalizeSyncFilenamesInput = {

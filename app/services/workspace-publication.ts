@@ -1,15 +1,11 @@
-import { type PublicationInFlight, type SessionValue } from './session-runtime.ts';
+import type { PublicationInFlight, SessionValue } from './session-runtime.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import {
   publicationPhaseLabel,
   publicationPollDelay
 } from '../application/publication-progress.ts';
-import { type PortableRoot, type StorageRoot } from '../application/tracker-workflow-types.ts';
-import {
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import type { PortableRoot, StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { RecognitionAlias, SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import {
   type PublishResponse,
   decodePublishResponse,
@@ -37,8 +33,8 @@ import {
   writeTextFile,
   writeVersionedBackup
 } from './system-storage.ts';
-import { type SystemCommitPayloadCache } from '../application/system-commit-service.ts';
-import { type PageContext } from './page-context.ts';
+import type { SystemCommitPayloadCache } from '../application/system-commit-service.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What saving the local database and publishing the shared workspace use from the page. */
 export type WorkspacePublicationContext = Pick<

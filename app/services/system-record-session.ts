@@ -8,7 +8,7 @@ import {
   otherSystemCustomTypes,
   sameRequirementPolicy
 } from '../domain/requirement-policy.ts';
-import { type SystemRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord } from '../domain/tracker-models.ts';
 import { isValidTimeZone } from '../lib/compliance-time-zone.ts';
 import { oneLineText as oneLine } from '../lib/error-utils.ts';
 import { SessionLeaseLostError } from '../lib/portable-request-utils.ts';
@@ -30,7 +30,7 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What selecting, editing, and deleting information systems use from the page. */
 export type SystemRecordContext = Pick<

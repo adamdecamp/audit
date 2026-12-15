@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher, type LauncherHandler } from './fake-launcher.ts';
-import { type SystemRecord } from '../app/domain/tracker-models.ts';
-import { type SessionLifecycleContext } from '../app/services/session-lifecycle.ts';
+import type { SystemRecord } from '../app/domain/tracker-models.ts';
+import type { SessionLifecycleContext } from '../app/services/session-lifecycle.ts';
 
 // Session Commit, Log Off, ending a blocked session, and reconnecting, run through the page's session lifecycle
 // service with a stub page context and a fake portable launcher. Launcher requests and page calls go into one

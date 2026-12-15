@@ -15,7 +15,7 @@ import {
 } from '../application/workflow-utils.ts';
 import { individualEmailCc } from '../domain/organization-contacts.ts';
 import { noticePolicyFor } from '../domain/organization-notice-policy.ts';
-import { type UserRecord } from '../domain/tracker-models.ts';
+import type { UserRecord } from '../domain/tracker-models.ts';
 import { requirementPolicyFor } from '../domain/user-requirements.ts';
 import { decodeOperationReceipt } from '../infrastructure/portable-contracts.ts';
 import { decodeJsonResponse } from '../infrastructure/runtime-decoders.ts';
@@ -27,7 +27,7 @@ import {
   portableRequest,
   rootFor
 } from './storage-session.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 import { createOrganizationNoticeDraft } from './organization-notice-drafts.ts';
 import type { Dispatch, SetStateAction } from 'react';
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher } from './fake-launcher.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
 
 // Preparing an individual Outlook draft from a User Record, run through the page's notification-draft service with a
 // stub page context and a fake launcher: what the launcher is asked to draft, and what the User Record keeps.

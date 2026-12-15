@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher } from './fake-launcher.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type ReconciliationContext } from '../app/services/reconciliation-session.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { ReconciliationContext } from '../app/services/reconciliation-session.ts';
 
 // Reconciliation over a portable system folder, run through the page's reconciliation service with a stub page
 // context and a fake launcher. The launcher lists the evidence on disk; the stub records what the page is told.

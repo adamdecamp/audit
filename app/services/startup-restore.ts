@@ -2,12 +2,8 @@ import type { Dispatch, SetStateAction } from 'react';
 import { emptyLastLogonRecord } from '../application/last-logon-utils.ts';
 import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
 import { verificationSessionNotice } from '../application/storage-verification.ts';
-import { type CachedMapping, type PortableRoot } from '../application/tracker-workflow-types.ts';
-import {
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import type { CachedMapping, PortableRoot } from '../application/tracker-workflow-types.ts';
+import type { RecognitionAlias, SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import { launcherHeaders } from '../infrastructure/launcher-session-client.ts';
 import {
   type LastLogonRecord,
@@ -33,7 +29,7 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What restoring the saved folder mapping at startup uses from the page. */
 export type StartupRestoreContext = Pick<

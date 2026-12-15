@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { asDirectoryHandle, filePaths, memoryFolderWith } from './memory-directory.ts';
-import { type UserRecord } from '../app/domain/tracker-models.ts';
+import type { UserRecord } from '../app/domain/tracker-models.ts';
 
 // Deleting a user archives that user's evidence and nothing else. These tests run the archive step against an
 // in-memory system folder, scanning it the way shutdown scans a browser-mapped folder.

@@ -28,7 +28,13 @@ const eslintConfig = defineConfig([
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/await-thenable': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
-      '@typescript-eslint/no-unnecessary-type-assertion': 'error'
+      '@typescript-eslint/no-unnecessary-type-assertion': 'error',
+      // `import type` is erased whole; `import { type X }` alone still loads the module for its side effects.
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { fixStyle: 'inline-type-imports', disallowTypeAnnotations: false }
+      ],
+      '@typescript-eslint/no-import-type-side-effects': 'error'
     }
   },
   // Values typed `any` must not flow into typed code unchecked. Application code only for now: the tests still

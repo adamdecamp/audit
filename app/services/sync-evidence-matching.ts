@@ -1,13 +1,13 @@
-import {
-  type IdentityConflict,
-  type ReactivationCandidate,
-  type ScannedEvidence,
-  type StorageRoot,
-  type SyncCandidate
+import type {
+  IdentityConflict,
+  ReactivationCandidate,
+  ScannedEvidence,
+  StorageRoot,
+  SyncCandidate
 } from '../application/tracker-workflow-types.ts';
-import { type UserRecord } from '../domain/tracker-models.ts';
+import type { UserRecord } from '../domain/tracker-models.ts';
 import { saarAccountDate } from './evidence-storage.ts';
-import { type SaarReadResult } from '../application/saar-reader.ts';
+import type { SaarReadResult } from '../application/saar-reader.ts';
 import { throwIfSyncCancelled } from '../lib/sync-utils.ts';
 import {
   canRecoverNewUserSaarFromForm,
@@ -39,8 +39,8 @@ import {
 } from '../application/user-status-utils.ts';
 import { validEmail } from './page-helpers.ts';
 
-import { type SyncSessionContext } from './sync-session.ts';
-import { type SaarAccountFile, type UpdateProcessing } from './sync-phase-types.ts';
+import type { SyncSessionContext } from './sync-session.ts';
+import type { SaarAccountFile, UpdateProcessing } from './sync-phase-types.ts';
 import { identityOrganizationKey } from './sync-identity.ts';
 
 /** What the matching step reads from the Sync in progress. */

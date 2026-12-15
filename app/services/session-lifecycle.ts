@@ -1,14 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { type SessionValue } from './session-runtime.ts';
-import { type StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { SessionValue } from './session-runtime.ts';
+import type { StorageRoot } from '../application/tracker-workflow-types.ts';
 import type { SessionChangeSummary } from '../components/SessionChangeIndicator.tsx';
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import {
   launcherHeaders,
   launcherPost,
   startLauncherProtectedOperation
 } from '../infrastructure/launcher-session-client.ts';
-import { type PublishResponse } from '../infrastructure/portable-contracts.ts';
+import type { PublishResponse } from '../infrastructure/portable-contracts.ts';
 import {
   PortableStorageBusyError,
   SessionLeaseLostError,
@@ -31,7 +31,7 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What the session lifecycle uses from the page: its current state, setters, refs, and page operations. */
 export type SessionLifecycleContext = Pick<

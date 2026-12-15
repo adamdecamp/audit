@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher, type LauncherHandler } from './fake-launcher.ts';
-import { type SystemRecord, type UserRecord } from '../app/domain/tracker-models.ts';
-import { type FolderMappingContext } from '../app/services/folder-mapping.ts';
+import type { SystemRecord, UserRecord } from '../app/domain/tracker-models.ts';
+import type { FolderMappingContext } from '../app/services/folder-mapping.ts';
 
 // Mapping an information system folder through the portable launcher, run through the page's folder-mapping service
 // with a stub page context and a fake launcher. Launcher requests and page calls go into one ordered event list.

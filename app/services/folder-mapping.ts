@@ -1,12 +1,8 @@
 import { emptyLastLogonRecord } from '../application/last-logon-utils.ts';
 import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
-import { type PortableRoot, type StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { PortableRoot, StorageRoot } from '../application/tracker-workflow-types.ts';
 import { notify } from '../lib/notifications.ts';
-import {
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import type { RecognitionAlias, SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import {
   type LastLogonRecord,
   decodeSelectedFolderResponse
@@ -36,7 +32,7 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /** What mapping an information system folder uses from the page. */
 export type FolderMappingContext = Pick<

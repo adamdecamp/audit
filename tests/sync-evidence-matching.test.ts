@@ -1,14 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  type ScannedEvidence,
-  type StorageRoot
-} from '../app/application/tracker-workflow-types.ts';
-import { type SaarReadResult } from '../app/application/saar-reader.ts';
-import { type UserRecord } from '../app/domain/tracker-models.ts';
+import type { ScannedEvidence, StorageRoot } from '../app/application/tracker-workflow-types.ts';
+import type { SaarReadResult } from '../app/application/saar-reader.ts';
+import type { UserRecord } from '../app/domain/tracker-models.ts';
 import { groupSyncIdentities } from '../app/services/sync-identity-groups.ts';
 import { matchSyncEvidence } from '../app/services/sync-evidence-matching.ts';
-import { type SyncScanResult } from '../app/services/sync-phase-types.ts';
+import type { SyncScanResult } from '../app/services/sync-phase-types.ts';
 
 // Behavior tests for the Sync identity and matching steps. They run both steps on a sample scan, so they
 // check what a Sync proposes for existing users rather than how the code that proposes it is written.

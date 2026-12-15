@@ -1,7 +1,7 @@
-import {
-  type ArchiveCandidate,
-  type PendingSync,
-  type ReworkCandidate
+import type {
+  ArchiveCandidate,
+  PendingSync,
+  ReworkCandidate
 } from '../application/tracker-workflow-types.ts';
 import {
   archiveEvidenceBatch,
@@ -14,8 +14,8 @@ import { reportOperationalError } from './storage-session.ts';
 import { scanPathKey } from './system-storage.ts';
 import { runEvidenceMoveBatches } from '../application/evidence-move-batch.ts';
 
-import { type ZipCandidate } from '../application/tracker-workflow-types.ts';
-import { type UpdateProcessing } from './sync-phase-types.ts';
+import type { ZipCandidate } from '../application/tracker-workflow-types.ts';
+import type { UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the evidence move step reads from the Sync review being applied. */
 export type RunApprovedEvidenceMovesInput = {

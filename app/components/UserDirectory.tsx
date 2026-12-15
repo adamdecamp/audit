@@ -1,13 +1,13 @@
-import { type SystemRecord, type UserRecord } from '../domain/tracker-models.ts';
+import type { SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import {
   dueSoonLabelFor,
   evidenceKindsFor,
   kindLabelsFor,
   roleLabelFor
 } from '../domain/user-requirements.ts';
-import { type useDirectoryState, type useDirectoryView } from '../hooks/useDirectoryState.ts';
+import type { useDirectoryState, useDirectoryView } from '../hooks/useDirectoryState.ts';
 import { DirectoryHeader } from './DirectoryHeader.tsx';
-import { type PageModal } from './dialog-labels.ts';
+import type { PageModal } from './dialog-labels.ts';
 import { DirectoryPagination } from './TrackerViewParts.tsx';
 import { UserDirectoryTable } from './UserDirectoryTable.tsx';
 

@@ -1,15 +1,11 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { createAuditAnchorReceipt } from '../application/audit-anchor.ts';
 import { decodeTrackerManifest, stripDemoData } from '../application/manifest-service.ts';
-import { type ReadOnlyRecovery } from '../application/read-only-recovery.ts';
-import { type AuditView } from '../application/tracker-workflow-types.ts';
+import type { ReadOnlyRecovery } from '../application/read-only-recovery.ts';
+import type { AuditView } from '../application/tracker-workflow-types.ts';
 import { notify } from '../lib/notifications.ts';
 import type { RestoreCandidate, RestoreDrillResult } from '../components/RecoveryPanel.tsx';
-import {
-  type RecognitionAlias,
-  type SystemRecord,
-  type UserRecord
-} from '../domain/tracker-models.ts';
+import type { RecognitionAlias, SystemRecord, UserRecord } from '../domain/tracker-models.ts';
 import {
   downgradeLauncherSession,
   upgradeLauncherSession
@@ -47,7 +43,7 @@ import {
   verifyMappedStorageHealth,
   warnAuditFailure
 } from './system-storage.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 
 /**
  * What the storage maintenance tools use from the page: its current state, setters, refs, and page operations.

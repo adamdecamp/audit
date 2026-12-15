@@ -20,7 +20,7 @@ import { configureRecognitionAliasBridge } from './components/RenamerReview.tsx'
 
 import { installGlobalErrorReporting } from './lib/error-report-events.ts';
 
-import { type NotificationState } from './application/notification-utils.ts';
+import type { NotificationState } from './application/notification-utils.ts';
 import { startPortablePresenceHeartbeat } from './lib/portable-request-utils.ts';
 import {
   changeSessionValue,
@@ -33,14 +33,14 @@ import type { RecognitionAlias, SystemRecord, UserRecord } from './domain/tracke
 
 import { dashboardStats } from './application/dashboard-stats.ts';
 import { StorageHealthCard } from './components/StorageHealthCard.tsx';
-import { type PageModal } from './components/dialog-labels.ts';
+import type { PageModal } from './components/dialog-labels.ts';
 import { ComplianceStatTiles } from './components/ComplianceStatTiles.tsx';
 import { SaveGenerations } from './application/sync-review-guard.ts';
 import { SystemCommitPayloadCache } from './application/system-commit-service.ts';
 import type { PendingSync, StorageHealth } from './application/tracker-workflow-types.ts';
-import { type ReadOnlyRecovery } from './application/read-only-recovery.ts';
+import type { ReadOnlyRecovery } from './application/read-only-recovery.ts';
 import { isOfflineSnapshotSystem } from './application/offline-snapshot.ts';
-import { type LastResultsState } from './components/LastResultsPanel.tsx';
+import type { LastResultsState } from './components/LastResultsPanel.tsx';
 import { recordedEvidenceKeys } from './lib/evidence-signature.ts';
 
 import { launcherPost } from './infrastructure/launcher-session-client.ts';
@@ -55,7 +55,7 @@ import {
 } from './services/storage-session.ts';
 import { warnAuditFailure } from './services/system-storage.ts';
 import { uid } from './services/page-helpers.ts';
-import { type ReportPreset } from './services/report-presets.ts';
+import type { ReportPreset } from './services/report-presets.ts';
 import { createAccessModeSession } from './services/access-mode-session.ts';
 import { createNotificationDrafts } from './services/notification-drafts.ts';
 import { watchSessionChanges } from './services/session-change-watch.ts';

@@ -1,5 +1,5 @@
-import { type StorageRoot } from '../application/tracker-workflow-types.ts';
-import { type SystemRecord } from '../domain/tracker-models.ts';
+import type { StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { SystemRecord } from '../domain/tracker-models.ts';
 import {
   archiveFlattenedSaars,
   insideOrganizationRework,
@@ -13,9 +13,9 @@ import { scanPathKey, warnAuditFailure } from './system-storage.ts';
 import { organizationFromFolderPath } from '../application/document-renamer-utils.ts';
 import { errorAuditAction } from '../lib/error-utils.ts';
 
-import { type SessionValue } from './session-runtime.ts';
-import { type SyncDigests } from '../application/sync-file-digests.ts';
-import { type SyncScanResult, type UpdateProcessing } from './sync-phase-types.ts';
+import type { SessionValue } from './session-runtime.ts';
+import type { SyncDigests } from '../application/sync-file-digests.ts';
+import type { SyncScanResult, UpdateProcessing } from './sync-phase-types.ts';
 
 /** What the SAAR form check reads from the Sync in progress. */
 export type ClassifyFlattenedSaarsInput = {

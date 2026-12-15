@@ -1,5 +1,5 @@
 import { type DashboardStats, issueItemsLabel } from '../application/dashboard-stats.ts';
-import { type NotificationState } from '../application/notification-utils.ts';
+import type { NotificationState } from '../application/notification-utils.ts';
 import { complianceLabels } from '../application/user-compliance.ts';
 import type { SystemRecord } from '../domain/tracker-models.ts';
 import { dueSoonLabelFor } from '../domain/user-requirements.ts';

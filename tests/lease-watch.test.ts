@@ -1,7 +1,7 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeLauncher, type LauncherHandler } from './fake-launcher.ts';
-import { type LeaseWatchContext } from '../app/services/lease-watch.ts';
+import type { LeaseWatchContext } from '../app/services/lease-watch.ts';
 
 // The page's lease and idle watch, run with mocked timers, a stub document and page, and a fake portable launcher.
 // Each minute it renews the Full Access lease unless protected work is running, and it disconnects an idle session.

@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { type SessionValue } from './session-runtime.ts';
+import type { SessionValue } from './session-runtime.ts';
 import { sha256Hex } from '../application/backup-utils.ts';
 import {
   decodeTrackerManifest,
@@ -7,18 +7,18 @@ import {
   stripDemoData
 } from '../application/manifest-service.ts';
 import { readOnlyRecoveryFor } from '../application/read-only-recovery.ts';
-import { type StorageRoot } from '../application/tracker-workflow-types.ts';
+import type { StorageRoot } from '../application/tracker-workflow-types.ts';
 import { downgradeLauncherSession } from '../infrastructure/launcher-session-client.ts';
 import {
   isLegacyWorkspaceRecoveryRequired,
   readLegacyWorkspaceRecovery
 } from '../infrastructure/legacy-workspace-recovery.ts';
-import {
-  type LegacyWorkspaceRecoveryResult,
-  type LegacyWorkspaceRecoveryStatus,
-  type StorageVerificationResponse as StorageVerificationResult
+import type {
+  LegacyWorkspaceRecoveryResult,
+  LegacyWorkspaceRecoveryStatus,
+  StorageVerificationResponse as StorageVerificationResult
 } from '../infrastructure/portable-contracts.ts';
-import { type PageContext } from './page-context.ts';
+import type { PageContext } from './page-context.ts';
 import {
   appendAudit,
   isPortableRoot,
